@@ -2,9 +2,11 @@ name: twin
 
 # Every 6 hours, 35 minutes before each window (00, 06, 12, 18 UTC): score finished windows,
 # then commit the next window's forecast for both markets to HCS (one model call).
+# 35 minutes after each window ends: score only, no model calls.
 on:
   schedule:
     - cron: "25 5,11,17,23 * * *"
+    - cron: "35 0,6,12,18 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,5 +36,5 @@ jobs:
       - name: Score finished windows
         run: node twin/live.mjs score
       - name: Forecast the next window
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event.schedule != '35 0,6,12,18 * * *' }}
         run: node twin/live.mjs forecast
