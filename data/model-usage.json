@@ -3,7 +3,7 @@
   "dailyCap": 18,
   "days": {
     "2026-12-04": {
-      "gemini-3.6-flash": 3,
+      "gemini-3.6-flash": 11,
       "gemini-3.8-flash": 4,
       "gemini-3.7-flash": 1,
       "gemini-3.5-flash": 1
