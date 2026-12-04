@@ -1,0 +1,28 @@
+import crowd from "../crowd.json";
+import presets from "./presets.json";
+import AskTwin from "../../components/AskTwin";
+import { Header, Footer } from "../../components/Chrome";
+
+export const metadata = { title: "Ask the twin, Morado" };
+
+export default function AskPage() {
+  const markets = Object.fromEntries(Object.entries(crowd.markets).map(([k, m]) => [k, { name: m.name, summary: m.summary, personas: m.personas.map(({ id, label, volumeShare, stats, kind }) => ({ id, label, volumeShare, stats, kind })) }]));
+  return (
+    <main>
+      <div className="wrap">
+        <Header />
+        <section className="ask-head">
+          <h1 className="h2">Ask the twin.</h1>
+          <p className="sub">
+            Describe what happens next. Every trader group in the market answers how it would trade over the next{" "}
+            <span className="num">6</span> hours, in its own words, and the twin turns their answers into a call.
+          </p>
+        </section>
+      </div>
+      <AskTwin markets={markets} presets={presets.presets} />
+      <div className="wrap">
+        <Footer />
+      </div>
+    </main>
+  );
+}
