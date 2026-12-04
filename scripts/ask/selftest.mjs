@@ -18,6 +18,14 @@ try {
   writeFileSync(CONFIG, `export const ASK = ${JSON.stringify({ network: "testnet", topic: topic.toString(), account: account.toString() })};\n`);
   process.env.ASK_HEDERA_ACCOUNT_ID = account.toString();
   process.env.ASK_HEDERA_PRIVATE_KEY = key.toStringDer();
+  // sealFree checks the cap and balance on the mirror node first, so wait until it knows the new account and topic.
+  const M = "https://testnet.mirrornode.hedera.com/api/v1";
+  for (let i = 0; i < 30; i++) {
+    const [a, t] = await Promise.all([fetch(`${M}/accounts/${account}`), fetch(`${M}/topics/${topic}/messages?limit=1`)]);
+    console.log(`mirror: account ${a.status}, topic ${t.status}`);
+    if (a.ok && t.ok) break;
+    await new Promise((r) => setTimeout(r, 3000));
+  }
   const { sealFree } = await import("../../site/lib/ask-seal.js");
   const { readAsk, freeSealsSince, pacificDayStart } = await import("../../ledger/ask.mjs");
   const crowd = JSON.parse(readFileSync(new URL("../../site/app/crowd.json", import.meta.url), "utf8")).markets.eth.personas;
