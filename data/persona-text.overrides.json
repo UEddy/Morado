@@ -1,0 +1,99 @@
+{
+ "note": "Reviewed overrides of the writer model's persona labels and descriptions, checked by hand against each persona's stats (data/<market>/personas.json). No model call. Applied on top of data/<market>/persona-text.json by lib/persona-text.mjs; ENS labels and the site use the merged result. Overrides are refused if a persona's stats no longer match the statsHash recorded in persona-text.json.",
+ "reviewedAt": "2026-12-04",
+ "eth": {
+  "p01": {
+   "label": "high-frequency-traders",
+   "description": "These wallets generate 71.2% of total trading volume with a median swap size of $4,630. They buy on 60.8% of trades following a one percent price drop and are active in a median of 23 distinct hours of the day.",
+   "reason": "Label: dip buying is mild (60.8% after drops, 51.2% buy volume) and does not define the group. Description: 'almost all hours' made precise."
+  },
+  "p02": {
+   "description": "This group accounts for 7.1% of volume and leans toward selling after prices rise. Their sell share reaches 73.8% of trades after a price increase, with a median trade size of $6,120.",
+   "reason": "'Taking profits' claims profit, which the stats do not measure."
+  },
+  "p06": {
+   "description": "This cluster executes larger orders with a median size of $5,380 and is active in a median of only 4 distinct hours of the day. They maintain a balanced pattern, buying 45.7% of the time after drops and selling 56.5% after price increases.",
+   "reason": "Active hours are distinct hours of the day over 60 days, not hours per day."
+  },
+  "p07": {
+   "label": "large-rally-sellers",
+   "description": "These wallets trade infrequently but move large sizes, with a median of $7,200 per transaction. They almost exclusively sell into strength, with 98.5% of trades being sells after a one percent price rise.",
+   "reason": "Label: 'dumpers' is loaded wording. Description: median, not average; the trigger is a one percent rise, not a spike."
+  },
+  "p09": {
+   "description": "These traders wait a median of over four hours after price moves to execute large trades with a median size of $4,750. Every one of their 87 trades following a price rise was a sell.",
+   "reason": "Median, not average; sample size stated."
+  },
+  "p10": {
+   "label": "active-small-rally-sellers",
+   "reason": "'Profit-takers' claims profit, which the stats do not measure."
+  },
+  "p11": {
+   "description": "These wallets take a median of 243 minutes to react to market moves and focus almost entirely on buying. A dominant 95.0% of their trades following a price drop are buy orders.",
+   "reason": "Reaction time is a median."
+  },
+  "p12": {
+   "description": "Trading tiny amounts with a median size of $1.89, this group directs 71.0% of its total volume toward buying. When the price dips, 91.3% of their trades are purchases.",
+   "reason": "Median, not average."
+  },
+  "p13": {
+   "label": "balanced-small-traders",
+   "reason": "'Retail' and 'scalpers' (short holding times) are not measured by the stats."
+  },
+  "p14": {
+   "description": "This group swaps modest amounts with a median size of $222, a median of four times per wallet over sixty days. They buy into price drops, with 96.2% of post-dip transactions being buys.",
+   "reason": "Median, not average."
+  },
+  "p16": {
+   "description": "These participants react slowly, with a median wait of over 280 minutes after a market move before trading. When they do trade after price drops, 67.2% of their small $139 orders are buys.",
+   "reason": "Median, not average."
+  },
+  "p19": {
+   "description": "Trading minute amounts with a median size of $2.53, these wallets participate very infrequently over sixty days. When prices increase, they sell almost exclusively, recording 94.9% sell trades after a rise.",
+   "reason": "Median, not average."
+  },
+  "p20": {
+   "description": "This cluster executes very low value orders with a median size of $1.08 across just a few distinct hours of the day. Their trades after price drops are 96.4% buys, committing 78.1% of their volume to purchases.",
+   "reason": "Median, not average."
+  }
+ },
+ "hbar": {
+  "p01": {
+   "label": "automated-traders",
+   "description": "These 18 automated wallets execute a median of 2,340 trades each, with a median reaction time under 10 minutes. Operating across all 24 hours of the day, they account for 90.7% of the market's total volume.",
+   "reason": "Label: market making is not measured. Description: median, not average."
+  },
+  "p02": {
+   "description": "This group makes a median of 90 trades over two months with a median trade size of $500. They avoid buying dips, recording only 10.1% buys after a price drop.",
+   "reason": "Median, not average."
+  },
+  "p03": {
+   "description": "These wallets trade a median of five times in sixty days but place larger orders with a median size of $1,080. They tilt toward selling overall, with buys making up just 38.1% of their total volume.",
+   "reason": "Median, not average; the period is sixty days."
+  },
+  "p04": {
+   "description": "This pooled collection of 948 wallets trades fewer than three times each over sixty days, with a median trade size of $102. They primarily buy, with buy orders generating 73.4% of their total trading volume.",
+   "reason": "The pool is wallets with fewer than three trades, not exactly one."
+  },
+  "p06": {
+   "label": "frequent-contrarians",
+   "reason": "'Swing' and 'scalpers' describe holding periods, which are not measured; the stats show buying after drops and selling after rises."
+  },
+  "p08": {
+   "description": "Reacting a median of more than four hours after price moves, these traders focus heavily on buying with a median size of $181. Their transactions are 95.0% buys following market price drops, across 20 such trades.",
+   "reason": "Median reaction time; small sample stated."
+  },
+  "p09": {
+   "description": "This cluster trades small amounts with a median size of $16.30 while directing 66.0% of overall volume into buys. They react to falling prices by buying, which makes up 93.6% of their post-dip trades.",
+   "reason": "Median, not average."
+  },
+  "p10": {
+   "label": "small-rally-sellers",
+   "reason": "'Profit-takers' claims profit, which the stats do not measure."
+  },
+  "p12": {
+   "description": "This small set of seven wallets trades very small amounts, with a median size of about $0.02. Both of their two recorded trades following a price decline were purchases.",
+   "reason": "$0.02 is two cents, not a fraction of a cent; the post-drop claim rests on two trades."
+  }
+ }
+}

@@ -4,18 +4,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { MODELS, generateJson } from "../lib/gemini.mjs";
+import { statsHash, validate } from "../lib/persona-text.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const MARKETS = { eth: "ETH/USDC on Uniswap (Ethereum)", hbar: "HBAR/USDC on SaucerSwap (Hedera)" };
-const LABEL = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const DASHES = /[\u2013\u2014]/;
 
 const pct = (x) => (x === null ? "n/a" : `${(x * 100).toFixed(1)}%`);
 const round = (x) => (x === null ? "n/a" : Number(x.toPrecision(3)));
-
-export function statsHash(p) {
-  return createHash("sha256").update(JSON.stringify([p.kind, p.wallets, p.trades, p.volumeShare, p.stats])).digest("hex").slice(0, 16);
-}
 
 function summarize(market, p) {
   const s = p.stats;
@@ -35,25 +30,6 @@ function summarize(market, p) {
     medianMinutesFromMoveToTrade: round(s.medianReactionMinutes),
     medianDistinctUtcHoursActive: round(s.medianActiveHours),
   };
-}
-
-function validate(market, entries, personas) {
-  const errors = [];
-  const seen = new Set();
-  for (const p of personas) {
-    const e = entries.get(`${market}:${p.id}`);
-    if (!e) {
-      errors.push(`${market}:${p.id} missing`);
-      continue;
-    }
-    if (!LABEL.test(e.label) || e.label.length < 3 || e.label.length > 32) errors.push(`${e.key} bad label ${e.label}`);
-    if (seen.has(e.label)) errors.push(`${e.key} duplicate label ${e.label}`);
-    seen.add(e.label);
-    const sentences = e.description.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
-    if (sentences.length !== 2) errors.push(`${e.key} has ${sentences.length} sentences`);
-    if (DASHES.test(e.description) || DASHES.test(e.label)) errors.push(`${e.key} contains an en or em dash`);
-  }
-  return errors;
 }
 
 async function main() {
