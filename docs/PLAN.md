@@ -26,7 +26,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 
 1. **Read the crowd.** Pull real swaps from two live mainnet pools: Uniswap ETH/USDC on Ethereum and SaucerSwap WHBAR/USDC on Hedera.
 2. **Build the twin.** Group the wallets by how they actually trade (dip buyers, momentum chasers, large slow traders, frequent flippers) into about 40 personas per market. Each persona is an agent with its real statistics: how often it trades, how big, and what it did after past moves.
-3. **Ask the twin.** Every hour, each persona sees the latest market conditions and answers: buy, sell or hold, and how hard. Weighted by each group's real share of volume, the answers become a forecast for the next 6 hours: net buying or selling pressure, and whether volatility will be low, normal or high.
+3. **Ask the twin.** Every 6 hours, each persona sees the latest market conditions and answers: buy, sell or hold, and how hard. Weighted by each group's real share of volume, the answers become a forecast for the next 6 hours: net buying or selling pressure, and whether volatility will be low, normal or high.
 4. **Commit before the outcome.** Each forecast is written to a Hedera Consensus Service topic before the 6 hours start. After they end, Morado scores the forecast against what actually happened and writes the score to the same topic. Nobody, including Morado, can edit the track record afterwards.
 
 **Three uses, all live**
@@ -64,10 +64,11 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 | D6 | Where the agent trades | Hedera testnet (qualifies fully for Smartest DeFi; zero cost). The agent acts on forecasts made from real mainnet data but trades in SaucerSwap's testnet pool with test USDC 0.0.5449; the README says so plainly | Decided, Dec 4 |
 | D7 | Where the hook pool lives | Ethereum Sepolia (Uniswap v4), a pool Morado seeds, driven by the mainnet ETH twin | Recommended |
 | D8 | Persona count | k chosen per market from the data, at most about one persona per 10 active wallets; the same method for both markets; k reported | Decided, Dec 4 |
-| D9 | Forecast | Every hour, for the next 6 hours: net pressure (buy, sell, neutral, with size) and volatility band (low, normal, high) | Recommended |
-| D10 | Model | Gemini free tier, pinned to gemini-3.6-flash. Free tier: 5 RPM and 20 RPD per model. No model calls until Eddy confirms the model and limits | Decided, Dec 4 (limits pending) |
-| D11 | Hosting | Vercel Hobby (site), GitHub Actions cron hourly (forecast, scoring, agent, fee update, ENS forecast record) | Recommended |
+| D9 | Forecast | Every 6 hours, for the next 6 hours: net pressure (buy, sell, neutral, with size) and volatility band (low, normal, high). Both markets in one model call (4 calls a day) | Decided, Dec 4 |
+| D10 | Model | Gemini free tier (5 RPM, 20 RPD per model; Morado never exceeds 18 a day per model, tracked in data/model-usage.json). gemini-3.6-flash: live forecasts and the backtest. gemini-3.8-flash (separate quota): persona descriptions and ENS labels (one batched call) and Ask the twin | Decided, Dec 4 |
+| D11 | Hosting | Vercel Hobby (site), GitHub Actions cron every 6 hours (forecast, scoring, agent, fee update, ENS forecast record) | Decided, Dec 4 |
 | D12 | Video | 2 to 4 minutes, Eddy's own voice, real screen recordings, no speed-up | Decided |
+| D14 | Crowd weighting | Forecasts weight personas by volume share. Site and README show each crowd by volume share and by wallet count side by side, and say plainly that in HBAR 18 automated wallets carry about 91% of volume | Decided, Dec 4 |
 | D13 | ENS | morado.eth on Sepolia ENSv2; one subname per market and per persona | Decided, Dec 4 |
 
 ## 4. Verified stack facts (Dec 4, re-check at M0)
@@ -105,11 +106,11 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 |---|---|
 | Collector | Pulls swaps from both pools on a schedule (The Graph for Uniswap, mirror node for SaucerSwap); stores them as files in the repo's data folder and in a small database (SQLite file or Vercel KV free tier, chosen at M0) |
 | Personas | Builds wallet features, clusters wallets (k-means, fixed seed), writes one persona card per cluster: real statistics plus a short plain-words description generated once |
-| Twin | Each hour, sends all persona cards and the market context to the model in one batched call; each persona answers buy, sell or hold with intensity; aggregates by real volume share into the forecast |
+| Twin | Every 6 hours, sends both markets' persona cards and market contexts to the model in one batched call; each persona answers buy, sell or hold with intensity; aggregates by real volume share into the forecast |
 | Calibrator | Maps raw persona pressure to expected flow using the backtest's training period only; stored and published |
 | Ledger | Writes each forecast to HCS before its window starts; scores it when the window ends; writes the score |
 | Agent (Hedera) | Trades WHBAR/USDC on SaucerSwap from strong forecasts within fixed limits; memo references the forecast |
-| MoradoFeeHook (Sepolia) | Uniswap v4 hook; returns the current fee from beforeSwap; fee updated hourly from the ETH twin's volatility band |
+| MoradoFeeHook (Sepolia) | Uniswap v4 hook; returns the current fee from beforeSwap; fee updated every 6 hours from the ETH twin's volatility band |
 | ENS fleet | morado.eth subtree on Sepolia: one name per market and per persona; the forecaster key may set only the latest-forecast record |
 | Site | The crowd (resolved from ENS), the forecast, the track record, Ask the twin, the agent's trades, the hook pool's fee |
 
@@ -125,7 +126,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 - Context given to the twin each hour: returns over 1, 6 and 24 hours, volume against its 7-day average, the largest recent trades. Ask the twin adds the user's scenario text.
 - Each persona answers {action, intensity 0 to 1, one-line reason}. Pressure = sum over personas of direction × intensity × volume share.
 - Volatility band from the share of personas acting strongly, calibrated on the training period.
-- One model call per market per hour; Ask the twin answers are cached by scenario and rate-limited per visitor, so the free tier holds.
+- One model call every 6 hours covers both markets (4 a day on gemini-3.6-flash). Ask the twin runs on gemini-3.8-flash: preset scenarios are precomputed; free text is capped at a few a day and cached by scenario. A shared counter refuses any request past 18 a day per model.
 
 ### 5.3 Ledger and scoring
 
@@ -157,11 +158,11 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 - Market records: agent-context (what the twin is and how to read it), the latest forecast's HCS sequence number and window, agent-endpoint[web].
 - Permissions: Eddy's owner key creates the names and static records once. The two market names are served by their own resolver and personas by a second resolver, because a text-key grant covers that key on every name of a resolver (M0). The forecaster key is granted grantSetterRoles permission for only the latest-forecast text key on the market resolver, and nothing else. The README shows the grant and a refused attempt to set any other record.
 - No hard-coded values: the site lists personas by resolving the subtree; a judge can resolve any persona name with any ENS-aware tool and get the same data.
-- Persona statistics change only when personas are rebuilt; the hourly write is one record per market, so gas stays small.
+- Persona statistics change only when personas are rebuilt; the 6-hourly write is one record per market, so gas stays small.
 
 ## 6. Proof (the measured result)
 
-**Backtest (labelled BACKTEST).** 12 months of hourly windows for both markets. First 8 months: build personas and calibrate. Last 4 months: test only, never seen during building. Report direction hit rate and band hit rate for:
+**Backtest (labelled BACKTEST).** 12 months of 6-hour windows for both markets (Dec 4 2025 to Dec 3 2026). First 8 months: training; the band thresholds and the calibrator use training windows only. Last 4 months (from Aug 4 2026): test only, never seen during building. Backtest personas are built from the 60 days before the test period (Jun 5 to Aug 3 2026), so no test-period wallet behaviour leaks in; live personas use the latest 60 days. The twin runs on gemini-3.6-flash for a stratified sample of about 60 test windows per market (the largest-move windows plus a random draw), several windows per call, spread over Fri, Sat and Sun within the daily cap. The baselines run on every test window and on the same sample. Report direction hit rate and band hit rate for:
 
 1. Morado's twin
 2. Persistence (the next 6 hours look like the last 6)
@@ -170,7 +171,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 
 Baseline 4 answers the judge's question "why do you need an LLM?". Results are published as they come out, including if the twin loses; the headline number is never written before the run.
 
-**Live (labelled LIVE).** Every forecast from Sat 06:00 committed on HCS and scored automatically. About 70 per market by submission.
+**Live (labelled LIVE).** Every forecast from Sat 06:00 committed on HCS and scored automatically, every 6 hours: about 5 per market by submission.
 
 ## 7. Schedule (Lagos time)
 
@@ -241,8 +242,8 @@ Every number is read live from the mirror node, the chain or the stored data. Em
 | Risk | Mitigation |
 |---|---|
 | The twin doesn't beat the baselines | Publish it anyway; show where it wins (strong-move hours) and where it loses; the honest record still scores, and Practicality drops to about 7.5 |
-| Data pulls too slow or rate-limited | 60 days, not 12 months, for personas; backtest prices from hourly aggregates; cache everything as files |
-| Model free-tier limits | One batched call per market per hour; cached and rate-limited asks |
+| Data pulls too slow or rate-limited | 60 days, not 12 months, for personas; backtest outcomes from 5-minute aggregates; cache everything as files |
+| Model free-tier limits | 4 forecast calls a day for both markets; sampled, batched backtest; separate quota for writing and asks; hard cap of 18 a day per model |
 | Hook permission or fee-flag mistakes | M0 check 4 before any other contract work |
 | Solo scope | Cut order in section 7; nothing outside this plan |
 

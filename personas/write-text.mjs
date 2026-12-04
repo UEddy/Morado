@@ -8,7 +8,7 @@ import { MODELS, generateJson } from "../lib/gemini.mjs";
 const root = new URL("..", import.meta.url).pathname;
 const MARKETS = { eth: "ETH/USDC on Uniswap (Ethereum)", hbar: "HBAR/USDC on SaucerSwap (Hedera)" };
 const LABEL = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const DASHES = /[–—]/;
+const DASHES = /[\u2013\u2014]/;
 
 const pct = (x) => (x === null ? "n/a" : `${(x * 100).toFixed(1)}%`);
 const round = (x) => (x === null ? "n/a" : Number(x.toPrecision(3)));
