@@ -8,7 +8,7 @@ Checked Fri Dec 4 2026, from the cloud build container unless marked Local. Scri
 |---|---|---|
 | 1 | 1,000 recent swaps per pool with wallet, direction, size, price, time | PASS (both pools) |
 | 2 | SaucerSwap pool address and fee tier on mainnet | PASS |
-| 3 | Gemini model ID, free-tier limits, one batched call for 40 personas | PASS for model and JSON; free-tier limits still to be read in AI Studio by Eddy |
+| 3 | Gemini model ID, free-tier limits, one batched call for 40 personas | PASS. Pinned gemini-3.6-flash; free tier 5 RPM and 20 RPD per model (from Eddy, AI Studio). Model calls paused until Eddy confirms model and limits |
 | 4 | LPFeeLibrary constants; scratch override hook passes a Foundry test | PASS |
 | 5 | HCS topic created, one message submitted and read back | PENDING: needs Local run (Hedera gRPC is not reachable from the cloud container) |
 | 6 | One small SaucerSwap swap from the agent account with a memo | PENDING: same reason; calldata simulated successfully on the testnet mirror node |
@@ -40,7 +40,8 @@ Checked Fri Dec 4 2026, from the cloud build container unless marked Local. Scri
 - `gemini-3.8-flash` and `gemini-3.7-flash`: 503 "high demand" and a header timeout at M0.
 - `gemini-3.5-flash` is an alias: its responses report `modelVersion: gemini-3.6-flash`.
 - **Chosen: `gemini-3.6-flash`.** `node scripts/m0/gemini-batch.mjs` with 40 synthetic persona cards and a JSON response schema: 2 of 2 runs returned 40 valid answers, 15.4 s and 17.9 s, about 6,000 total tokens per call.
-- Free-tier rate limits: not readable from the container (ai.google.dev is not reachable). To be read in AI Studio and recorded here.
+- Free-tier rate limits (AI Studio, from Eddy): 5 requests per minute and 20 requests per day per model. M0 used 3 of today's requests on gemini-3.6-flash plus calls on gemini-3.5, 3.7 and 3.8 flash.
+- Pinned model: `gemini-3.6-flash`. No further model calls until Eddy confirms the model and limits.
 
 ## 4. Uniswap v4 (Ethereum Sepolia)
 
@@ -121,6 +122,6 @@ Sepolia transactions, resolver and subregistry addresses: _to record after the L
 
 ## Tooling
 
-- Hedera Docs MCP: `claude mcp add --transport http --scope user hedera-docs https://docs.hedera.com/mcp` (docs.hedera.com/learn/getting-started/mcp-setup). Not installed: it changes Claude Code configuration, so Eddy decides.
-- Hedera Skills with a submission validator: not found in docs.hedera.com. The only published skill is `https://docs.hedera.com/skill.md` (a developer reference, no validator).
+- Hedera Docs MCP: installed in the cloud container with `claude mcp add --transport http --scope user hedera-docs https://docs.hedera.com/mcp` (docs.hedera.com/learn/getting-started/mcp-setup); connected.
+- Hedera Skills: github.com/hedera-dev/hedera-skills at `8b1fccd`; installed with `claude plugin marketplace add hedera-dev/hedera-skills` and `claude plugin install hackathon-helper@hedera-skills` (skills `hackathon-prd` and `validate-submission`, the submission validator). Both live in the container's user config and are reinstalled in a fresh container.
 - The Graph free plan (100,000 queries a month): not verifiable from the container (thegraph.com is not reachable). The key works against the gateway.

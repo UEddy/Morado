@@ -58,14 +58,14 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 |---|---|---|---|
 | D1 | Name | Morado, no other names | Decided |
 | D2 | The idea | Digital twin of a market's traders (this plan) | Decided, Dec 4 |
-| D3 | Markets twinned | Uniswap ETH/USDC on Ethereum mainnet; SaucerSwap V2 WHBAR/USDC on Hedera mainnet | Recommended |
+| D3 | Markets twinned | Uniswap v3 USDC/WETH 0.05% (0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640) on Ethereum mainnet; SaucerSwap V2 WHBAR/USDC 0.15% (0.0.3964804) on Hedera mainnet. The v4 mainnet subgraph was unqueryable at M0 | Decided, Dec 4 |
 | D4 | Partner prizes | Hedera, Uniswap Foundation, ENS | Decided, Dec 4 |
 | D5 | Hedera track | Smartest DeFi Agent only. Most Profitable Agent dropped, so there is no x402 | Decided, Dec 4 |
 | D6 | Where the agent trades | Hedera testnet (qualifies fully for Smartest DeFi; zero cost). The agent acts on forecasts made from real mainnet data but trades in SaucerSwap's testnet pool with test USDC 0.0.5449; the README says so plainly | Decided, Dec 4 |
 | D7 | Where the hook pool lives | Ethereum Sepolia (Uniswap v4), a pool Morado seeds, driven by the mainnet ETH twin | Recommended |
-| D8 | Persona count | About 40 per market | Recommended |
+| D8 | Persona count | k chosen per market from the data, at most about one persona per 10 active wallets; the same method for both markets; k reported | Decided, Dec 4 |
 | D9 | Forecast | Every hour, for the next 6 hours: net pressure (buy, sell, neutral, with size) and volatility band (low, normal, high) | Recommended |
-| D10 | Model | Gemini free tier, flash-class model; exact model ID copied from AI Studio at M0 (one October 2026 source says the 2.5 models were shut down) | Recommended |
+| D10 | Model | Gemini free tier, pinned to gemini-3.6-flash. Free tier: 5 RPM and 20 RPD per model. No model calls until Eddy confirms the model and limits | Decided, Dec 4 (limits pending) |
 | D11 | Hosting | Vercel Hobby (site), GitHub Actions cron hourly (forecast, scoring, agent, fee update, ENS forecast record) | Recommended |
 | D12 | Video | 2 to 4 minutes, Eddy's own voice, real screen recordings, no speed-up | Decided |
 | D13 | ENS | morado.eth on Sepolia ENSv2; one subname per market and per persona | Decided, Dec 4 |
@@ -75,7 +75,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 **Data**
 
 - Uniswap: The Graph's free plan gives 100,000 queries a month with an API key from Subgraph Studio (Eddy creates the key). Uniswap's v3 and v4 mainnet subgraphs are listed on developers.uniswap.org. Use the swap entity's transaction origin as the trader's wallet. Pick the pool with the most volume (v3 0.05% or v4) at M0 and record it.
-- Hedera: the mirror node REST API is free with no key. GET /api/v1/contracts/{contractIdOrAddress}/results/logs returns a pool's event logs with pagination. SaucerSwap's own REST API needs an API key on mainnet, so Morado uses the mirror node instead.
+- Hedera: the mirror node REST API is free with no key. GET /api/v1/contracts/{contractIdOrAddress}/results/logs returns a pool's event logs with pagination. SaucerSwap's own REST API needs no key (corrected at M0); Morado still uses the mirror node so every number comes from the ledger.
 - SaucerSwap V2 WHBAR/USDC on mainnet: Dexscreener lists a V2 pool at 0xC5B707348dA504E9Be1bD4E21525459830e7B11d with about 5.3M USD liquidity. M0 confirms the address through SaucerSwap's factory getPool and records the fee tier.
 - Reference prices for scoring come from the same swaps (pool prices), so the twin is scored against the market it models.
 
@@ -117,7 +117,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 
 - Wallet features over the last 60 days: trades, median size, share of volume, buy share after a 1-hour drop of 1% or more, sell share after a 1-hour rise of 1% or more, how fast it trades after a move, active hours.
 - Wallets with fewer than 3 trades are pooled into one "occasional traders" persona.
-- k-means with a fixed seed, about 40 clusters per market. Each persona card holds the cluster's statistics, its volume share, and a 2-sentence description the model writes once from those statistics.
+- k-means with a fixed seed; k chosen per market from the data with at most about one persona per 10 active wallets, the same method for both markets (D8). Each persona card holds the cluster's statistics, its volume share, and a 2-sentence description the model writes once from those statistics.
 - Persona cards are published on the site and in the repo, so anyone can see who is in the crowd.
 
 ### 5.2 Forecast
@@ -155,8 +155,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 - morado.eth on Sepolia ENSv2. Market names: eth.morado.eth and hbar.morado.eth. Persona names under each market, for example dip-buyers.hbar.morado.eth; labels come from the persona cards, lowercase, unique, and published in the repo.
 - Persona records: description (the 2-sentence card), volume share, the key statistics as a JSON text record, agent-endpoint[web] pointing to Ask the twin for that one persona (ENSIP-26).
 - Market records: agent-context (what the twin is and how to read it), the latest forecast's HCS sequence number and window, agent-endpoint[web].
-- Permissions: Eddy's owner key creates the names and static records once. The forecaster key is granted permission to set only the latest-forecast text key on the two market names, and nothing else. The README shows the grant and a refused attempt to set any other record.
-- Shared defaults: set common records once on the market name so personas inherit them, if the deployed resolver supports it (M0 check 7).
+- Permissions: Eddy's owner key creates the names and static records once. The two market names are served by their own resolver and personas by a second resolver, because a text-key grant covers that key on every name of a resolver (M0). The forecaster key is granted grantSetterRoles permission for only the latest-forecast text key on the market resolver, and nothing else. The README shows the grant and a refused attempt to set any other record.
 - No hard-coded values: the site lists personas by resolving the subtree; a judge can resolve any persona name with any ENS-aware tool and get the same data.
 - Persona statistics change only when personas are rebuilt; the hourly write is one record per market, so gas stays small.
 
