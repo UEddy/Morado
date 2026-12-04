@@ -88,7 +88,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 - HCS: one public topic for forecasts and scores. Trades use the Hedera transaction memo to reference the forecast's sequence number.
 - ENSv2 on Sepolia: names are tokens in a Permissioned Registry; every permission runs through Enhanced Access Control; the Permissioned Resolver supports per-record roles, so an account can be allowed to set one text key and nothing else. ENS docs name the delegation function differently across pages (grantSetterRoles, grantTextRoles, authorizeTextRoles): M0 reads the deployed contract's ABI and uses what is actually there. Current Sepolia addresses come from the Deployments section of docs.ens.domains.
 
-**Packages (re-pin at M0):** @hiero-ledger/sdk, @hashgraph/hedera-agent-kit, viem, @ensdomains/ensjs, @uniswap/v4-core, @uniswap/v4-periphery, @openzeppelin/contracts, next, motion, d3. Foundry current stable. Hedera Skills (including the submission validator) and the Hedera Docs MCP installed at M0.
+**Packages (re-pin at M0):** @hiero-ledger/sdk, @hashgraph/hedera-agent-kit, viem, @ensdomains/ensjs, @uniswap/v4-core, @uniswap/v4-periphery, @openzeppelin/contracts, next, motion, d3. Foundry current stable. Hedera Skills (including the submission validator) and the Hedera Docs MCP installed at M0, plus Uniswap's AI skills (recommended in Uniswap's own Agentic Markets workshop) for the v4 hook work; addresses taken from the deployments list on developers.uniswap.org, as that workshop advised.
 
 **M0 checks (all before anything else)**
 
@@ -247,9 +247,76 @@ Every number is read live from the mirror node, the chain or the stored data. Em
 | Hook permission or fee-flag mistakes | M0 check 4 before any other contract work |
 | Solo scope | Cut order in section 7; nothing outside this plan |
 
-## 11. Brand
+## 11. Front end, brand and motion
 
-Morado means purple. The site is dark, quiet and built around one image: the crowd. Each persona is a point of light sized by its real share of volume; buyers glow purple, sellers fade to a cool grey, holders stay dim. When a forecast lands, the crowd moves once and settles. One accent colour, purple, used only for the twin's answer. Fraunces for headlines, Geist for interface, Geist Mono for every number, always tabular. Motion only shows something true (a persona answering, a forecast being committed, a score arriving), ease-out, no bounce, respects reduced-motion. Voice: calm, numbers in every sentence. "Dip buyers would step in at -3%. Momentum sellers outnumber them below -5%. Net: sell pressure, high volatility, next 6 hours."
+**The bar:** it must look like a product Electric Capital, a16z crypto or Multicoin Capital would back on sight: a well-funded startup's product on day one, with Morado purple as its signature accent. Restraint, precision and real data carry it, the way the best-funded crypto products present themselves, never hype. Nothing generic or templated: no default component-library look, no gradient blobs, no glowing cards, no stock hero layout, no emoji icons. If a screen could belong to any other crypto app, it is not done.
+
+**Where the ideas come from (outside software; steal the thinking, never the look)**
+
+- **The cosmos:** the crowd is a night sky. Every persona is a star, sized by its real share of volume. Groups that trade alike form constellations, and each constellation carries its ENS name. Morado is a place you look into, not a dashboard.
+- **A24 films:** stillness and atmosphere. Let the sky hold. One number carries a screen. Empty space stays empty.
+- **Saul Bass:** the story told with a few flat shapes. The problem (every agent reads the same chart) is one flat line; the shift is that line breaking apart into the stars.
+
+**Visual identity: four symbols, recognisable without the logo**
+
+1. The star: one persona, a point of light sized by volume share.
+2. The constellation line: thin strokes joining a group, labelled with its ENS name.
+3. The horizon: a single line marking the 6-hour forecast window; the future sits beyond it.
+4. Morado light: the one purple, used only for the twin's answer and for a forecast once it is committed on Hedera.
+
+Rule: any screenshot, video frame or share image with the logo cropped out must still read as Morado from these four alone. Claude Code checks the site and share images against this rule before M3 passes.
+
+**Palette and type:** near-black night as the ground; cool starlight white for text; Morado purple as the single accent, never decoration; a dim grey for sellers and holders. Fraunces for headlines, Geist for interface, Geist Mono for every number, address and hash, always tabular. WCAG AA contrast on every text pair, checked in CI.
+
+**The home page tells one transformation, not a feature list**
+
+- **Before:** a single flat price line, the chart every agent reads. One sentence: every trading agent reads this. None of them can ask who is on the other side.
+- **The shift:** the line breaks into thousands of points that settle into the sky: real wallets, grouped into personas (k chosen from the data per D8: 20 for ETH and 12 for HBAR at M1).
+- **After:** the sky answers. The current forecast appears beyond the horizon, sealed with its Hedera sequence number. Below it, the record: past forecasts against what actually happened.
+
+**The landing page, top to bottom (the home page is a complete landing page, not just the app):**
+
+1. **Hero:** the before, shift and after sequence above, the one-line promise, and two buttons: "Ask the twin" (primary, purple) and "See the record".
+2. **The problem:** one short section, Saul Bass style, on why every agent reading the same chart is blind to the other side of the trade.
+3. **How it works:** three steps drawn with the four symbols: read the crowd, ask the twin, commit before the outcome.
+4. **The live sky:** both markets' crowds, real-time, with the current forecast beyond the horizon and its Hedera sequence number.
+5. **The record:** forecasts against what actually happened, with the backtest beside the simple baselines, labelled BACKTEST and LIVE.
+6. **What it powers:** the Hedera agent's SaucerSwap trades and the Uniswap pool's fee following the forecast.
+7. **Every trader has a name:** the ENS constellation; tap any persona to resolve it and question it.
+8. **Questions:** five short answers (where the data comes from, why an LLM, how forecasts are proven, what the bots finding means, what is testnet).
+9. **Footer:** GitHub, the HCS topic, the contracts, the ENS root, not financial advice.
+
+Each section has its own OG-quality composition, so any section screenshotted on its own still reads as Morado.
+
+**Emotion, not effects**
+
+- **Contrast:** the only bright colour on any screen is the twin's answer, so it lands.
+- **Silence:** before a forecast is revealed, the sky holds still for a beat.
+- **Sound:** off by default, one toggle: a low ambient bed, a soft tick as each persona answers, one clear tone when a forecast is committed. Licence-free, listed in the README.
+- **Timing:** routine updates are quick and quiet; the commit and the score arriving are slow and deliberate.
+
+**Motion (only to show something true)**
+
+| Moment | What moves | Timing |
+|---|---|---|
+| First load | The flat line breaks into points that drift into constellations | about 1.8 s, once, then still |
+| Ask the twin | Each persona flickers as it answers; buyers brighten purple, sellers dim | follows the answers as they arrive |
+| Forecast committed | The answer crosses the horizon and takes its Hedera sequence number | 600 ms after a held beat |
+| Score arrives | The past forecast and what actually happened slide together; hit or miss shown in plain words | 450 ms |
+| Tap a persona | Its constellation lifts and its ENS name and records open | 300 ms |
+
+Rules: ease-out only, no bounce, nothing loops except a very slow drift of the sky; prefers-reduced-motion swaps every animation for an instant state; animations pause when the tab is hidden; 60 fps on a Galaxy S24, measured before M3 passes. Use motion (Framer Motion's successor) for UI and canvas or WebGL for the sky; versions pinned at M0.
+
+**Voice:** calm, short, numbers in every sentence. "Dip buyers would step in at -3%. Momentum sellers outnumber them below -5%. Net: sell pressure, high volatility, next 6 hours." Banned: moon, ape, degen, revolutionary, seamless, unleash, game-changing.
+
+**How Claude Code builds it**
+
+- Install Eddy's design references and check each install command against its README on the day: taste-skill (Leonxlnx/taste-skill), UI UX Pro Max (nextlevelbuilder/ui-ux-pro-max-skill), and Magic UI as a component source.
+- This brief overrides whatever palette, fonts or layouts those tools suggest. Use them for their checks: the headless-browser review at several widths, the finish gate, the UX rules, anti-patterns and accessibility checks. Save this section as design-system/MASTER.md before writing any UI.
+- Mobile first. Every page checked on desktop Chrome and Android Chrome (Galaxy S24) before M3 passes, with screenshots in the PR.
+- Designed empty, loading, error and stale-data states for every panel.
+- Share images (OG) for the home page and every persona page, generated from the same sky, so a persona shared on X is recognisable at a glance.
+- The same tokens drive the Remotion title cards in the video, so the site and the video look like one product.
 
 ## Sources
 
