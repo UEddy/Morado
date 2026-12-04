@@ -1,7 +1,7 @@
 // Collector for SaucerSwap V2 WHBAR/USDC 0.15% on Hedera mainnet (D3), via the public mirror node.
 // Wallet = the EVM `from` of the transaction that produced the swap. Most swaps go through the
-// SaucerSwap V2 router, so one paged read of the router's contract results per window resolves them;
-// the remainder (aggregators, other routers) is looked up one transaction at a time.
+// SaucerSwap V2 router or a few bot or aggregator contracts, so paged reads of those contracts' results
+// per window resolve them; only the remainder is looked up one transaction at a time.
 // Usage: node collector/hedera.mjs [--days 60] [--end YYYY-MM-DD] [--force]
 import { existsSync } from "node:fs";
 import { MAINNET_MIRROR, mirrorGet, mirrorPages, pool } from "../lib/mirror.mjs";
@@ -49,24 +49,48 @@ export async function collectWindow(fromSec, toSec, p = HBAR_POOL, base = MAINNE
   )) {
     if (l.topics[0] === p.swapTopic) logs.push(l);
   }
+  // Resolve `from` by sweeping the contract results of the contracts that carried the swaps:
+  // the router first, then any contract that a sample of the unresolved transactions shows.
   const fromByHash = new Map();
-  if (logs.length) {
+  const hashes = [...new Set(logs.map((l) => l.transaction_hash))];
+  const unresolved = () => hashes.filter((h) => !fromByHash.has(h));
+  const swept = new Set();
+  const sweep = async (contract) => {
+    swept.add(contract);
     for await (const r of mirrorPages(
       base,
-      `/api/v1/contracts/${p.routerId}/results?${range(fromSec, toSec + 1)}&limit=100&order=asc`,
+      `/api/v1/contracts/${contract}/results?${range(fromSec, toSec + 1)}&limit=100&order=asc`,
       "results",
     )) {
       fromByHash.set(r.hash, r.from);
     }
+  };
+  let sweptCalls = 0;
+  if (hashes.length) await sweep(p.routerId);
+  for (let round = 0; round < 3 && unresolved().length > 20; round++) {
+    const sample = unresolved().filter((_, i, a) => i % Math.ceil(a.length / 10) === 0);
+    const found = await pool(sample, 8, (h) => mirrorGet(base, `/api/v1/contracts/results/${h}`));
+    sweptCalls += sample.length;
+    const counts = {};
+    for (const r of found) {
+      if (r?.from) fromByHash.set(r.hash, r.from);
+      if (r?.to) counts[r.to] = (counts[r.to] ?? 0) + 1;
+    }
+    const carriers = Object.keys(counts).filter((to) => counts[to] >= 2 && !swept.has(to));
+    if (!carriers.length) break;
+    for (const to of carriers) await sweep(to);
   }
-  const missing = [...new Set(logs.map((l) => l.transaction_hash))].filter((h) => !fromByHash.has(h));
+  const missing = unresolved();
   await pool(missing, 8, async (h) => {
     const r = await mirrorGet(base, `/api/v1/contracts/results/${h}`);
     if (r?.from) fromByHash.set(h, r.from);
   });
   const rows = logs.map((l) => ({ ...decodeSwap(l, p), wallet: fromByHash.get(l.transaction_hash) }));
-  const unresolved = rows.filter((r) => !r.wallet).length;
-  return { rows: rows.filter((r) => r.wallet), stats: { swaps: logs.length, viaRouter: logs.length - missing.length, lookedUp: missing.length, unresolved } };
+  const noWallet = rows.filter((r) => !r.wallet).length;
+  return {
+    rows: rows.filter((r) => r.wallet),
+    stats: { swaps: logs.length, txs: hashes.length, contractsSwept: swept.size, sampled: sweptCalls, lookedUp: missing.length, unresolved: noWallet },
+  };
 }
 
 export async function collectDay(day, p = HBAR_POOL) {
