@@ -12,7 +12,7 @@ Everything runs live from https://trymorado.vercel.app. Open these tabs before g
 | 1:10 | /ask | Pick "ETH falls 5% in the next hour", or type a scenario. "Each group answers in its own words, and weighted by real volume the answers become the call." Read out two of the answers on screen. |
 | 1:50 | /record | "Every forecast is scored after its window against what the pool actually did, next to two simple baselines on the same window. The backtest covers 12 months, and the last 4 were never seen while building." Read the numbers as they are, including any loss. |
 | 2:30 | /market/hbar, the agent | "A Hedera agent acts on the HBAR forecast within fixed limits. Every decision, including holds and any trade it skips because the fee is too large, is on the same topic, valued at mainnet prices." Open one trade on HashScan and show the memo. |
-| 3:00 | /market/eth, the hook | "A Uniswap v4 hook sets the pool's fee from the volatility forecast: 1.00% before the crowd moves hard. Each change names the forecast it followed." |
+| 3:00 | /market/eth, the hook | "A Uniswap v4 hook sets the pool's fee from the volatility forecast, but only on calls the twin has proven on training data. Its high-volatility calls don't pass yet, so it holds. The 1% raise you see came before that gate existed. Each change names the forecast it followed." |
 | 3:20 | /personas | "The whole crowd is an ENS subtree. This page is built from ENS, not from my files, and the forecaster key can change exactly one record." |
 | 3:45 | Homepage | "A chart tells you what the market did. Morado asks the market's own traders what they will do next, and proves it said so first." |
 

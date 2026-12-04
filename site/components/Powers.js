@@ -2,6 +2,10 @@
 // and the Uniswap v4 hook's fee on Sepolia with the forecast each change followed.
 import { ACTION, BAND, dayTime, short, usd } from "../lib/format";
 import { hashscanTopic, hashscanTx, key, topicFor } from "../lib/record";
+import { GATE } from "../../lib/confidence.mjs";
+import calibration from "../../data/calibration.json";
+
+const ethHigh = calibration.confidence?.markets.eth.band.high;
 import { etherscan } from "../lib/sepolia";
 import { feePct, HOOK } from "../lib/hook";
 
@@ -83,8 +87,12 @@ export function HookPanel({ hook, scores }) {
         <span className="kicker">Uniswap v4</span>
         <h3 className="h3">A pool prices itself with it.</h3>
         <p className="muted">
-          MoradoFeeHook sets the swap fee of a Sepolia v4 pool from the ETH twin&apos;s volatility band: higher before the crowd is expected to move hard, lower
-          when it is calm. Each change names the Hedera message of the forecast it followed.
+          MoradoFeeHook sets the swap fee of a Sepolia v4 pool from the ETH twin&apos;s volatility band, but only on calls the twin has proven on its training
+          windows: a call whose calibrated confidence is below its training base rate leaves the fee where it is.
+          {ethHigh && ethHigh.confidence < ethHigh.base
+            ? ` Its high-volatility calls do not pass today (right on ${ethHigh.hits} of ${ethHigh.calls} training windows), so on those it holds.`
+            : ""}{" "}
+          Each change names the Hedera message of the forecast it followed.
         </p>
       </div>
       {!hook.ok ? (
@@ -129,6 +137,7 @@ export function HookPanel({ hook, scores }) {
                       </a>
                       <span className="muted">
                         . {s ? `What followed: ${BAND[s.band]} (realized ${(s.realizedVol * 100).toFixed(2)}%).` : "Its window has not been scored yet."}
+                        {u.time && u.time < GATE.at ? ` Set ${GATE.note}.` : ""}
                       </span>
                     </span>
                     <span className="log-links">

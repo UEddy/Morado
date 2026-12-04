@@ -4,7 +4,7 @@
 
 **The shift.** Morado clones the crowd from 52,533 real wallets, asks it what happens next, and seals the answer on Hedera before the market moves.
 
-**After.** The agent trades or refuses with a reason, the pool reprices its fee before the move, and the public record is scored against baselines.
+**After.** The agent trades or refuses with a reason, the pool changes its fee only on calls the twin has proven on training data, and the public record is scored against baselines.
 
 ![The ETH/USDC crowd: 51,082 wallets in 20 personas, each a star sized by its share of volume, with the sealed forecast beyond the horizon](brand/submission/screenshot-1-hero.png)
 
@@ -42,12 +42,12 @@ It runs on Hedera testnet, so no real funds are at risk. The testnet SaucerSwap 
 
 ### A pool prices itself with it (Uniswap v4)
 
-[`MoradoFeeHook`](contracts/src/MoradoFeeHook.sol) sets a dynamic-fee pool's swap fee from the ETH twin's volatility band: 0.05% when calm, 0.30% normal, 1.00% before the crowd is expected to move hard. LPs get paid for risk before it arrives instead of after.
+[`MoradoFeeHook`](contracts/src/MoradoFeeHook.sol) sets a dynamic-fee pool's swap fee from the ETH twin's volatility band (0.05% low, 0.30% normal, 1.00% high), but only on calls the twin has proven on its training windows: a call whose calibrated confidence is below its training base rate leaves the fee unchanged. Today the twin's high-volatility calls do not pass (right on 1 of 9 training windows, 17% against a 33% base rate), so on those the hook holds. It does not claim to raise fees ahead of volatility yet; it changes the fee only where the training record supports the call.
 
 - beforeSwap is the only permission ([line 48](contracts/src/MoradoFeeHook.sol#L48)); it returns the stored fee with the override flag ([line 67](contracts/src/MoradoFeeHook.sol#L67)).
 - `setFee` ([line 55](contracts/src/MoradoFeeHook.sol#L55)): only the updater, within bounds fixed at deploy, at most once an hour, and it emits the HCS sequence number of the forecast it followed.
 - Tests in [`contracts/test/MoradoFeeHook.t.sol`](contracts/test/MoradoFeeHook.t.sol): only the updater can set; bounds hold; the rate limit holds; swaps pay exactly the stored fee; no other permission is set.
-- Deployed on Sepolia at [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) on a pool I seeded, with its source [verified on Sourcify](https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) (exact match). Its first change set the fee to 1.00% after ETH forecast 5 (high volatility). Feedback for Uniswap: [FEEDBACK.md](FEEDBACK.md).
+- Deployed on Sepolia at [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) on a pool I seeded, with its source [verified on Sourcify](https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) (exact match). Its first change set the fee to 1.00% after ETH forecast 5 (high volatility), before the confidence gate existed (added 4 Dec, 77d4f88). Feedback for Uniswap: [FEEDBACK.md](FEEDBACK.md).
 
 ### Every persona has a name (ENS)
 

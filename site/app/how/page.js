@@ -126,7 +126,8 @@ export default async function How() {
             The pool is created with the dynamic-fee flag. beforeSwap returns the stored fee with the override flag; setFee is callable only by the updater, within{" "}
             <span className="num">{feePct(HOOK.minFee)}</span> to <span className="num">{feePct(HOOK.maxFee)}</span>, at most once an hour, and logs the HCS sequence
             number it followed. Low band <span className="num">{feePct(FEE_BY_BAND.low)}</span>, normal <span className="num">{feePct(FEE_BY_BAND.normal)}</span>, high{" "}
-            <span className="num">{feePct(FEE_BY_BAND.high)}</span>.
+            <span className="num">{feePct(FEE_BY_BAND.high)}</span>. A band call whose calibrated confidence (training windows only) is below its training base
+            rate leaves the fee unchanged.
           </p>
           <div className="srcs">
             <Src path="contracts/src/MoradoFeeHook.sol" line={55}>

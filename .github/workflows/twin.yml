@@ -1,10 +1,15 @@
 name: twin
 
-# Every 6 hours, 35 minutes before each window (00, 06, 12, 18 UTC): score finished windows,
-# then commit the next window's forecast for both markets to HCS (one model call).
-# 35 minutes after each window ends: score only, no model calls.
+# GitHub can fire schedules hours late, so each window (00, 06, 12, 18 UTC) gets four forecast attempts, 5 h 05,
+# 3 h 35, 2 h 05 and 35 min before it opens. Each scores finished windows, then commits the next window's forecast
+# for both markets to HCS (one model call) unless that window is already on the record, which makes every later
+# attempt a no-op without a model call. 35 minutes after each window ends: score only, no model calls. Every run
+# also does the open window's fee, ENS and trade steps, which are no-ops once done.
 on:
   schedule:
+    - cron: "55 0,6,12,18 * * *"
+    - cron: "25 2,8,14,20 * * *"
+    - cron: "55 3,9,15,21 * * *"
     - cron: "25 5,11,17,23 * * *"
     - cron: "35 0,6,12,18 * * *"
   workflow_dispatch:

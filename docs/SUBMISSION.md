@@ -16,13 +16,13 @@ Morado clones a market's crowd from 52,533 real wallets, asks it what happens ne
 
 **The shift.** Morado clones the crowd from 52,533 real wallets, asks it what happens next, and seals the answer on Hedera before the market moves.
 
-**After.** The agent trades or refuses with a reason, the pool reprices its fee before the move, and the public record is scored against baselines.
+**After.** The agent trades or refuses with a reason, the pool changes its fee only on calls the twin has proven on training data, and the public record is scored against baselines.
 
 How it works: Morado turns real swap history into a crowd of trader agents. It pulled 606,155 swaps by 52,533 wallets from two mainnet pools (Uniswap v3 ETH/USDC on Ethereum and SaucerSwap V2 WHBAR/USDC on Hedera) and grouped the wallets by how they actually trade into 32 personas, such as dip accumulators, rally sellers, trend followers, occasional traders and, in HBAR, 18 automated wallets that make 90.7% of the volume. Every 6 hours each persona sees the latest market and answers buy, sell or hold, how hard and why. Weighted by real volume, the answers become a forecast for the next 6 hours: net pressure and a volatility band.
 
 Each forecast is committed to a Hedera Consensus Service topic before its window opens, with the hash of every persona answer behind it, then scored after the window against what the pool actually did, beside persistence and momentum baselines on the same window. Nobody, including me, can edit the record. A 12-month backtest against three baselines (including the same personas with no model) is published whatever it shows.
 
-The forecast drives three live uses. A Hedera agent trades HBAR and USDC on SaucerSwap within fixed limits, skips trades whose fee would eat them, and records every decision on HCS. A Uniswap v4 hook sets its pool's swap fee from the volatility forecast. And every persona is an ENS name under morado.eth, so anyone, human or agent, can find and question the market's traders by name; the site itself discovers the crowd from ENS.
+The forecast drives three live uses. A Hedera agent trades HBAR and USDC on SaucerSwap within fixed limits, skips trades whose fee would eat them, and records every decision on HCS. A Uniswap v4 hook sets its pool's swap fee from the volatility forecast, only on calls the twin has proven on its training windows; its high-volatility calls do not pass yet, so on those it holds. And every persona is an ENS name under morado.eth, so anyone, human or agent, can find and question the market's traders by name; the site itself discovers the crowd from ENS.
 
 Anyone can ask the twin a scenario in plain words at https://trymorado.vercel.app/ask, with no wallet.
 
@@ -55,7 +55,7 @@ The Morado agent decides and executes a DeFi action on Hedera from a forecast it
 
 ## Uniswap Foundation
 
-MoradoFeeHook (`contracts/src/MoradoFeeHook.sol`) is a beforeSwap-only Uniswap v4 hook on a dynamic-fee pool. It returns the stored fee with the override flag (line 67). `setFee` (line 55) can be called only by the updater, within bounds fixed at deploy (0.05% to 1.00%), at most once an hour, and emits the HCS sequence number of the forecast it followed. The fee follows the ETH twin's volatility forecast: 0.05% calm, 0.30% normal, 1.00% before the crowd is expected to move hard, so LPs are paid for risk before it arrives. The ETH twin itself is built from Uniswap v3 ETH/USDC swap data. Foundry tests cover the updater, bounds, rate limit, exact fee charged and permissions. Deployed on Sepolia at 0x090544eF8afF7FA529b20CAF4760d6d7384c0080. Feedback: FEEDBACK.md.
+MoradoFeeHook (`contracts/src/MoradoFeeHook.sol`) is a beforeSwap-only Uniswap v4 hook on a dynamic-fee pool. It returns the stored fee with the override flag (line 67). `setFee` (line 55) can be called only by the updater, within bounds fixed at deploy (0.05% to 1.00%), at most once an hour, and emits the HCS sequence number of the forecast it followed. The fee follows the ETH twin's volatility forecast (0.05% low, 0.30% normal, 1.00% high), but only on calls whose calibrated confidence, from training windows only, is at or above the training base rate; otherwise the fee is left unchanged. The twin's high-volatility calls do not pass today (right on 1 of 9 training windows, 17% against 33%), so on those the hook holds. Its one fee raise, to 1.00% after ETH forecast 5, was made before the confidence gate existed (added 4 Dec, 77d4f88). The ETH twin itself is built from Uniswap v3 ETH/USDC swap data. Foundry tests cover the updater, bounds, rate limit, exact fee charged and permissions. Deployed on Sepolia at 0x090544eF8afF7FA529b20CAF4760d6d7384c0080. Feedback: FEEDBACK.md.
 
 ## ENS: Best Integration of AI Agents with ENSv2
 

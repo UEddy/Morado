@@ -163,7 +163,7 @@ export default async function Market({ params }) {
         <section className="block" id="record">
           <span className="kicker">The record</span>
           <h2 className="h2">Every {mk.name} forecast.</h2>
-          {rec.ok ? <ForecastList forecasts={forecasts} now={now} /> : <p className="state">The Hedera mirror node did not answer.</p>}
+          {rec.ok ? <ForecastList forecasts={forecasts} now={now} hookUpdates={hk?.ok ? hk.updates : []} /> : <p className="state">The Hedera mirror node did not answer.</p>}
         </section>
 
         <section className="block" id="use">

@@ -42,6 +42,7 @@ Same section, or https://trymorado.vercel.app/market/eth. The fee every swap pay
 - Contract: https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080
 - `cast call 0x090544eF8afF7FA529b20CAF4760d6d7384c0080 "fee()(uint24)" --rpc-url https://ethereum-sepolia-rpc.publicnode.com` returns the stored fee in hundredths of a bip (10000 = 1.00%).
 - Code: [`contracts/src/MoradoFeeHook.sol`](contracts/src/MoradoFeeHook.sol), beforeSwap only.
+- The hook acts only on calls the twin has proven on training data: a volatility call below its training base rate leaves the fee unchanged. Its high-volatility calls do not pass today, so it holds on them. The 1.00% raise after ETH forecast 5 is labelled as made before the confidence gate existed (added 4 Dec, 77d4f88).
 
 ## 6. Resolve the ENS names (100 to 120 s)
 

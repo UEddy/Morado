@@ -67,3 +67,15 @@ test("live windows start on the next 6-hour boundary", async () => {
   assert.deepEqual(classify({ pressure: 0.4, strongShare: 0.6 }, cal), { direction: "buy", band: "high" });
   assert.deepEqual(classify({ pressure: 0.3, strongShare: 0.2 }, cal), { direction: "neutral", band: "normal" });
 });
+
+test("forecast waits for an up-to-date mirror node before reading the record", async () => {
+  const { mirrorCaughtUp } = await import("../twin/live.mjs");
+  const now = Date.now() / 1000;
+  const reply = (lag) => async () => ({ json: async () => ({ blocks: [{ timestamp: { to: `${Math.floor(now - lag)}.000000001` } }] }) });
+  assert.ok((await mirrorCaughtUp("m", { fetchFn: reply(5) })) < 60);
+  let calls = 0;
+  const lagging = async (...a) => (++calls < 3 ? reply(300)(...a) : reply(2)(...a));
+  assert.ok((await mirrorCaughtUp("m", { fetchFn: lagging, sleep: async () => {} })) < 60);
+  assert.equal(calls, 3);
+  await assert.rejects(mirrorCaughtUp("m", { fetchFn: reply(600), maxWaitMs: 0, sleep: async () => {} }), /behind/);
+});

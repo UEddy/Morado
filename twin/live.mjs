@@ -67,18 +67,35 @@ async function submit(client, topicId, text) {
   return (await tx.getReceipt(client)).topicSequenceNumber.toString();
 }
 
+// Waits until the mirror node's newest record file is under 60 s old (at most 3 minutes), else stops the run.
+export async function mirrorCaughtUp(mirror, { maxWaitMs = 180_000, fetchFn = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  const until = Date.now() + maxWaitMs;
+  for (;;) {
+    const b = (await (await fetchFn(`${mirror}/api/v1/blocks?order=desc&limit=1`)).json()).blocks?.[0];
+    const lag = Date.now() / 1000 - Number(String(b?.timestamp?.to ?? 0).split(".")[0]);
+    if (lag < 60) return lag;
+    if (Date.now() > until) throw new Error(`mirror node is ${Math.round(lag)} s behind; not forecasting without an up-to-date record`);
+    await sleep(10_000);
+  }
+}
+
 async function forecast({ dryRun }) {
   const { mirror, calibration } = setup();
   const now = Date.now() / 1000;
   const { start, end } = nextWindow(now);
-  if (start - now < MIN_LEAD) throw new Error(`too late: window ${new Date(start * 1000).toISOString()} starts in ${Math.round(start - now)} s`);
   // At most one model call per window: skip if this window already has a forecast on the record.
   const topicId = topicFor(start);
+  // Several scheduled runs try each window and queue one behind another; read the record only once the mirror node
+  // has caught up to the last minute, so a forecast sealed by the run just before is seen and no second model call is made.
+  await mirrorCaughtUp(mirror);
   const record = await readAll(mirror);
   if (record.some((m) => m.type === "forecast" && m.start === start)) {
     console.log(`window ${new Date(start * 1000).toISOString()} already forecast; nothing to do`);
     return;
   }
+  // Checked after the record, so a late attempt on a window already sealed is a quiet no-op.
+  const lead = start - Date.now() / 1000;
+  if (lead < MIN_LEAD) throw new Error(`too late: window ${new Date(start * 1000).toISOString()} starts in ${Math.round(lead)} s`);
   const asOf = Math.floor(now / 300) * 300;
   const crowds = {};
   const questions = [];

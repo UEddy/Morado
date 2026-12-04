@@ -121,7 +121,7 @@ export default async function Home() {
             <div>
               <span className="kicker">After</span>
               <p>
-                The agent trades or refuses with a reason. The pool reprices its fee before the move. The public record is scored against baselines.
+                The agent trades or refuses with a reason. The pool changes its fee only on calls the twin has proven on training data. The public record is scored against baselines.
               </p>
             </div>
           </div>

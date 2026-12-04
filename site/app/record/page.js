@@ -4,6 +4,7 @@ import { Header, Footer } from "../../components/Chrome";
 import { full, hashscanTopic, MIRROR, TOPICS } from "../../lib/record";
 import { LiveTable, BacktestTable } from "../../components/Results";
 import { ForecastList } from "../../components/Record";
+import { hook } from "../../lib/hook";
 import { day, hhmm, nextRun } from "../../lib/format";
 
 export const revalidate = 60;
@@ -11,7 +12,7 @@ export const metadata = { title: "The record, Morado" };
 
 export default async function RecordPage() {
   const now = Date.now() / 1000;
-  const rec = await full();
+  const [rec, hk] = await Promise.all([full(), hook()]);
   const firstOpen = rec.ok ? rec.forecasts.filter((f) => !f.score).map((f) => f.end).sort()[0] : null;
   const firstScoreAt = firstOpen ? hhmm(firstOpen + 35 * 60) : hhmm(nextRun(now));
   const complete = Object.values(results.markets).every((m) => m.complete);
@@ -67,7 +68,7 @@ export default async function RecordPage() {
         <section className="block first">
           <span className="kicker">Every forecast</span>
           <h2 className="h2">Newest first.</h2>
-          {rec.ok ? <ForecastList forecasts={rec.forecasts} now={now} showMarket /> : <p className="state">The Hedera mirror node did not answer.</p>}
+          {rec.ok ? <ForecastList forecasts={rec.forecasts} now={now} showMarket hookUpdates={hk.ok ? hk.updates : []} /> : <p className="state">The Hedera mirror node did not answer.</p>}
           <p className="state">
             Check any of it yourself:{" "}
             {TOPICS.map((t, i) => (

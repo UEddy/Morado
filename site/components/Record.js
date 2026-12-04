@@ -1,12 +1,16 @@
 // The full forecast record, one row per sealed forecast: the call, how far ahead it was sealed, what actually
 // happened, the baselines on the same window, and (HBAR) the agent's decision on it.
 import { ACTION, BAND, DIRECTION, day, duration, hhmm, short } from "../lib/format";
-import { hashscanTopic, mirrorMessage } from "../lib/record";
+import { hashscanTopic, key, mirrorMessage, topicFor } from "../lib/record";
 import { Confidence } from "./Confidence";
+import { GATE } from "../../lib/confidence.mjs";
+import { feePct } from "../lib/hook";
 
 const word = (hit) => (hit ? "hit" : "miss");
 
-export function ForecastList({ forecasts, now, showMarket }) {
+export function ForecastList({ forecasts, now, showMarket, hookUpdates = [] }) {
+  // Hook fee raises made before the confidence gate existed, by the forecast they followed.
+  const preGate = new Map(hookUpdates.filter((u) => u.time && u.time < GATE.at && u.fee > u.prevFee).map((u) => [key(topicFor(u.time), u.hcsSeq), u]));
   if (!forecasts.length) return <p className="state">No forecast has been sealed yet.</p>;
   return (
     <ol className="fl">
@@ -29,6 +33,11 @@ export function ForecastList({ forecasts, now, showMarket }) {
               <span className={f.direction === "buy" ? "act buy" : ""}>{DIRECTION[f.direction]}</span>
               <span className="muted">{BAND[f.band]}</span>
               <Confidence forecast={f} />
+              {f.market === "eth" && preGate.get(key(f.topic, f.seq)) && (
+                <span className="conf muted">
+                  The hook raised the fee to <span className="num">{feePct(preGate.get(key(f.topic, f.seq)).fee)}</span> after this forecast, {GATE.note}.
+                </span>
+              )}
             </div>
             <div className="fl-out">
               {s ? (
