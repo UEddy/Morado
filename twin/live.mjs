@@ -32,6 +32,16 @@ export function actual(o, cal) {
   return { direction: classifyDirection(o.flowShare, cal.actualDirection), band: classifyBand(o.realizedVol, cal.actualBand) };
 }
 
+// The backtest's two simple baselines for the same window, from the 6 hours before it, with the same
+// training-only thresholds (momentum's come from data/backtest/windows.json). Scored beside the twin.
+export function baselines(prev, cal, momentum) {
+  const band = classifyBand(prev.realizedVol, cal.actualBand);
+  return {
+    persistence: { direction: classifyDirection(prev.flowShare, cal.actualDirection), band },
+    momentum: { direction: classifyDirection(prev.return ?? 0, momentum), band },
+  };
+}
+
 const consensusSeconds = (ts) => Number(String(ts).split(".")[0]);
 const round = (x, d = 4) => Number(x.toFixed(d));
 
@@ -109,6 +119,8 @@ async function score({ dryRun }) {
   const { topicId, mirror, calibration } = setup();
   const now = Date.now() / 1000;
   const record = await readRecord(mirror, topicId);
+  const bt = JSON.parse(readFileSync(`${root}data/backtest/windows.json`, "utf8")).markets;
+  const momentumThresholds = Object.fromEntries(Object.entries(bt).map(([m, v]) => [m, v.calibration.momentum]));
   const scored = new Set(record.filter((m) => m.type === "score").map((m) => m.forecast));
   const due = record.filter((m) => m.type === "forecast" && !scored.has(Number(m.seq)) && m.end + SCORE_DELAY <= now);
   if (!due.length) {
@@ -123,6 +135,7 @@ async function score({ dryRun }) {
       const bars = await liveBars(f.market, f.start - 86400, f.end);
       const o = outcome(bars, f.start);
       const a = actual(o, cal);
+      const b = baselines(outcome(bars, f.start - WINDOW), cal, momentumThresholds[f.market]);
       const text = scoreMessage({
         market: f.market,
         forecastSeq: Number(f.seq),
@@ -134,6 +147,7 @@ async function score({ dryRun }) {
         directionHit: a.direction === f.direction,
         bandHit: a.band === f.band,
         onTime: consensusSeconds(f.consensusTimestamp) < f.start,
+        baselines: b,
       });
       if (dryRun) console.log(text);
       else console.log(`${f.market}: forecast ${f.seq} scored as sequence ${await submit(client, topicId, text)}`);

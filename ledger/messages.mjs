@@ -29,7 +29,8 @@ export function forecastMessage({ market, windowStart, windowEnd, pressure, stro
 }
 
 // Written after the window ends; `forecastSeq` is the sequence number of the forecast it scores.
-export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outcome, actualDirection, actualBand, directionHit, bandHit, onTime }) {
+// `baselines` (optional): persistence and momentum for the same window, as [direction, band] pairs.
+export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outcome, actualDirection, actualBand, directionHit, bandHit, onTime, baselines }) {
   return encode({
     v: SCHEMA,
     type: "score",
@@ -45,6 +46,7 @@ export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outc
     directionHit,
     bandHit,
     onTime,
+    ...(baselines ? { baselines: Object.fromEntries(Object.entries(baselines).map(([k, v]) => [k, [v.direction, v.band]])) } : {}),
   });
 }
 

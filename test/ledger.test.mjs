@@ -43,3 +43,17 @@ test("chunked HCS messages are joined and non-Morado messages skipped", async ()
   assert.equal(out[1].answers.length, 1500);
   assert.equal(out[1].consensusTimestamp, "12.0");
 });
+
+test("score message carries the live baselines and still fits one chunk", async () => {
+  const { baselines } = await import("../twin/live.mjs");
+  const cal = { actualDirection: [-0.03, 0.03], actualBand: [0.009, 0.0146] };
+  const b = baselines({ flowShare: -0.05, realizedVol: 0.02, return: 0.006 }, cal, [-0.004, 0.004]);
+  assert.deepEqual(b, { persistence: { direction: "sell", band: "high" }, momentum: { direction: "buy", band: "high" } });
+  const s = scoreMessage({
+    market: "eth", forecastSeq: 5, windowStart: future, windowEnd: future + 21600,
+    outcome: { netFlowUsd: 1, volumeUsd: 2, realizedVol: 0.01 },
+    actualDirection: "sell", actualBand: "normal", directionHit: true, bandHit: false, onTime: true, baselines: b,
+  });
+  assert.ok(Buffer.byteLength(s) <= 1024);
+  assert.deepEqual(JSON.parse(s).baselines, { persistence: ["sell", "high"], momentum: ["buy", "high"] });
+});
