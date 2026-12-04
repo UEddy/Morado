@@ -1,0 +1,489 @@
+{
+ "method": {
+  "features": [
+   "log10 trades",
+   "log10 median size",
+   "log10 volume share",
+   "buy share after drop",
+   "sell share after rise",
+   "reaction minutes / 360",
+   "active hours / 24"
+  ],
+  "minTrades": 3,
+  "seed": 20261204,
+  "kRule": "elbow of k-means inertia for k = 2..min(floor(active/10), 100)",
+  "k": 11,
+  "kmax": 41,
+  "curve": [
+   {
+    "k": 2,
+    "inertia": 2040.6863631043097
+   },
+   {
+    "k": 3,
+    "inertia": 1456.9862363890677
+   },
+   {
+    "k": 4,
+    "inertia": 1104.4103161277394
+   },
+   {
+    "k": 5,
+    "inertia": 981.7177380039892
+   },
+   {
+    "k": 6,
+    "inertia": 904.3226403386118
+   },
+   {
+    "k": 7,
+    "inertia": 844.4743468963838
+   },
+   {
+    "k": 8,
+    "inertia": 762.483446848459
+   },
+   {
+    "k": 9,
+    "inertia": 723.4143049387543
+   },
+   {
+    "k": 10,
+    "inertia": 688.5895715512736
+   },
+   {
+    "k": 11,
+    "inertia": 623.828708777695
+   },
+   {
+    "k": 12,
+    "inertia": 605.1526765486155
+   },
+   {
+    "k": 13,
+    "inertia": 545.0267997523554
+   },
+   {
+    "k": 14,
+    "inertia": 574.0062425557463
+   },
+   {
+    "k": 15,
+    "inertia": 518.3080538514176
+   },
+   {
+    "k": 16,
+    "inertia": 488.2396430903731
+   },
+   {
+    "k": 17,
+    "inertia": 475.7529094543157
+   },
+   {
+    "k": 18,
+    "inertia": 471.62198604717344
+   },
+   {
+    "k": 19,
+    "inertia": 438.39091475836454
+   },
+   {
+    "k": 20,
+    "inertia": 430.3988326076213
+   },
+   {
+    "k": 21,
+    "inertia": 432.65837331118064
+   },
+   {
+    "k": 22,
+    "inertia": 395.7512631585483
+   },
+   {
+    "k": 23,
+    "inertia": 383.7090429179672
+   },
+   {
+    "k": 24,
+    "inertia": 372.48627911521123
+   },
+   {
+    "k": 25,
+    "inertia": 362.67899491926045
+   },
+   {
+    "k": 26,
+    "inertia": 349.55312144024435
+   },
+   {
+    "k": 27,
+    "inertia": 336.99442757881263
+   },
+   {
+    "k": 28,
+    "inertia": 345.48017103332995
+   },
+   {
+    "k": 29,
+    "inertia": 324.5018679592394
+   },
+   {
+    "k": 30,
+    "inertia": 328.4418133703988
+   },
+   {
+    "k": 31,
+    "inertia": 308.2088922217227
+   },
+   {
+    "k": 32,
+    "inertia": 300.0249031608168
+   },
+   {
+    "k": 33,
+    "inertia": 294.4653939863599
+   },
+   {
+    "k": 34,
+    "inertia": 303.9286581958455
+   },
+   {
+    "k": 35,
+    "inertia": 280.32818824566584
+   },
+   {
+    "k": 36,
+    "inertia": 290.918376851057
+   },
+   {
+    "k": 37,
+    "inertia": 283.78635017304686
+   },
+   {
+    "k": 38,
+    "inertia": 275.91883206947176
+   },
+   {
+    "k": 39,
+    "inertia": 274.0375310160843
+   },
+   {
+    "k": 40,
+    "inertia": 277.1318937870309
+   },
+   {
+    "k": 41,
+    "inertia": 265.4522816873439
+   }
+  ],
+  "standardization": {
+   "mean": [
+    0.8910890352693893,
+    1.779137562473111,
+    -5.100235070579764,
+    0.5455452800590918,
+    0.4864845184257586,
+    0.49365805031805404,
+    0.22536496350365007
+   ],
+   "sd": [
+    0.6315506108787503,
+    1.417506545122375,
+    1.631775357498215,
+    0.3349147486047181,
+    0.3350842485215746,
+    0.27928005040003745,
+    0.23386106888539415
+   ]
+  }
+ },
+ "summary": {
+  "swaps": 301445,
+  "wallets": 1600,
+  "activeWallets": 411,
+  "occasionalWallets": 1189,
+  "moveEvents": 413,
+  "from": "2026-06-05T00:00:01.519Z",
+  "to": "2026-08-03T23:47:12.024Z",
+  "days": [
+   "2026-06-05",
+   "2026-06-06",
+   "2026-06-07",
+   "2026-06-08",
+   "2026-06-09",
+   "2026-06-10",
+   "2026-06-11",
+   "2026-06-12",
+   "2026-06-13",
+   "2026-06-14",
+   "2026-06-15",
+   "2026-06-16",
+   "2026-06-17",
+   "2026-06-18",
+   "2026-06-19",
+   "2026-06-20",
+   "2026-06-21",
+   "2026-06-22",
+   "2026-06-23",
+   "2026-06-24",
+   "2026-06-25",
+   "2026-06-26",
+   "2026-06-27",
+   "2026-06-28",
+   "2026-06-29",
+   "2026-06-30",
+   "2026-07-01",
+   "2026-07-02",
+   "2026-07-03",
+   "2026-07-04",
+   "2026-07-05",
+   "2026-07-06",
+   "2026-07-07",
+   "2026-07-08",
+   "2026-07-09",
+   "2026-07-10",
+   "2026-07-11",
+   "2026-07-12",
+   "2026-07-13",
+   "2026-07-14",
+   "2026-07-15",
+   "2026-07-16",
+   "2026-07-17",
+   "2026-07-18",
+   "2026-07-19",
+   "2026-07-20",
+   "2026-07-21",
+   "2026-07-22",
+   "2026-07-23",
+   "2026-07-24",
+   "2026-07-25",
+   "2026-07-26",
+   "2026-07-27",
+   "2026-07-28",
+   "2026-07-29",
+   "2026-07-30",
+   "2026-07-31",
+   "2026-08-01",
+   "2026-08-02",
+   "2026-08-03"
+  ]
+ },
+ "personas": [
+  {
+   "id": "p01",
+   "kind": "cluster",
+   "wallets": 11,
+   "trades": 292890,
+   "volumeShare": 0.8420128966711784,
+   "stats": {
+    "medianTrades": 3234,
+    "medianSizeUsd": 80.321848,
+    "buyVolumeShare": 0.498696851662316,
+    "buyShareAfterDrop": 0.4301785277573979,
+    "tradesAfterDrop": 28623,
+    "sellShareAfterRise": 0.3016632089735926,
+    "tradesAfterRise": 28439,
+    "medianReactionMinutes": 15.395113116502761,
+    "medianActiveHours": 24
+   }
+  },
+  {
+   "id": "p02",
+   "kind": "cluster",
+   "wallets": 45,
+   "trades": 419,
+   "volumeShare": 0.08785991614673343,
+   "stats": {
+    "medianTrades": 5,
+    "medianSizeUsd": 991.849535,
+    "buyVolumeShare": 0.43403184517277243,
+    "buyShareAfterDrop": 0.2727272727272727,
+    "tradesAfterDrop": 88,
+    "sellShareAfterRise": 0.7222222222222222,
+    "tradesAfterRise": 18,
+    "medianReactionMinutes": 87.53414489825566,
+    "medianActiveHours": 4
+   }
+  },
+  {
+   "id": "p03",
+   "kind": "cluster",
+   "wallets": 16,
+   "trades": 3674,
+   "volumeShare": 0.022221767927513607,
+   "stats": {
+    "medianTrades": 213.5,
+    "medianSizeUsd": 150.32264825,
+    "buyVolumeShare": 0.4863440889043947,
+    "buyShareAfterDrop": 0.7318932655654383,
+    "tradesAfterDrop": 787,
+    "sellShareAfterRise": 0.6632996632996633,
+    "tradesAfterRise": 297,
+    "medianReactionMinutes": 83.9161139011383,
+    "medianActiveHours": 23
+   }
+  },
+  {
+   "id": "p04",
+   "kind": "cluster",
+   "wallets": 63,
+   "trades": 505,
+   "volumeShare": 0.013702073399986286,
+   "stats": {
+    "medianTrades": 5,
+    "medianSizeUsd": 265.625,
+    "buyVolumeShare": 0.9596440333010378,
+    "buyShareAfterDrop": 0.9712230215827338,
+    "tradesAfterDrop": 139,
+    "sellShareAfterRise": 0.041666666666666664,
+    "tradesAfterRise": 48,
+    "medianReactionMinutes": 90.12245896657308,
+    "medianActiveHours": 3
+   }
+  },
+  {
+   "id": "p05",
+   "kind": "cluster",
+   "wallets": 33,
+   "trades": 1033,
+   "volumeShare": 0.01329647933020447,
+   "stats": {
+    "medianTrades": 25,
+    "medianSizeUsd": 208.092138,
+    "buyVolumeShare": 0.4701131480698471,
+    "buyShareAfterDrop": 0.8350515463917526,
+    "tradesAfterDrop": 97,
+    "sellShareAfterRise": 0.48148148148148145,
+    "tradesAfterRise": 54,
+    "medianReactionMinutes": 145.46441579262415,
+    "medianActiveHours": 11
+   }
+  },
+  {
+   "id": "p06",
+   "kind": "occasional",
+   "wallets": 1189,
+   "trades": 1691,
+   "volumeShare": 0.011467128331982022,
+   "stats": {
+    "medianTrades": 1,
+    "medianSizeUsd": 11.507845,
+    "buyVolumeShare": 0.6012698644685712,
+    "buyShareAfterDrop": 0.4647887323943662,
+    "tradesAfterDrop": 71,
+    "sellShareAfterRise": 0.7627118644067796,
+    "tradesAfterRise": 59,
+    "medianReactionMinutes": 212.8976899087429,
+    "medianActiveHours": 1
+   }
+  },
+  {
+   "id": "p07",
+   "kind": "cluster",
+   "wallets": 45,
+   "trades": 250,
+   "volumeShare": 0.006200654284140839,
+   "stats": {
+    "medianTrades": 4,
+    "medianSizeUsd": 650,
+    "buyVolumeShare": 0.8918104774627764,
+    "buyShareAfterDrop": 0.9,
+    "tradesAfterDrop": 10,
+    "sellShareAfterRise": 0,
+    "tradesAfterRise": 9,
+    "medianReactionMinutes": 225.43916341861092,
+    "medianActiveHours": 3
+   }
+  },
+  {
+   "id": "p08",
+   "kind": "cluster",
+   "wallets": 42,
+   "trades": 236,
+   "volumeShare": 0.0016402812645289191,
+   "stats": {
+    "medianTrades": 4,
+    "medianSizeUsd": 48.77156275,
+    "buyVolumeShare": 0.00708210741479049,
+    "buyShareAfterDrop": 0,
+    "tradesAfterDrop": 13,
+    "sellShareAfterRise": 1,
+    "tradesAfterRise": 9,
+    "medianReactionMinutes": 176.37954664031665,
+    "medianActiveHours": 3
+   }
+  },
+  {
+   "id": "p09",
+   "kind": "cluster",
+   "wallets": 43,
+   "trades": 227,
+   "volumeShare": 0.0015025116482908398,
+   "stats": {
+    "medianTrades": 4,
+    "medianSizeUsd": 259.78664200000003,
+    "buyVolumeShare": 0.4162443787612157,
+    "buyShareAfterDrop": 0.25,
+    "tradesAfterDrop": 12,
+    "sellShareAfterRise": 0.8,
+    "tradesAfterRise": 5,
+    "medianReactionMinutes": 232.68186820149424,
+    "medianActiveHours": 3
+   }
+  },
+  {
+   "id": "p10",
+   "kind": "cluster",
+   "wallets": 36,
+   "trades": 176,
+   "volumeShare": 0.0000793749959995453,
+   "stats": {
+    "medianTrades": 4,
+    "medianSizeUsd": 8.512703,
+    "buyVolumeShare": 0.5906233156088855,
+    "buyShareAfterDrop": 1,
+    "tradesAfterDrop": 7,
+    "sellShareAfterRise": 0,
+    "tradesAfterRise": 2,
+    "medianReactionMinutes": 206.1381208519141,
+    "medianActiveHours": 3
+   }
+  },
+  {
+   "id": "p11",
+   "kind": "cluster",
+   "wallets": 48,
+   "trades": 179,
+   "volumeShare": 0.000013447876623956051,
+   "stats": {
+    "medianTrades": 3,
+    "medianSizeUsd": 0.25814825,
+    "buyVolumeShare": 0.018343034656908393,
+    "buyShareAfterDrop": null,
+    "tradesAfterDrop": 0,
+    "sellShareAfterRise": null,
+    "tradesAfterRise": 0,
+    "medianReactionMinutes": 277.9948334852854,
+    "medianActiveHours": 1.5
+   }
+  },
+  {
+   "id": "p12",
+   "kind": "cluster",
+   "wallets": 29,
+   "trades": 165,
+   "volumeShare": 0.000003468122828647771,
+   "stats": {
+    "medianTrades": 4,
+    "medianSizeUsd": 0.3217405,
+    "buyVolumeShare": 0.3644928611526594,
+    "buyShareAfterDrop": 0.26666666666666666,
+    "tradesAfterDrop": 15,
+    "sellShareAfterRise": 0.75,
+    "tradesAfterRise": 12,
+    "medianReactionMinutes": 115.19564185142517,
+    "medianActiveHours": 2
+   }
+  }
+ ]
+}
