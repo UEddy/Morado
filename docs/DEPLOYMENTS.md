@@ -249,6 +249,34 @@ As of 15:10 UTC Dec 4, GitHub had not fired any scheduled `twin.yml` run: the 11
 
 On Dec 4 the twin answered 30 training windows and 2 of the 60 sampled test windows per market (8 calls). The Saturday and Sunday batches (09:05 UTC, up to 14 calls each, keeping 4 a day for live forecasts) answer the remaining 116 windows, at 8 windows a call. `docs/RESULTS.md` and the record page say PARTIAL until every sampled window is answered.
 
+## 12. Ask the twin on Hedera
+
+Every free-text answer from Ask the twin, and each preset once, is sealed on its own HCS topic, separate from the forecast record (`0.0.11726504`).
+
+### Keys and accounts
+
+- The Ask account's key is made on Eddy's machine (`scripts/ask/new-key.mjs`: writes `.env.ask`, prints only the public key). Its private key goes only to Vercel (`ASK_HEDERA_PRIVATE_KEY`, with `ASK_HEDERA_ACCOUNT_ID`) and to the GitHub Actions secret `ASK_HEDERA_PRIVATE_KEY` for sealing presets. The agent key and the forecast topic's key are never on Vercel.
+- `ask.yml` (`setup`) creates the account from that public key, funded with 10 testnet HBAR by the agent, and the topic with that key as its only submit key and no admin key, then I record both in `ledger/ask-config.mjs`.
+- Status: waiting for Eddy's key. Until `ledger/ask-config.mjs` names a topic, /ask answers without sealing and shows nothing about seals, and /status shows "not set up yet".
+
+### Message
+
+`{"type":"ask","kind":"free"|"preset",...}`: question, market, time, the forecast-record message it was asked against, model and version, call (direction, band, pressure, strong share), and every group's `[id, action, intensity, reason]`. A full ETH answer is about 5 KB, so several chunks; the site shows the first chunk's sequence number. `kind` comes first so the cap check can read it from the first chunk alone.
+
+### Limits
+
+- At most 18 free-text seals a Pacific day (`FREE_PER_DAY`, the same as the route's free-text model cap), counted from first chunks on the Ask topic through the mirror node, so the cap holds across Vercel instances, plus an in-memory count in case the mirror lags.
+- Under 1 HBAR in the Ask account: answer, skip the seal, say so.
+- Any failure or a submit not confirmed in 12 s: answer, skip the seal, say so. Never an error page.
+- Cached repeats return the first seal and write nothing. Presets are sealed once per generation; `seal-presets` skips any already on the topic.
+
+### Hedera SDK from a Vercel function
+
+- `@hiero-ledger/sdk` 2.91.0 (npm, latest on Dec 4) is a site dependency, listed in `serverExternalPackages` so Next loads it unbundled. The function trace for `/api/ask` includes `@grpc/grpc-js` and the SDK. `maxDuration` is 60 s.
+- Vercel functions allow outbound TCP, which the SDK's gRPC to the testnet nodes on port 50211 needs. The cloud container I build in blocks that port. There, a production `next start` loaded the SDK inside the route, the submit timed out, and the answer came back unsealed with reason `timeout`, as designed.
+- End-to-end on Hedera, run in GitHub Actions (`ask.yml`, `selftest`): makes a throwaway account and topic, seals a full-size ETH answer through `site/lib/ask-seal.js`, reads it back from the mirror node, checks the daily count, then deletes both. Result: pending its first run.
+- The first real check on Vercel is the first free-text question after the keys are set: /ask shows the seal, /status counts it.
+
 ## Packages (npm, Dec 4)
 
 | Package | Version |
