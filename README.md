@@ -66,6 +66,12 @@ refused  automated-traders.hbar.morado.eth description (EACUnauthorizedAccountRo
 refused  automated-traders.hbar.morado.eth latest-forecast (EACUnauthorizedAccountRoles)
 ```
 
+## Who would pay
+
+- **Market makers and LP managers** would pay for the crowd forecast: a read on who is about to buy or sell over the next 6 hours, delivered before the window opens.
+- **Hooks and vaults** would pay per update for a fee or risk signal, the way MoradoFeeHook uses it today.
+- **The sealed record is the product.** Anyone can claim a forecast works. Morado's track record sits on Hedera, timestamped before each outcome, so a buyer can check it before paying.
+
 ## The measured result
 
 <!-- backtest:start -->
