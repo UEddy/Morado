@@ -1438,3 +1438,7 @@ code {
 .ask-public .num {
   font-family: var(--font-geist-mono), monospace;
 }
+.rt .ci {
+  display: block;
+  font-size: 11px;
+}

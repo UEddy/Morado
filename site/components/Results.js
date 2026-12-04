@@ -7,6 +7,7 @@ function Cell({ v }) {
     <td>
       <span className="num big">{frac(v)}</span>
       <span className="num of">{of(v)}</span>
+      {v.ci95 && <span className="num of ci">95% CI {v.ci95[0]} to {v.ci95[1]}%</span>}
     </td>
   );
 }
@@ -71,6 +72,11 @@ export function BacktestTable({ m }) {
           which is too few to judge.
         </p>
       )}
+      {m.complete && (
+        <p className="state">
+          Every method is scored on the same <span className="num">{m.sampled}</span> sampled test windows ({m.sampledLargest} largest moves, the rest random), never seen while building. Intervals are 95% Wilson score intervals; three classes each, so chance is about 33%.
+        </p>
+      )}
       <table>
         <thead>
           <tr>
@@ -86,7 +92,7 @@ export function BacktestTable({ m }) {
               <th>{x.name}</th>
               <Cell v={x.sameWindows.direction} />
               <Cell v={x.sameWindows.band} />
-              <td className="wide">{x.allTest ? <span className="num">{frac(x.allTest.direction)}</span> : <span className="muted">model not run on every window</span>}</td>
+              <td className="wide">{x.allTest ? <span className="num">{frac(x.allTest.direction)}{x.allTest.direction.ci95 ? ` (${x.allTest.direction.ci95[0]} to ${x.allTest.direction.ci95[1]}%)` : ""}</span> : <span className="muted">model not run on every window</span>}</td>
             </tr>
           ))}
         </tbody>
