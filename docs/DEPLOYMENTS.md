@@ -178,6 +178,15 @@ ensjs 5.4.0 through the Universal Resolver (`node scripts/m4/verify-fleet.mjs`):
 
 Delegation, simulated with `cast call --from` the forecaster: `setText(<market>.morado.eth, "latest-forecast", ...)` succeeds on both market names; `url` and `avatar` on the market resolver, any key on the persona resolver, and `avatar` on morado.eth all revert. The forecaster can write its one record and nothing else.
 
+## 10. M4: the live job's fee, ENS and trade steps
+
+`twin.yml` with the new Actions secrets `FORECASTER_PRIVATE_KEY` and `SEPOLIA_RPC_URL`, dispatched by hand with `forecast=false` (no model call):
+
+- Run 47351323067 (Dec 4, 14:11 UTC): `Agent trade` green. For the open HBAR window (forecast seq 8: buy pressure, normal volatility) the rule bought HBAR with 25% of the agent's test USDC: transaction `0.0.11724667@1796393507.131818041`, memo "morado forecast 8", SUCCESS. 2.867781 USDC in, 1.31113242 WHBAR out of the testnet pool and unwrapped to HBAR (the testnet pool's price, not the market's); network fee 1.585 HBAR, since Hedera charges most of the 1.3M gas limit. `Hook fee and ENS latest-forecast` failed before writing anything: reading the current record with `text(bytes32,string)` reverts on the ENSv2 PermissionedResolver. Fixed in `agent/run.mjs` by reading through the Universal Resolver with ensjs.
+- Run 47351721894 (14:21 UTC): all steps green and idempotent: "hook already follows forecast 5 (fee 10000)", "eth.morado.eth latest-forecast already 5", "hbar.morado.eth latest-forecast already 8", "forecast 8 already traded".
+
+The scheduled runs now set the fee and the ENS record and trade once per window with no further action from anyone.
+
 ## Packages (npm, Dec 4)
 
 | Package | Version |
