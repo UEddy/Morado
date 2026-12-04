@@ -39,3 +39,18 @@ test("topics: joins are keyed by topic, and a window goes to the topic in force 
   assert.equal(topicFor(0), TOPICS[0].id);
   assert.equal(topicFor(4e9), currentTopic());
 });
+
+test("every persona has a unique label to derive its key from", async () => {
+  const { personaLabels } = await import("../lib/persona-keys.mjs");
+  const { readFileSync } = await import("node:fs");
+  let total = 0;
+  for (const m of ["eth", "hbar"]) {
+    const ids = JSON.parse(readFileSync(new URL(`../data/${m}/personas.json`, import.meta.url), "utf8")).personas.map((p) => p.id);
+    const labels = personaLabels(m);
+    const got = ids.map((id) => labels[id]);
+    assert.ok(got.every(Boolean), `${m}: missing label`);
+    assert.equal(new Set(got).size, got.length);
+    total += got.length;
+  }
+  assert.equal(total, 32);
+});

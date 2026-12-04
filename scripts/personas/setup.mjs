@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { AccountCreateTransaction, Hbar, KeyList, TopicCreateTransaction } from "@hiero-ledger/sdk";
 import { clientFromEnv, mirrorUrl } from "../lib/hedera.mjs";
-import { personaKey } from "../../lib/persona-keys.mjs";
+import { personaKey, personaLabels } from "../../lib/persona-keys.mjs";
 import { TOPICS } from "../../ledger/topics.mjs";
 
 const FUND_HBAR = 2; // about 4 answers a day at roughly 0.002 HBAR each: well over a year
@@ -22,7 +22,10 @@ const pubs = [];
 try {
   for (const market of ["eth", "hbar"]) {
     out.accounts[market] = {};
-    for (const p of JSON.parse(readFileSync(`${root}data/${market}/personas.json`, "utf8")).personas) {
+    const labels = personaLabels(market);
+    for (const { id: pid } of JSON.parse(readFileSync(`${root}data/${market}/personas.json`, "utf8")).personas) {
+      const p = { id: pid, label: labels[pid] };
+      if (!p.label) throw new Error(`no label for ${market} ${pid}`);
       const pub = personaKey(seed, market, p.label).publicKey;
       pubs.push(pub);
       const known = await (await fetch(`${mirror}/api/v1/accounts?account.publickey=${pub.toStringRaw()}&limit=1`)).json();

@@ -11,7 +11,7 @@ import { liveBars } from "../collector/bars.mjs";
 import { MODELS, generateJson } from "../lib/gemini.mjs";
 import { answersHash, answersMessage, forecastMessage, personaAnswerMessage, scoreMessage } from "../ledger/messages.mjs";
 import { TOPICS, key, readAll, topicFor } from "../ledger/topics.mjs";
-import { personaKey } from "../lib/persona-keys.mjs";
+import { personaKey, personaLabels } from "../lib/persona-keys.mjs";
 import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
 import { WINDOW, aggregate, answerSchema, classifyBand, classifyDirection, context, outcome, prompt } from "./core.mjs";
 
@@ -125,7 +125,8 @@ async function forecast({ dryRun }) {
       const signers = personasSign ? personaSigners(m.market) : null;
       if (signers) {
         answerSeqs = [];
-        for (const p of m.personas) {
+        const labels = personaLabels(m.market);
+        for (const p of m.personas.map(({ id }) => ({ id, label: labels[id] }))) {
           const a = m.answerList.find((x) => x.id === p.id);
           const signer = signers[p.label];
           if (!a || !signer) {
