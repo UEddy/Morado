@@ -1,7 +1,7 @@
 import crowd from "./crowd.json";
-import ThemeToggle from "../components/ThemeToggle";
+import { Header, Footer } from "../components/Chrome";
 import Hero from "../components/Hero";
-import { latest, hashscanTopic, TOPIC_ID } from "../lib/record";
+import { latest, hashscanTopic } from "../lib/record";
 import { ethHourly } from "../lib/prices";
 import { family } from "../lib/sky";
 import { BAND, DIRECTION, duration, hhmm, hhmmss, nextRun, windowText } from "../lib/format";
@@ -45,30 +45,7 @@ export default async function Home() {
   return (
     <main>
       <div className="wrap">
-        <header className="bar">
-          <a href="/" className="mark" aria-label="Morado home">
-            <img className="logo-dark" src="/logo.svg" alt="Morado" width={92} height={28} />
-            <img className="logo-light" src="/logo-light.svg" alt="" aria-hidden="true" width={92} height={28} />
-          </a>
-          <nav className="nav">
-            <a href="#problem">Why</a>
-            <a href="/record">Record</a>
-            <a href="/personas">Personas</a>
-            <a href="/how">How</a>
-          </nav>
-          <span className={`live${record.ok ? " ok" : ""}`}>
-            <span className="dot" />
-            {record.ok ? (
-              <>
-                <span className="live-label">Hedera topic </span>
-                <span className="num">{TOPIC_ID}</span>
-              </>
-            ) : (
-              "Mirror node did not answer"
-            )}
-          </span>
-          <ThemeToggle />
-        </header>
+        <Header recordOk={record.ok} />
 
         <section className="hero">
           <p className="kicker-line">Every trading agent reads the same chart. None of them can ask who is on the other side.</p>
@@ -123,13 +100,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <footer>
-          <span>Not financial advice. Forecasts can be wrong, and the record shows when.</span>
-          <span className="foot-links">
-            <a href={hashscanTopic()}>HCS topic</a>
-            <a href="https://github.com/UEddy/Morado">GitHub</a>
-          </span>
-        </footer>
+        <Footer />
       </div>
     </main>
   );
