@@ -28,6 +28,7 @@ test("classification uses the given thresholds", () => {
   assert.equal(classifyDirection(-0.2, [-0.1, 0.1]), "sell");
   assert.equal(classifyDirection(0.05, [-0.1, 0.1]), "neutral");
   assert.equal(classifyDirection(0.2, [-0.1, 0.1]), "buy");
+  assert.equal(classifyDirection(0, [0, 0]), "neutral");
   assert.equal(classifyBand(1, [2, 3]), "low");
   assert.equal(classifyBand(2.5, [2, 3]), "normal");
   assert.equal(classifyBand(4, [2, 3]), "high");

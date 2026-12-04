@@ -132,5 +132,6 @@ export function terciles(values) {
   return [s[Math.floor(s.length / 3)], s[Math.floor((2 * s.length) / 3)]];
 }
 
-export const classifyDirection = (x, [lo, hi]) => (x <= lo ? "sell" : x >= hi ? "buy" : "neutral");
+// Strict bounds: a value exactly at a degenerate threshold (lo == hi) counts as neutral, not sell.
+export const classifyDirection = (x, [lo, hi]) => (x < lo ? "sell" : x > hi ? "buy" : "neutral");
 export const classifyBand = (x, [lo, hi]) => (x < lo ? "low" : x > hi ? "high" : "normal");
