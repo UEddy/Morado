@@ -10,3 +10,4 @@ broadcast/
 .DS_Store
 site/node_modules/
 site/.next/
+brand/favicon-*.png
