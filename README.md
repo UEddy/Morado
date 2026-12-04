@@ -9,9 +9,9 @@
 ![The ETH/USDC crowd: 51,082 wallets in 20 personas, each a star sized by its share of volume, with the sealed forecast beyond the horizon](brand/submission/screenshot-1-hero.png)
 
 - **Live site:** https://trymorado.vercel.app
-- **Ask the twin** (no wallet, no signup): https://trymorado.vercel.app/ask
+- **Ask the twin** (no wallet, no signup): https://trymorado.vercel.app/ask. Every question and the crowd's answer are sealed on their own Hedera topic.
 - **The live track record**, read from Hedera as the page loads: https://trymorado.vercel.app/record
-- **The forecast record itself:** Hedera testnet topic [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504)
+- **The forecast record itself:** Hedera testnet topic [`0.0.11734017`](https://hashscan.io/testnet/topic/0.0.11734017), where each of the 32 personas signs its own answer from its own Hedera account before the forecast; forecasts before Dec 5 are on [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504)
 - **For judges:** [JUDGES.md](JUDGES.md), a two-minute path with every claim checkable
 
 I built Morado solo for ETHGlobal Agentic Markets.
@@ -65,6 +65,17 @@ refused  automated-traders.hbar.morado.eth description (EACUnauthorizedAccountRo
 refused  automated-traders.hbar.morado.eth latest-forecast (EACUnauthorizedAccountRoles)
 ```
 
+## Ask the twin, on the record
+
+Anyone can describe a scenario at [/ask](https://trymorado.vercel.app/ask) and every trader group answers in its own words. Those answers are public and checkable like the forecasts, on a separate Hedera topic so the forecast record stays clean:
+
+- Each free-text question that gets a model answer is written to the Ask topic with the whole answer: the question, every group's action, intensity and reason, the call, the model, whether it was a preset or free text, and the time. A long answer spans several HCS chunks; the page shows "Sealed on Hedera, message N" with a HashScan link.
+- The 8 preset scenarios are sealed once, when they are generated. A repeat of a cached question shows the first answer's seal and writes nothing new.
+- The page says before you ask that questions are public on Hedera.
+- The topic's only submit key is its own testnet account, the only Hedera key on Vercel. It has no admin key, so nobody can change or delete it. At most 18 free-text seals a Pacific day, the same as the free-text cap, counted on the topic itself so the cap holds across server instances. If the account runs low on HBAR, the twin still answers and skips the seal.
+
+Code: [`site/lib/ask-seal.js`](site/lib/ask-seal.js), [`ledger/ask.mjs`](ledger/ask.mjs), [`scripts/ask/`](scripts/ask/).
+
 ## Who would pay
 
 - **Market makers and LP managers** would pay for the crowd forecast: a read on who is about to buy or sell over the next 6 hours, delivered before the window opens.
@@ -103,12 +114,15 @@ Baselines on all 488 test windows, direction: ETH persistence 34.4%, momentum 29
 - The Uniswap v4 hook runs on Sepolia, on a pool I seeded myself.
 - The agent trades on Hedera testnet with a small balance; the worst case is that balance (about 1,000 testnet HBAR and a few test USDC).
 - The forecast record is on Hedera testnet; the data and the forecasts come from mainnet.
+- Ask the twin seals at most 18 free-text answers a day; past that, or when its account is low on HBAR, answers are shown unsealed and say so.
 
 ## Deployments
 
 | What | Where |
 |---|---|
-| Forecast record (HCS topic) | Hedera testnet [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504) |
+| Forecast record (HCS topics) | Hedera testnet [`0.0.11734017`](https://hashscan.io/testnet/topic/0.0.11734017) from Dec 5, 00:00 UTC (submit key 1 of the agent and 32 persona accounts); [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504) before |
+| Persona accounts | 32 Hedera testnet accounts, `0.0.11733976` to `0.0.11734016`, listed in [`data/persona-accounts.json`](data/persona-accounts.json) and on [/personas](https://trymorado.vercel.app/personas) |
+| Ask the twin record (HCS topic) | Hedera testnet, [`0.0.11733977`](https://hashscan.io/testnet/topic/0.0.11733977) |
 | Agent account | Hedera testnet [`0.0.11724667`](https://hashscan.io/testnet/account/0.0.11724667) |
 | MoradoFeeHook | Sepolia [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) |
 | Hook pool | Sepolia v4 PoolManager `0xE03A1074c86CFeDd5C142C4F04F1a1536e203543`, pool id `0xb826da08c4a80e52b8e9546279fb367fc8f14de789082606f284738cadf39602` |

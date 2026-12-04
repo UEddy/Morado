@@ -257,7 +257,7 @@ Every free-text answer from Ask the twin, and each preset once, is sealed on its
 
 - The Ask account's key is made on Eddy's machine (`scripts/ask/new-key.mjs`: writes `.env.ask`, prints only the public key). Its private key goes only to Vercel (`ASK_HEDERA_PRIVATE_KEY`, with `ASK_HEDERA_ACCOUNT_ID`) and to the GitHub Actions secret `ASK_HEDERA_PRIVATE_KEY` for sealing presets. The agent key and the forecast topic's key are never on Vercel.
 - `ask.yml` (`setup`) creates the account from that public key, funded with 10 testnet HBAR by the agent, and the topic with that key as its only submit key and no admin key, then I record both in `ledger/ask-config.mjs`.
-- Status: waiting for Eddy's key. Until `ledger/ask-config.mjs` names a topic, /ask answers without sealing and shows nothing about seals, and /status shows "not set up yet".
+- Done Dec 4, run [47413955142](https://github.com/UEddy/Morado/actions/runs/47413955142): account `0.0.11733975` (10 testnet HBAR, key = the public key Eddy made locally) and topic `0.0.11733977` (memo, submit key that account's ECDSA key, no admin key, auto-renew paid by the agent), checked on the mirror node.
 
 ### Message
 
@@ -292,7 +292,7 @@ Every free-text answer from Ask the twin, and each preset once, is sealed on its
 - From the window after the switch, each persona submits its own answer (`{"type":"answer",...}`) signed and paid by its own account, then the agent submits the full answers message and the forecast, which carries their hash and `answerSeqs`, the persona answers' sequence numbers. A persona that fails to submit is listed as null; the forecast still goes out. No extra model call: the answers are the ones the forecast already uses.
 - Every reader joins by topic and sequence ([`ledger/topics.mjs`](../ledger/topics.mjs)); a forecast's score and the agent's decision go to the forecast's own topic. The hook's `setFee` takes the sequence number without a monotonic check, so restarting sequences on the new topic is safe; the agent also compares the hook's last update time with the forecast's.
 - ENS: the forecaster may write only `latest-forecast` on the two market names, so it cannot add a persona's Hedera account to its ENS name. The accounts are listed in `data/persona-accounts.json` and on /personas. Adding them as `hedera-account` text records needs the owner key: `scripts/m6/persona-hedera-ens.mjs` prints the 32 `cast send` commands to run Local.
-- Status: waiting for `PERSONA_SEED`.
+- Done Dec 4, run [47413959137](https://github.com/UEddy/Morado/actions/runs/47413959137): 32 accounts created (`0.0.11733976` to `0.0.11734016`, listed in `data/persona-accounts.json`), each with 2 testnet HBAR and its persona's name as memo, and topic `0.0.11734017` (submit key a threshold 1 KeyList of 33 keys, no admin key, auto-renew paid by the agent), checked on the mirror node. Forecasts move to it from the 2026-12-05 00:00 UTC window (`ledger/topics.mjs`); earlier forecasts, their scores and decisions stay on `0.0.11726504`.
 
 ## Packages (npm, Dec 4)
 

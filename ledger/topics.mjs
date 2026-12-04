@@ -6,7 +6,11 @@
 import { readRecord } from "./messages.mjs";
 
 export const NETWORK = "testnet";
-export const TOPICS = [{ id: "0.0.11726504", from: 0 }];
+export const TOPICS = [
+  { id: "0.0.11726504", from: 0 },
+  // From the 2026-12-05 00:00 UTC window. Submit key 1 of 33 (the agent and the 32 personas), no admin key.
+  { id: "0.0.11734017", from: 1796428800, personas: true },
+];
 
 // The topic for a forecast whose window starts at `start` (Unix seconds), or in force at that time.
 export const topicFor = (start) => [...TOPICS].reverse().find((t) => start >= t.from).id;

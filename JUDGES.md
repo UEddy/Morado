@@ -11,15 +11,20 @@ On the homepage the price line breaks into the crowd: every star is a persona, s
 
 ## 2. Verify it on Hedera (15 to 45 s)
 
-Click "Sealed on Hedera, message N". HashScan opens the message on topic `0.0.11726504`. Check that its consensus time is before the window's `start`, which is in the message (Unix seconds).
+Click "Sealed on Hedera, message N". HashScan opens the message on topic `0.0.11734017` (forecasts before Dec 5: `0.0.11726504`). Check that its consensus time is before the window's `start`, which is in the message (Unix seconds).
 
 - The forecast's `answers` field is a SHA-256 hash and `answersSeq` names the message holding every persona's answer, reason and market context. It is linked as "persona answers" on the [record page](https://trymorado.vercel.app/record).
-- Raw JSON from the mirror node: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11726504/messages
+- Raw JSON from the mirror node: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11734017/messages (and 0.0.11726504 for earlier forecasts)
+- Before each forecast, each of the 32 personas submits its own answer, signed and paid for by its own Hedera account. The forecast's `answerSeqs` lists those messages; open any one and its payer is that persona's account, listed on [/personas](https://trymorado.vercel.app/personas).
 - After a window closes, its score message appears on the same topic: what actually happened, hit or miss, and the persistence and momentum baselines for the same window. The [record page](https://trymorado.vercel.app/record) joins them and shows the live tally beside the backtest. The backtest is labelled PARTIAL until the twin has answered every sampled test window.
 
 ## 3. Ask the twin (45 to 75 s)
 
-https://trymorado.vercel.app/ask: pick a preset scenario or type one. Each group answers in plain words and the call appears beyond the horizon. Asks are labelled as scenarios, not forecasts: nothing there is sealed on Hedera. Free text runs on a small free model allowance; when it is used up, the page says the twin is resting and points to the presets.
+https://trymorado.vercel.app/ask: pick a preset scenario or type one. Each group answers in plain words and the call appears beyond the horizon. Asks are labelled as scenarios, not forecasts. Free text runs on a small free model allowance; when it is used up, the page says the twin is resting and points to the presets.
+
+- Every answer shows "Sealed on Hedera, message N": click it. HashScan opens the message on the Ask topic, `0.0.11733977`, a separate topic from the forecasts. It holds the question, every group's answer and reason, the model and whether it was a preset or free text. A long answer spans several chunks.
+- On HashScan, the topic's submit key is the Ask account's key and it has no admin key: only that account can write, and nobody can edit or delete what it wrote.
+- Raw JSON: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11733977/messages
 
 ## 4. See the agent's decisions (75 to 90 s)
 
@@ -48,4 +53,4 @@ Homepage, "Every trader has a name", or https://trymorado.vercel.app/personas. T
 
 ## If something looks off
 
-https://trymorado.vercel.app/status reads every source live: the latest forecast per market, scoring, the topic, the agent, the hook, the ENS records, the mainnet price and the backtest's progress. A source that does not answer is shown as not answering, never as old data.
+https://trymorado.vercel.app/status reads every source live: the latest forecast per market, scoring, the topic, the agent, the Ask topic and its balance, the hook, the ENS records, the mainnet price and the backtest's progress. A source that does not answer is shown as not answering, never as old data.

@@ -31,7 +31,7 @@ Anyone can ask the twin a scenario in plain words at https://trymorado.vercel.ap
 - **Data:** swaps from The Graph's Uniswap v3 subgraph and the Hedera mirror node (SaucerSwap V2 contract logs), stored as files and 5-minute bars.
 - **Personas:** wallet features over 60 days (trade count, median size, buy share after a 1-hour drop of 1% or more, sell share after a rise, reaction time, active hours), k-means with a fixed seed, and k chosen per market by one elbow rule capped at one persona per 10 active wallets (20 for ETH, 12 for HBAR).
 - **Twin:** both markets in one batched gemini-3.6-flash call every 6 hours with a JSON schema; volume-weighted aggregation; thresholds calibrated on training windows only. Free tier, capped at 18 calls a day per model and tracked in the repo.
-- **Ledger:** answers, forecasts, scores and agent decisions as JSON messages on HCS topic 0.0.11726504 (Hiero SDK), read back only from the mirror node. GitHub Actions runs every 6 hours.
+- **Ledger:** answers, forecasts, scores and agent decisions as JSON messages on HCS topic 0.0.11734017 (earlier ones on 0.0.11726504; Hiero SDK), each persona answer signed by that persona's own Hedera account (32 accounts), read back only from the mirror node. GitHub Actions runs every 6 hours.
 - **Agent:** SaucerSwap V2 router on Hedera testnet through the Hiero SDK. Gas comes from the mirror node's estimate plus 20%, a fee rule skips trades whose fee is above 2% of their size, and memos name the forecast. Trades are valued at the mainnet SaucerSwap price read from `slot0` through the mainnet mirror node.
 - **Hook:** Solidity 0.8.26 and Foundry; a beforeSwap-only v4 hook with the dynamic-fee override, deployed through CREATE2 with HookMiner on Sepolia, on a pool I seeded.
 - **ENS:** ENSv2 on Sepolia: a UserRegistry per market, separate PermissionedResolvers for markets and personas, and `grantSetterRoles` giving the forecaster one text key. The site enumerates labels from the registries' `LabelRegistered` events and resolves records with ensjs through the Universal Resolver.
@@ -44,7 +44,8 @@ Something hacky: the testnet SaucerSwap pool prices HBAR near $2.19, so the agen
 - Live demo: https://trymorado.vercel.app
 - Repository: https://github.com/UEddy/Morado
 - For judges: https://github.com/UEddy/Morado/blob/main/JUDGES.md
-- HCS topic: https://hashscan.io/testnet/topic/0.0.11726504
+- HCS topic: https://hashscan.io/testnet/topic/0.0.11734017 (from Dec 5; earlier forecasts https://hashscan.io/testnet/topic/0.0.11726504)
+- Ask the twin topic: https://hashscan.io/testnet/topic/0.0.11733977
 - Hook: https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080
 - ENS: https://sepolia.app.ens.domains/morado.eth
 

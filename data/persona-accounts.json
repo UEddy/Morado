@@ -1,5 +1,42 @@
 {
- "note": "Each persona's own Hedera testnet account, written by scripts/personas/setup.mjs. Keys derive from the PERSONA_SEED secret (lib/persona-keys.mjs). Empty until set up.",
- "network": "testnet",
- "accounts": {}
+  "note": "Each persona's own Hedera testnet account, written by scripts/personas/setup.mjs. Keys derive from the PERSONA_SEED secret (lib/persona-keys.mjs). Empty until set up.",
+  "network": "testnet",
+  "accounts": {
+    "eth": {
+      "high-volume-traders": "0.0.11733976",
+      "rally-sellers": "0.0.11733978",
+      "occasional-traders": "0.0.11733979",
+      "dip-accumulators": "0.0.11733980",
+      "frequent-micro-buyers": "0.0.11733981",
+      "balanced-large-traders": "0.0.11733982",
+      "large-rally-sellers": "0.0.11733984",
+      "large-dip-buyers": "0.0.11733985",
+      "patient-rally-sellers": "0.0.11733986",
+      "active-small-rally-sellers": "0.0.11733987",
+      "patient-dip-buyers": "0.0.11733988",
+      "micro-dip-buyers": "0.0.11733990",
+      "balanced-small-traders": "0.0.11733992",
+      "small-dip-accumulators": "0.0.11733993",
+      "small-rally-sellers": "0.0.11733994",
+      "slow-small-dip-buyers": "0.0.11733995",
+      "slow-small-sellers": "0.0.11733996",
+      "small-pure-sellers": "0.0.11733997",
+      "micro-rally-sellers": "0.0.11733998",
+      "dollar-dip-buyers": "0.0.11733999"
+    },
+    "hbar": {
+      "automated-traders": "0.0.11734001",
+      "active-trend-followers": "0.0.11734002",
+      "casual-large-sellers": "0.0.11734003",
+      "occasional-traders": "0.0.11734006",
+      "dip-buyers": "0.0.11734008",
+      "frequent-contrarians": "0.0.11734010",
+      "rally-sellers": "0.0.11734011",
+      "patient-dip-accumulators": "0.0.11734012",
+      "small-dip-accumulators": "0.0.11734013",
+      "small-rally-sellers": "0.0.11734014",
+      "micro-pure-sellers": "0.0.11734015",
+      "micro-penny-buyers": "0.0.11734016"
+    }
+  }
 }
