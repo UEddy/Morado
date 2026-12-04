@@ -68,8 +68,8 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 | D10 | Model | Gemini free tier (5 RPM, 20 RPD per model; Morado never exceeds 18 a day per model, tracked in data/model-usage.json). gemini-3.6-flash: live forecasts and the backtest. gemini-3.8-flash (separate quota): persona descriptions and ENS labels (one batched call) and Ask the twin | Decided, Dec 4 |
 | D11 | Hosting | Vercel Hobby (site), GitHub Actions cron every 6 hours (forecast, scoring, agent, fee update, ENS forecast record) | Decided, Dec 4 |
 | D12 | Video | 2 to 4 minutes, Eddy's own voice, real screen recordings, no speed-up | Decided |
-| D14 | Crowd weighting | Forecasts weight personas by volume share. Site and README show each crowd by volume share and by wallet count side by side, and say plainly that in HBAR 18 automated wallets carry about 91% of volume | Decided, Dec 4 |
 | D13 | ENS | morado.eth on Sepolia ENSv2; one subname per market and per persona | Decided, Dec 4 |
+| D14 | Crowd weighting | Forecasts weight personas by volume share. Site and README show each crowd by volume share and by wallet count side by side, and say plainly that in HBAR 18 automated wallets carry about 91% of volume | Decided, Dec 4 |
 
 ## 4. Verified stack facts (Dec 4, re-check at M0)
 
