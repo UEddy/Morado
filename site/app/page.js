@@ -47,6 +47,8 @@ export default async function Home() {
       <div className="wrap">
         <Header recordOk={record.ok} />
 
+      </div>
+      <div className="wrap wrap-wide hero-grid">
         <section className="hero">
           <p className="kicker-line">Trading bots look at the exact same chart, yet not a single one knows who’s taking the other side of the trade.</p>
           <h1 className="lede">Ask the crowd before the market moves.</h1>
@@ -64,11 +66,10 @@ export default async function Home() {
             </a>
           </div>
         </section>
-      </div>
-
-      <div className="wrap wrap-wide">
-        <Hero markets={markets} answers={answers} forecasts={forecasts} prices={prices} />
-        {!record.ok && <p className="state">The Hedera mirror node did not answer, so no answers are shown rather than old ones.</p>}
+        <div className="hero-sky">
+          <Hero markets={markets} answers={answers} forecasts={forecasts} prices={prices} />
+          {!record.ok && <p className="state">The Hedera mirror node did not answer, so no answers are shown rather than old ones.</p>}
+        </div>
       </div>
 
       <div className="wrap">

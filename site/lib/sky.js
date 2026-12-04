@@ -20,7 +20,7 @@ export function family(p) {
 }
 
 // width, height: the star field in px. weight: "volume" | "wallets".
-export function placeStars(personas, width, height, weight = "volume") {
+export function placeStars(personas, width, height, weight = "volume", { top = 30 } = {}) {
   const total = personas.reduce((s, p) => s + (weight === "volume" ? p.volumeShare : p.wallets), 0);
   const R = Math.min(width, height) * 0.17;
   const groups = {};
@@ -46,7 +46,7 @@ export function placeStars(personas, width, height, weight = "volume") {
     const left = Math.min(...stars.map((s) => s.x - s.r));
     labels.push({ family: f, name: FAMILIES[f].name, count: stars.length, x: left, y: top - 12 });
   }
-  fit(out, labels, width, height);
+  fit(out, labels, width, height, top);
   return { stars: out, labels, lines: constellationLines(out) };
 }
 
@@ -75,13 +75,15 @@ function constellationLines(stars) {
 }
 
 // Scales and centres the whole sky (positions and radii together, so nothing overlaps) into the field.
-function fit(stars, labels, width, height) {
-  const pad = 14, top = 30;
+// The bottom strip (CAPTION px) stays clear for the caption under the sky.
+const CAPTION = 44;
+function fit(stars, labels, width, height, top = 30) {
+  const pad = 14, bottom = CAPTION;
   const x0 = Math.min(...stars.map((s) => s.x - s.r)), x1 = Math.max(...stars.map((s) => s.x + s.r));
   const y0 = Math.min(...stars.map((s) => s.y - s.r)) - 16, y1 = Math.max(...stars.map((s) => s.y + s.r));
-  const k = Math.min(1, (width - 2 * pad) / (x1 - x0), (height - top - pad) / (y1 - y0));
+  const k = Math.min(1, (width - 2 * pad) / (x1 - x0), (height - top - bottom) / (y1 - y0));
   const dx = pad + (width - 2 * pad - (x1 - x0) * k) / 2 - x0 * k;
-  const dy = top + (height - top - pad - (y1 - y0) * k) / 2 - y0 * k;
+  const dy = top + (height - top - bottom - (y1 - y0) * k) / 2 - y0 * k;
   for (const s of stars) (s.x = s.x * k + dx), (s.y = s.y * k + dy), (s.r = Math.max(3, s.r * k));
   for (const l of labels) (l.x = l.x * k + dx), (l.y = l.y * k + dy);
 }

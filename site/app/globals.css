@@ -39,9 +39,15 @@ a:hover {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
+/* Inside sentences a number uses Geist's own tabular figures: in a monospace face the thousands comma
+   takes a full cell and reads as a gap ("52 ,533"). Tables, times, hashes and addresses stay in Geist Mono. */
+:where(h1, h2, h3, p, li, .why, .sky-caption, .star-tip, .who) .num {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
 
 .wrap {
-  max-width: 1180px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 32px;
 }
@@ -274,10 +280,60 @@ a:hover {
   color: var(--muted);
 }
 
+.sky[data-narrow="1"] {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 3 / 4.6;
+}
+.sky[data-narrow="1"] .sky-switch {
+  right: 8px;
+  top: 8px;
+}
+.sky[data-narrow="1"] .beyond {
+  left: 20px;
+  right: 20px;
+  top: calc(var(--field-h, 60%) + 20px);
+  transform: translate(0, 16px);
+}
+.sky[data-narrow="1"] .beyond.in {
+  transform: none;
+}
+.sky[data-narrow="1"] .sky-caption {
+  left: 20px;
+  top: calc(var(--field-h, 60%) - 26px);
+  bottom: auto;
+}
+
+/* Hero: the copy and the live sky side by side on wide screens, stacked below 1100 px */
+@media (min-width: 1100px) {
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 40px;
+    align-items: center;
+  }
+  .hero-grid .hero {
+    padding: 40px 0;
+  }
+  .hero-grid .sky {
+    height: min(78vh, 640px);
+    min-height: 560px;
+    border-top: 0;
+    border-bottom: 0;
+  }
+  .hero-grid .sky[data-narrow="1"] {
+    height: auto;
+    min-height: 0;
+  }
+  .hero-grid .call {
+    font-size: 34px;
+  }
+}
+
 /* Beyond the horizon */
 .beyond {
   position: absolute;
-  left: calc(68% + 32px);
+  left: calc(60% + 28px);
   right: 24px;
   top: 50%;
   transform: translate(-28px, -50%);
@@ -421,29 +477,6 @@ footer {
   }
   .hero {
     padding-top: 48px;
-  }
-  .sky {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 3 / 4.6;
-  }
-  .sky-switch {
-    right: 8px;
-    top: 8px;
-  }
-  .beyond {
-    left: 20px;
-    right: 20px;
-    top: calc(var(--field-h, 60%) + 20px);
-    transform: translate(0, 16px);
-  }
-  .beyond.in {
-    transform: none;
-  }
-  .sky-caption {
-    left: 20px;
-    top: calc(var(--field-h, 60%) - 26px);
-    bottom: auto;
   }
   .problem-cols {
     grid-template-columns: 1fr;

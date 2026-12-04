@@ -18,7 +18,7 @@ body{margin:0;width:1200px;height:630px;position:relative;background:${t.night};
 .art{position:absolute;inset:0}
 .beyond{position:absolute;left:856px;top:170px;width:290px}
 h1{font:330 46px/1.04 F;font-variation-settings:"SOFT" 50,"opsz" 144;letter-spacing:-.02em;color:${t.starlight};margin:0}
-p{font:17px/1.45 G;color:${t.muted};margin:22px 0 0} .n{font-family:M;font-variant-numeric:tabular-nums;color:${t.starlight}}
+p{font:17px/1.45 G;color:${t.muted};margin:22px 0 0} .n{font-family:G;font-variant-numeric:tabular-nums;color:${t.starlight}}
 .seal{display:flex;align-items:center;gap:10px;margin-top:22px;font:16px G;color:${t.morado}} .seal i{width:10px;height:10px;border-radius:50%;background:${t.morado};box-shadow:0 0 12px ${t.morado}}
 </style></head><body><img class="art" src="file://${root}/brand/og-art.svg">
 <div class="beyond"><h1>Ask the crowd before the market moves.</h1>

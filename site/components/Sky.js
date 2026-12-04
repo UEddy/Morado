@@ -8,6 +8,7 @@ import { placeStars } from "../lib/sky";
 const DRAW = 520; // the line draws
 const SHIFT = 1300; // the line breaks and stars drift into place (total about 1.8 s)
 const HOLD = 400; // silence before the forecast
+const FIELD = 0.6; // share of the width the star field takes on wide layouts; the forecast sits beyond it
 const ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
 // Canvas colours come from the active theme's tokens (tokens.css), re-read whenever the theme changes.
 const KEYS = ["starlight", "morado", "seller", "holder", "muted", "line-horizon"];
@@ -60,9 +61,9 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
     return () => ro.disconnect();
   }, []);
 
-  const narrow = size && size.w < 720;
-  const field = size && (narrow ? { w: size.w, h: size.h * 0.6 } : { w: size.w * 0.68, h: size.h });
-  const sky = useMemo(() => (field ? placeStars(market.personas, field.w, field.h) : null), [market, field?.w, field?.h]);
+  const narrow = size && size.w < 600;
+  const field = size && (narrow ? { w: size.w, h: size.h * 0.56 } : { w: size.w * FIELD, h: size.h });
+  const sky = useMemo(() => (field ? placeStars(market.personas, field.w, field.h, "volume", { top: narrow ? 60 : 30 }) : null), [market, field?.w, field?.h, narrow]);
 
   useEffect(() => {
     if (!sky) return;

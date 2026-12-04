@@ -73,7 +73,8 @@ Forbidden: any second accent, red/green for direction (direction is purple vs gr
 |---|---|---|
 | Headlines, the one big number's words | Fraunces (variable, self-hosted via @fontsource-variable/fraunces) | weight 300 to 400, `opsz` 144 for display, `SOFT` 50, tracking -0.02em |
 | Interface, body | Geist (package `geist`) | 15 px base, 1.55 line height |
-| Every number, address, hash, time | Geist Mono | `font-variant-numeric: tabular-nums` always |
+| Numbers in tables and facts lists, addresses, hashes, times, sequence numbers | Geist Mono | `font-variant-numeric: tabular-nums` always |
+| Numbers inside a sentence or headline | Geist (or the headline's face) with `tabular-nums` | A monospace comma takes a full cell and reads as a gap ("52 ,533"), so running text never switches to Mono |
 
 Scale (px): 12, 13, 15, 17, 20, 25, 32, 44, 56 (display, clamp on mobile). Headlines in sentence case. Uppercase only for 12 px kickers with 0.08em tracking.
 
@@ -110,7 +111,7 @@ Calm, short, numbers in every sentence. Example: "Dip buyers would step in at -3
 
 ## 9. The landing page, top to bottom
 
-1. **Hero:** before (one flat price line, "every trading agent reads this"), shift (the line breaks into the stars of the real crowd), after (the current forecast beyond the horizon with its Hedera sequence number). The one-line promise. Two actions: "Ask the twin" (primary, Morado light, `night` text) and "See the record" (text link with underline).
+1. **Hero:** on wide screens (1100 px and up) the copy on the left and the live sky on the right, so the crowd is the hero's picture; stacked below that. Before (one flat price line, "every trading agent reads this"), shift (the line breaks into the stars of the real crowd), after (the current forecast beyond the horizon with its Hedera sequence number). The one-line promise. Two actions: "Ask the twin" (primary, Morado light, `night` text) and "See the record" (text link with underline).
 2. **The problem:** Saul Bass style; one flat line, one sentence.
 3. **How it works:** three steps drawn with the four symbols: read the crowd, ask the twin, commit before the outcome.
 4. **The live sky:** both markets' crowds, with the current forecast beyond the horizon and its sequence number.
@@ -144,7 +145,7 @@ Each section is composed to stand alone as a screenshot (OG quality).
 
 - [ ] Four-symbol rule holds on each section screenshot with the logo cropped.
 - [ ] Only Morado light is bright; it marks only buying answers, committed forecasts and the one primary action.
-- [ ] Every number in Geist Mono, tabular; every number live or labelled BACKTEST.
+- [ ] Every number tabular (Geist Mono in tables, times and hashes; Geist inside sentences); every number live or labelled BACKTEST.
 - [ ] Contrast check green in CI; focus visible; `cursor: pointer` on clickables.
 - [ ] `prefers-reduced-motion` gives end states; animations pause when hidden.
 - [ ] 375, 768, 1024, 1440 px and Galaxy S24 Chrome checked with screenshots; no horizontal scroll.
