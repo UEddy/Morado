@@ -14,7 +14,8 @@ import { sepolia } from "viem/chains";
 import { Client } from "@hiero-ledger/sdk";
 import { addEnsContracts } from "@ensdomains/ensjs";
 import { getTextRecord } from "@ensdomains/ensjs/public";
-import { agentMessage, readRecord } from "../ledger/messages.mjs";
+import { agentMessage } from "../ledger/messages.mjs";
+import { key, readAll } from "../ledger/topics.mjs";
 import { feeForBand } from "../lib/fees.mjs";
 import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
 import { SAUCER, estimateGas, gasPriceTinybar, idToAddress, mainnetHbarUsd, path, quoteExactInput, routerAbi } from "../scripts/lib/saucerswap.mjs";
@@ -50,11 +51,9 @@ const gasFor = async (pub, req) => ((await pub.estimateContractGas(req)) * 3n) /
 
 async function fee({ dryRun }) {
   const network = process.env.HEDERA_NETWORK ?? "testnet";
-  const topicId = process.env.HEDERA_TOPIC_ID;
-  if (!topicId) throw new Error("HEDERA_TOPIC_ID must be set");
   const rpc = process.env.SEPOLIA_RPC_URL;
   if (!rpc) throw new Error("SEPOLIA_RPC_URL must be set");
-  const open = openForecasts(await readRecord(mirrorUrl(network), topicId));
+  const open = openForecasts(await readAll(mirrorUrl(network)));
   if (!Object.keys(open).length) return console.log("no forecast for the open window; nothing to do");
   const pub = createPublicClient({ chain: sepolia, transport: http(rpc) });
   const key = process.env.FORECASTER_PRIVATE_KEY;
@@ -75,7 +74,8 @@ async function fee({ dryRun }) {
     const hook = deployments.hook.address;
     const want = feeForBand(eth.band);
     const [cur, lastSeq, lastUpdate] = await Promise.all(["fee", "lastHcsSequence", "lastUpdate"].map((f) => pub.readContract({ address: hook, abi: HOOK_ABI, functionName: f })));
-    if (Number(lastSeq) === eth.seq) console.log(`hook already follows forecast ${eth.seq} (fee ${cur})`);
+    const sealedAt = Number(String(eth.consensusTimestamp).split(".")[0]);
+    if (Number(lastSeq) === eth.seq && Number(lastUpdate) >= sealedAt) console.log(`hook already follows forecast ${eth.seq} (fee ${cur})`);
     else if (Number(lastUpdate) && Date.now() / 1000 < Number(lastUpdate) + 3600) console.log("hook updated less than an hour ago; skipping");
     else if (dryRun) console.log(`would set fee ${cur} -> ${want} (band ${eth.band}, forecast ${eth.seq})`);
     else console.log(`hook fee ${cur} -> ${want} for forecast ${eth.seq}: ${await send({ address: hook, abi: HOOK_ABI, functionName: "setFee", args: [want, BigInt(eth.seq)] })}`);
@@ -87,7 +87,7 @@ async function fee({ dryRun }) {
   if ((await pub.getCode({ address: resolver }))?.length > 2) {
     for (const [market, f] of Object.entries(open)) {
       const name = `${market}.morado.eth`;
-      const value = JSON.stringify({ seq: f.seq, topic: topicId, start: f.start, end: f.end, direction: f.direction, band: f.band });
+      const value = JSON.stringify({ seq: f.seq, topic: f.topic, start: f.start, end: f.end, direction: f.direction, band: f.band });
       const cur = await getTextRecord(ens, { name, key: "latest-forecast" });
       if (cur === value) console.log(`${name} latest-forecast already ${f.seq}`);
       else if (dryRun) console.log(`would set ${name} latest-forecast to ${value}`);
@@ -102,13 +102,13 @@ async function fee({ dryRun }) {
 async function trade({ dryRun }) {
   const network = process.env.HEDERA_NETWORK ?? "testnet";
   if (network !== "testnet") throw new Error("the agent trades on testnet (D6)");
-  const topicId = process.env.HEDERA_TOPIC_ID;
-  if (!topicId) throw new Error("HEDERA_TOPIC_ID must be set");
   const mirror = mirrorUrl(network);
-  const record = await readRecord(mirror, topicId);
+  const record = await readAll(mirror);
   const f = openForecasts(record).hbar;
   if (!f) return console.log("no HBAR forecast for the open window; nothing to do");
-  if (record.some((m) => m.type === "agent" && m.forecast === f.seq)) return console.log(`forecast ${f.seq} already decided`);
+  // The decision goes to the forecast's own topic.
+  const topicId = f.topic;
+  if (record.some((m) => m.type === "agent" && key(m.topic, m.forecast) === key(f.topic, f.seq))) return console.log(`forecast ${f.seq} on ${f.topic} already decided`);
   const accountId = process.env.HEDERA_AGENT_ACCOUNT_ID;
   const s = SAUCER.testnet;
 

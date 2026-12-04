@@ -59,11 +59,11 @@ export default async function PersonaPage({ params }) {
                     <p>{answer[3]}</p>
                     <p className="state">
                       For the window sealed in{" "}
-                      <a className="num" href={hashscanTopic(r.forecast.seq)} target="_blank" rel="noreferrer">
+                      <a className="num" href={hashscanTopic(r.forecast.seq, r.forecast.topic)} target="_blank" rel="noreferrer">
                         HCS {r.forecast.seq}
                       </a>
                       ; its answer is in{" "}
-                      <a className="num" href={hashscanTopic(r.answers.seq)} target="_blank" rel="noreferrer">
+                      <a className="num" href={hashscanTopic(r.answers.seq, r.answers.topic)} target="_blank" rel="noreferrer">
                         HCS {r.answers.seq}
                       </a>
                       .

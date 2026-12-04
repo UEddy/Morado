@@ -67,7 +67,7 @@ export default async function Status() {
                 <Row key={m} name={`${m.toUpperCase()} forecast`} ok={ok} state={!rec.ok ? "mirror node did not answer" : !f ? "none yet" : ok ? "current" : "behind"}>
                   {f && (
                     <>
-                      <a className="num" href={hashscanTopic(f.seq)}>
+                      <a className="num" href={hashscanTopic(f.seq, f.topic)}>
                         HCS {f.seq}
                       </a>
                       , window {hhmm(f.start)} to {hhmm(f.end)} UTC, sealed {ago(f.sealed, now)}
@@ -80,7 +80,7 @@ export default async function Status() {
               {lastScore ? (
                 <>
                   Last score{" "}
-                  <a className="num" href={hashscanTopic(lastScore.score.seq)}>
+                  <a className="num" href={hashscanTopic(lastScore.score.seq, lastScore.score.topic)}>
                     HCS {lastScore.score.seq}
                   </a>
                   , {ago(lastScore.score.at, now)}
@@ -114,7 +114,7 @@ export default async function Status() {
                 ask.error
               )}
             </Row>
-            <Row name="Agent" ok={rec.ok && (!hbar || rec.agent.some((a) => a.forecast === hbar.seq))} state={!rec.ok ? "unknown" : hbar && rec.agent.some((a) => a.forecast === hbar.seq) ? "decided" : "waiting"}>
+            <Row name="Agent" ok={rec.ok && (!hbar || rec.agent.some((a) => a.topic === hbar.topic && a.forecast === hbar.seq))} state={!rec.ok ? "unknown" : hbar && rec.agent.some((a) => a.topic === hbar.topic && a.forecast === hbar.seq) ? "decided" : "waiting"}>
               {rec.ok && rec.agent.length ? (
                 <>
                   Last decision on forecast <span className="num">{rec.agent.at(-1).forecast}</span>: {rec.agent.at(-1).action}, {ago(rec.agent.at(-1).at, now)}
@@ -136,7 +136,7 @@ export default async function Status() {
             {["eth", "hbar"].map((m) => {
               const v = ens.ok ? ens.markets[m] : null;
               const f = m === "eth" ? eth : hbar;
-              const ok = v && (!f || v.latest?.seq === f.seq);
+              const ok = v && (!f || (v.latest?.seq === f.seq && (v.latest?.topic ?? f.topic) === f.topic));
               return (
                 <Row key={`ens-${m}`} name={`${m}.morado.eth`} ok={ok} state={!ens.ok ? "Sepolia did not answer" : !v ? "not found" : ok ? "resolving, current" : "latest-forecast behind"}>
                   {v ? (

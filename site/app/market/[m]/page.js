@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import crowd from "../../crowd.json";
 import { Header, Footer } from "../../../components/Chrome";
 import Hero from "../../../components/Hero";
-import { latest, full } from "../../../lib/record";
+import { latest, full, key } from "../../../lib/record";
 import { fleet } from "../../../lib/ens";
 import { hook } from "../../../lib/hook";
 import { hbarUsd } from "../../../lib/hbar";
@@ -54,7 +54,7 @@ export default async function Market({ params }) {
   const top = [...mk.personas].sort((a, b) => b.volumeShare - a.volumeShare)[0];
   const forecasts = rec.ok ? rec.forecasts.filter((x) => x.market === m) : [];
   const book = m === "hbar" && rec.ok && price ? agentBook(rec.agent, price) : null;
-  const scoreBySeq = new Map(rec.ok ? rec.forecasts.filter((x) => x.score).map((x) => [x.seq, x.score]) : []);
+  const scoreBySeq = new Map(rec.ok ? rec.forecasts.filter((x) => x.score).map((x) => [key(x.topic, x.seq), x.score]) : []);
 
   return (
     <main>

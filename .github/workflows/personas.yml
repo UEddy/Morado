@@ -1,0 +1,29 @@
+name: personas
+
+# One-time setup, run by hand: each persona's own Hedera testnet account (keys derived from PERSONA_SEED) and the
+# forecast topic they can sign on. Safe to rerun: existing accounts are reused and an existing topic is kept.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twin
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HEDERA_AGENT_ACCOUNT_ID: ${{ secrets.HEDERA_AGENT_ACCOUNT_ID }}
+      HEDERA_AGENT_PRIVATE_KEY: ${{ secrets.HEDERA_AGENT_PRIVATE_KEY }}
+      PERSONA_SEED: ${{ secrets.PERSONA_SEED }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node scripts/personas/setup.mjs

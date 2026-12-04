@@ -1,7 +1,7 @@
 import crowd from "../crowd.json";
 import results from "../../../data/backtest/results.json";
 import { Header, Footer } from "../../components/Chrome";
-import { full, hashscanTopic, MIRROR, TOPIC_ID } from "../../lib/record";
+import { full, hashscanTopic, MIRROR, TOPICS } from "../../lib/record";
 import { LiveTable, BacktestTable } from "../../components/Results";
 import { ForecastList } from "../../components/Record";
 import { day, hhmm, nextRun } from "../../lib/format";
@@ -23,7 +23,14 @@ export default async function RecordPage() {
           <span className="kicker">The record</span>
           <h1 className="h2">Every call, before and after.</h1>
           <p className="lead-p">
-            Live forecasts are read from Hedera topic <span className="num">{TOPIC_ID}</span> as this page loads; nothing here is stored by Morado. Each is sealed
+            Live forecasts are read from Hedera {TOPICS.length > 1 ? "topics" : "topic"}{" "}
+            {TOPICS.map((t, i) => (
+              <span key={t.id}>
+                {i ? " and " : ""}
+                <span className="num">{t.id}</span>
+              </span>
+            ))}{" "}
+            as this page loads; nothing here is stored by Morado. Each is sealed
             before its window opens and scored after it closes, beside persistence and momentum on the same window. The backtest covers{" "}
             <span className="num">12</span> months; its last <span className="num">4</span> were never seen while building.
           </p>
@@ -63,14 +70,22 @@ export default async function RecordPage() {
           {rec.ok ? <ForecastList forecasts={rec.forecasts} now={now} showMarket /> : <p className="state">The Hedera mirror node did not answer.</p>}
           <p className="state">
             Check any of it yourself:{" "}
-            <a className="num" href={`${MIRROR}/api/v1/topics/${TOPIC_ID}/messages`} target="_blank" rel="noreferrer">
-              the topic on the mirror node
-            </a>{" "}
-            or{" "}
-            <a href={hashscanTopic()} target="_blank" rel="noreferrer">
-              on HashScan
-            </a>
-            . A forecast&apos;s <span className="num">answers</span> field is the SHA-256 of its persona answers, which sit in the message it names.
+            {TOPICS.map((t, i) => (
+              <span key={t.id}>
+                {i ? "; " : ""}
+                <span className="num">{t.id}</span>{" "}
+                <a href={`${MIRROR}/api/v1/topics/${t.id}/messages`} target="_blank" rel="noreferrer">
+                  on the mirror node
+                </a>{" "}
+                or{" "}
+                <a href={hashscanTopic(null, t.id)} target="_blank" rel="noreferrer">
+                  on HashScan
+                </a>
+              </span>
+            ))}
+            . A forecast&apos;s <span className="num">answers</span> field is the SHA-256 of its persona answers, which sit in the message it names
+            {TOPICS.some((t) => t.personas) ? ", and its answerSeqs list each persona's own answer, signed by that persona's Hedera account" : ""}. Forecasts, their
+            scores and the agent&apos;s decisions stay on the topic they were sealed on.
           </p>
         </section>
         <Footer />

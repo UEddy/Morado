@@ -15,7 +15,7 @@ export function ForecastList({ forecasts, now, showMarket }) {
         return (
           <li key={f.seq} className={s ? "scored" : ""}>
             <div className="fl-when">
-              <a className="num" href={hashscanTopic(f.seq)} target="_blank" rel="noreferrer">
+              <a className="num" href={hashscanTopic(f.seq, f.topic)} target="_blank" rel="noreferrer">
                 HCS {f.seq}
               </a>
               {showMarket && <span className="muted">{f.market.toUpperCase()}</span>}
@@ -45,7 +45,7 @@ export function ForecastList({ forecasts, now, showMarket }) {
                   <span className="muted num">
                     Net flow ${Math.round(s.netFlowUsd).toLocaleString("en-US")} of ${Math.round(s.volumeUsd).toLocaleString("en-US")} volume, realized volatility{" "}
                     {(s.realizedVol * 100).toFixed(2)}%.{" "}
-                    <a href={hashscanTopic(s.seq)} target="_blank" rel="noreferrer">
+                    <a href={hashscanTopic(s.seq, s.topic)} target="_blank" rel="noreferrer">
                       score HCS {s.seq}
                     </a>
                   </span>
@@ -65,10 +65,10 @@ export function ForecastList({ forecasts, now, showMarket }) {
                 </span>
               )}
               <span className="fl-verify">
-                <a className="num" href={mirrorMessage(f.seq)} target="_blank" rel="noreferrer">
+                <a className="num" href={mirrorMessage(f.seq, f.topic)} target="_blank" rel="noreferrer">
                   raw message
                 </a>
-                <a className="num" href={hashscanTopic(f.answersSeq)} target="_blank" rel="noreferrer">
+                <a className="num" href={hashscanTopic(f.answersSeq, f.topic)} target="_blank" rel="noreferrer">
                   persona answers, HCS {f.answersSeq}
                 </a>
                 <span className="num muted">{short(f.answers, 14, 6)}</span>

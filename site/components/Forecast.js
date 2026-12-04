@@ -21,7 +21,7 @@ export function ForecastCall({ forecast, now, nextRun }) {
         <span className={forecast.direction === "buy" ? "act buy" : ""}>{DIRECTION[forecast.direction]}</span>
         <span className="band">{BAND[forecast.band]}</span>
       </div>
-      <a className="seal" href={hashscanTopic(forecast.seq)} target="_blank" rel="noreferrer">
+      <a className="seal" href={hashscanTopic(forecast.seq, forecast.topic)} target="_blank" rel="noreferrer">
         <i aria-hidden="true" />
         <span>
           Sealed on Hedera, message <span className="num">{forecast.seq}</span>

@@ -1,7 +1,7 @@
 // What the forecast powers, read live: the Hedera agent's decisions (from HCS) valued at mainnet prices,
 // and the Uniswap v4 hook's fee on Sepolia with the forecast each change followed.
 import { ACTION, BAND, dayTime, short, usd } from "../lib/format";
-import { hashscanTopic, hashscanTx } from "../lib/record";
+import { hashscanTopic, hashscanTx, key, topicFor } from "../lib/record";
 import { etherscan } from "../lib/sepolia";
 import { feePct, HOOK } from "../lib/hook";
 
@@ -53,7 +53,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                     </>
                   )}
                   {d.reason && <span className="muted">{d.reason} </span>}
-                  <a href={hashscanTopic(d.forecast)} target="_blank" rel="noreferrer">
+                  <a href={hashscanTopic(d.forecast, d.topic)} target="_blank" rel="noreferrer">
                     forecast <span className="num">{d.forecast}</span>
                   </a>
                 </span>
@@ -63,7 +63,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                       trade
                     </a>
                   )}
-                  <a className="num" href={hashscanTopic(d.seq)} target="_blank" rel="noreferrer">
+                  <a className="num" href={hashscanTopic(d.seq, d.topic)} target="_blank" rel="noreferrer">
                     HCS {d.seq}
                   </a>
                 </span>
@@ -116,7 +116,7 @@ export function HookPanel({ hook, scores }) {
           ) : (
             <ol className="log">
               {hook.updates.slice(0, 4).map((u) => {
-                const s = scores?.get(u.hcsSeq);
+                const s = scores?.get(key(topicFor(u.time ?? 0), u.hcsSeq));
                 return (
                   <li key={u.tx}>
                     <span className="act">
@@ -124,7 +124,7 @@ export function HookPanel({ hook, scores }) {
                     </span>
                     <span className="log-what">
                       <span className="muted">{u.time ? dayTime(u.time) : ""}, after </span>
-                      <a href={hashscanTopic(u.hcsSeq)} target="_blank" rel="noreferrer">
+                      <a href={hashscanTopic(u.hcsSeq, topicFor(u.time ?? 0))} target="_blank" rel="noreferrer">
                         forecast <span className="num">{u.hcsSeq}</span>
                       </a>
                       <span className="muted">

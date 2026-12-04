@@ -1,7 +1,7 @@
 import crowd from "../crowd.json";
 import cal from "../../../data/calibration.json";
 import { Header, Footer } from "../../components/Chrome";
-import { latest, TOPIC_ID } from "../../lib/record";
+import { latest, TOPIC_ID, TOPICS } from "../../lib/record";
 import { prompt, STRONG } from "../../../twin/core.mjs";
 import { FEE_BY_BAND } from "../../../lib/fees.mjs";
 import { LIMITS } from "../../../agent/rule.mjs";
@@ -91,7 +91,7 @@ export default async function How() {
           <span className="kicker">3. Commit before the outcome</span>
           <h2 className="h3">Sealed on Hedera, then scored.</h2>
           <p>
-            The persona answers, with their reasons and the market context they saw, go to Hedera topic <span className="num">{TOPIC_ID}</span> first. The forecast
+            The persona answers, with their reasons and the market context they saw, go to Hedera topic <span className="num">{TOPIC_ID}</span> first{TOPICS.some((t) => t.personas) ? ", each persona's own answer signed by its own Hedera account" : ""}. The forecast
             follows, carrying their SHA-256 hash, before its window opens. After the window closes and indexers have caught up, the pool&apos;s own swaps decide the
             actual direction and band, and the score goes to the same topic, with persistence and momentum scored on the same window.
           </p>

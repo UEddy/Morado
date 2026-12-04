@@ -22,10 +22,20 @@ export function answersMessage({ market, windowStart, asOf, context, model, mode
   return JSON.stringify({ v: SCHEMA, type: "answers", market, start: windowStart, asOf, context, model, modelVersion, answers: answers.map((a) => [a.id, a.action, a.intensity, a.reason]) });
 }
 
-// Written before the window starts.
-export function forecastMessage({ market, windowStart, windowEnd, pressure, strongShare, direction, band, answersHash, answersSeq, model, calibration }) {
+// One persona's own answer, submitted and paid for by that persona's Hedera account, before the window starts.
+export function personaAnswerMessage({ market, windowStart, id, label, action, intensity, reason }) {
+  const base = { v: SCHEMA, type: "answer", market, start: windowStart, persona: label, id, action, intensity };
+  const room = MAX_BYTES - Buffer.byteLength(JSON.stringify({ ...base, reason: "" }));
+  let r = String(reason ?? "");
+  while (Buffer.byteLength(r) > room) r = r.slice(0, -1);
+  return encode({ ...base, reason: r });
+}
+
+// Written before the window starts. `answerSeqs` (optional): the sequence numbers of the personas' own answer
+// messages on the same topic, in persona order; `answers` is the hash of the same answers.
+export function forecastMessage({ market, windowStart, windowEnd, pressure, strongShare, direction, band, answersHash, answersSeq, answerSeqs, model, calibration }) {
   if (!(windowStart > Date.now() / 1000)) throw new Error("a forecast must be committed before its window starts");
-  return encode({ v: SCHEMA, type: "forecast", market, start: windowStart, end: windowEnd, pressure, strong: strongShare, direction, band, answers: answersHash, answersSeq, model, calibration });
+  return encode({ v: SCHEMA, type: "forecast", market, start: windowStart, end: windowEnd, pressure, strong: strongShare, direction, band, answers: answersHash, answersSeq, ...(answerSeqs?.length ? { answerSeqs } : {}), model, calibration });
 }
 
 // Written after the window ends; `forecastSeq` is the sequence number of the forecast it scores.

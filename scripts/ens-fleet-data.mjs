@@ -3,7 +3,7 @@
 // The site URL is not baked in: the fleet script reads SITE_URL at run time.
 import { readFileSync, writeFileSync } from "node:fs";
 import { personaText } from "../lib/persona-text.mjs";
-import { readRecord } from "../ledger/messages.mjs";
+import { readAll } from "../ledger/topics.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const TOPIC = "0.0.11726504";
@@ -17,14 +17,14 @@ const sol = (s) => {
 };
 const pct = (x) => (x === null ? null : Number((x * 100).toFixed(2)));
 
-const record = await readRecord("https://testnet.mirrornode.hedera.com", TOPIC);
+const record = await readAll("https://testnet.mirrornode.hedera.com");
 const markets = [];
 const personas = [];
 for (const [m, meta] of Object.entries(MARKETS)) {
   const data = JSON.parse(readFileSync(`${root}data/${m}/personas.json`, "utf8"));
   const text = personaText(m);
   const f = record.filter((r) => r.type === "forecast" && r.market === m).at(-1);
-  const latest = f ? JSON.stringify({ seq: Number(f.seq), topic: TOPIC, start: f.start, end: f.end, direction: f.direction, band: f.band }) : "";
+  const latest = f ? JSON.stringify({ seq: Number(f.seq), topic: f.topic, start: f.start, end: f.end, direction: f.direction, band: f.band }) : "";
   markets.push({
     label: m,
     context: `Morado twin of ${meta.pair} (${meta.venue}): ${data.personas.length} trader personas built from ${data.summary.wallets} wallets and ${data.summary.swaps} swaps over ${data.summary.days.length} days. Every 6 hours they forecast net pressure and volatility for the next 6 hours; each forecast is committed to Hedera testnet HCS topic ${TOPIC} before its window opens. The text record latest-forecast holds the newest one; persona names sit under this name.`,

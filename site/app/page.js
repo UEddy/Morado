@@ -1,7 +1,7 @@
 import crowd from "./crowd.json";
 import { Header, Footer } from "../components/Chrome";
 import Hero from "../components/Hero";
-import { latest, full, hashscanTopic } from "../lib/record";
+import { latest, full, hashscanTopic, key } from "../lib/record";
 import { fleet } from "../lib/ens";
 import { hook } from "../lib/hook";
 import { hbarUsd } from "../lib/hbar";
@@ -32,7 +32,7 @@ function forecastView(rec, now) {
     directionText: DIRECTION[f.direction],
     bandText: BAND[f.band],
     seq: f.seq,
-    link: hashscanTopic(f.seq),
+    link: hashscanTopic(f.seq, f.topic),
     sealedAt: hhmmss(sealed),
     lead: duration(f.start - sealed),
     nextRun: hhmm(nextRun(now)),
@@ -43,7 +43,7 @@ export default async function Home() {
   const now = Date.now() / 1000;
   const [record, prices, rec, ens, hk, price] = await Promise.all([latest(), ethHourly(), full(), fleet(), hook(), hbarUsd()]);
   const book = rec.ok && price ? agentBook(rec.agent, price) : null;
-  const scoreBySeq = new Map(rec.ok ? rec.forecasts.filter((f) => f.score).map((f) => [f.seq, f.score]) : []);
+  const scoreBySeq = new Map(rec.ok ? rec.forecasts.filter((f) => f.score).map((f) => [key(f.topic, f.seq), f.score]) : []);
   const firstOpen = rec.ok ? rec.forecasts.filter((f) => !f.score).map((f) => f.end).sort()[0] : null;
   const firstScoreAt = firstOpen ? hhmm(firstOpen + 35 * 60) : hhmm(nextRun(now));
   const markets = crowd.markets;

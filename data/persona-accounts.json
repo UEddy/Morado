@@ -1,0 +1,5 @@
+{
+ "note": "Each persona's own Hedera testnet account, written by scripts/personas/setup.mjs. Keys derive from the PERSONA_SEED secret (lib/persona-keys.mjs). Empty until set up.",
+ "network": "testnet",
+ "accounts": {}
+}

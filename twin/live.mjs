@@ -2,12 +2,16 @@
 //   node twin/live.mjs forecast   one model call for both markets; commits answers and forecast to HCS before the window
 //   node twin/live.mjs score      scores every forecast whose window ended at least 30 minutes ago
 //   add --dry-run to either to print the messages instead of submitting them (forecast still calls the model)
-// Needs GEMINI_API_KEY, THEGRAPH_API_KEY, HEDERA_TOPIC_ID, HEDERA_AGENT_ACCOUNT_ID, HEDERA_AGENT_PRIVATE_KEY.
+// Needs GEMINI_API_KEY, THEGRAPH_API_KEY, HEDERA_AGENT_ACCOUNT_ID, HEDERA_AGENT_PRIVATE_KEY; PERSONA_SEED to have each
+// persona submit its own answer from its own account. The topic comes from ledger/topics.mjs: a forecast goes to the
+// topic in force at its window's start, and its score to the same topic.
 import { readFileSync } from "node:fs";
-import { TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
+import { AccountId, TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
 import { liveBars } from "../collector/bars.mjs";
 import { MODELS, generateJson } from "../lib/gemini.mjs";
-import { answersHash, answersMessage, forecastMessage, readRecord, scoreMessage } from "../ledger/messages.mjs";
+import { answersHash, answersMessage, forecastMessage, personaAnswerMessage, scoreMessage } from "../ledger/messages.mjs";
+import { TOPICS, key, readAll, topicFor } from "../ledger/topics.mjs";
+import { personaKey } from "../lib/persona-keys.mjs";
 import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
 import { WINDOW, aggregate, answerSchema, classifyBand, classifyDirection, context, outcome, prompt } from "./core.mjs";
 
@@ -45,11 +49,17 @@ export function baselines(prev, cal, momentum) {
 const consensusSeconds = (ts) => Number(String(ts).split(".")[0]);
 const round = (x, d = 4) => Number(x.toFixed(d));
 
-function setup({ dryRun } = {}) {
-  const topicId = process.env.HEDERA_TOPIC_ID;
-  if (!topicId && !dryRun) throw new Error("HEDERA_TOPIC_ID must be set");
+function setup() {
   const network = process.env.HEDERA_NETWORK ?? "testnet";
-  return { topicId, network, mirror: mirrorUrl(network), calibration: JSON.parse(readFileSync(`${root}data/calibration.json`, "utf8")) };
+  return { network, mirror: mirrorUrl(network), calibration: JSON.parse(readFileSync(`${root}data/calibration.json`, "utf8")) };
+}
+
+// Each persona's own account and key, when the persona accounts exist and PERSONA_SEED is set. Null otherwise.
+function personaSigners(market) {
+  const seed = process.env.PERSONA_SEED;
+  const accounts = JSON.parse(readFileSync(`${root}data/persona-accounts.json`, "utf8")).accounts[market];
+  if (!seed || !accounts) return null;
+  return Object.fromEntries(Object.entries(accounts).map(([label, id]) => [label, { accountId: AccountId.fromString(id), key: personaKey(seed, market, label) }]));
 }
 
 async function submit(client, topicId, text) {
@@ -58,12 +68,13 @@ async function submit(client, topicId, text) {
 }
 
 async function forecast({ dryRun }) {
-  const { topicId, mirror, calibration } = setup({ dryRun });
+  const { mirror, calibration } = setup();
   const now = Date.now() / 1000;
   const { start, end } = nextWindow(now);
   if (start - now < MIN_LEAD) throw new Error(`too late: window ${new Date(start * 1000).toISOString()} starts in ${Math.round(start - now)} s`);
   // At most one model call per window: skip if this window already has a forecast on the record.
-  const record = topicId ? await readRecord(mirror, topicId) : [];
+  const topicId = topicFor(start);
+  const record = await readAll(mirror);
   if (record.some((m) => m.type === "forecast" && m.start === start)) {
     console.log(`window ${new Date(start * 1000).toISOString()} already forecast; nothing to do`);
     return;
@@ -94,21 +105,48 @@ async function forecast({ dryRun }) {
     const ctx = Object.fromEntries(Object.entries(q.ctx).map(([k, v]) => [k, typeof v === "number" ? round(v, 6) : v]));
     messages.push({
       market: q.market,
+      personas,
+      answerList: answers,
       answers: answersMessage({ market: q.market, windowStart: start, asOf, context: ctx, model: MODELS.forecast, modelVersion, answers }),
-      forecast: (answersSeq) =>
-        forecastMessage({ market: q.market, windowStart: start, windowEnd: end, pressure: round(raw.pressure), strongShare: round(raw.strongShare), direction: cls.direction, band: cls.band, answersHash: answersHash(answers), answersSeq, model: modelVersion ?? MODELS.forecast, calibration: calibration.version }),
+      forecast: (answersSeq, answerSeqs) =>
+        forecastMessage({ market: q.market, windowStart: start, windowEnd: end, pressure: round(raw.pressure), strongShare: round(raw.strongShare), direction: cls.direction, band: cls.band, answersHash: answersHash(answers), answersSeq, answerSeqs, model: modelVersion ?? MODELS.forecast, calibration: calibration.version }),
     });
   }
   if (dryRun) {
     for (const m of messages) console.log(m.answers, "\n", m.forecast(0));
     return;
   }
-  const { client } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
+  const { client, accountId, key: agentKey } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
+  const personasSign = TOPICS.find((t) => t.id === topicId).personas === true;
   try {
     for (const m of messages) {
+      // 1. Each persona submits its own answer, signed and paid for by its own account (on a topic that allows it).
+      let answerSeqs;
+      const signers = personasSign ? personaSigners(m.market) : null;
+      if (signers) {
+        answerSeqs = [];
+        for (const p of m.personas) {
+          const a = m.answerList.find((x) => x.id === p.id);
+          const signer = signers[p.label];
+          if (!a || !signer) {
+            answerSeqs.push(null);
+            continue;
+          }
+          try {
+            client.setOperator(signer.accountId, signer.key);
+            answerSeqs.push(Number(await submit(client, topicId, personaAnswerMessage({ market: m.market, windowStart: start, id: p.id, label: p.label, ...a }))));
+          } catch (e) {
+            console.log(`${m.market}: ${p.label} could not submit its answer: ${String(e.message ?? e).slice(0, 200)}`);
+            answerSeqs.push(null);
+          }
+        }
+        client.setOperator(accountId, agentKey);
+        console.log(`${m.market}: ${answerSeqs.filter((x) => x !== null).length} of ${m.personas.length} personas submitted their own answers`);
+      }
+      // 2. All answers with the context they saw, then the forecast with their hash and sequence numbers.
       const answersSeq = Number(await submit(client, topicId, m.answers));
-      const seq = await submit(client, topicId, m.forecast(answersSeq));
-      console.log(`${m.market}: forecast for ${new Date(start * 1000).toISOString()} committed as sequence ${seq} (answers ${answersSeq})`);
+      const seq = await submit(client, topicId, m.forecast(answersSeq, answerSeqs));
+      console.log(`${m.market}: forecast for ${new Date(start * 1000).toISOString()} committed on ${topicId} as sequence ${seq} (answers ${answersSeq})`);
     }
   } finally {
     client.close();
@@ -116,13 +154,13 @@ async function forecast({ dryRun }) {
 }
 
 async function score({ dryRun }) {
-  const { topicId, mirror, calibration } = setup();
+  const { mirror, calibration } = setup();
   const now = Date.now() / 1000;
-  const record = await readRecord(mirror, topicId);
+  const record = await readAll(mirror);
   const bt = JSON.parse(readFileSync(`${root}data/backtest/windows.json`, "utf8")).markets;
   const momentumThresholds = Object.fromEntries(Object.entries(bt).map(([m, v]) => [m, v.calibration.momentum]));
-  const scored = new Set(record.filter((m) => m.type === "score").map((m) => m.forecast));
-  const due = record.filter((m) => m.type === "forecast" && !scored.has(Number(m.seq)) && m.end + SCORE_DELAY <= now);
+  const scored = new Set(record.filter((m) => m.type === "score").map((m) => key(m.topic, m.forecast)));
+  const due = record.filter((m) => m.type === "forecast" && !scored.has(key(m.topic, m.seq)) && m.end + SCORE_DELAY <= now);
   if (!due.length) {
     console.log("nothing to score");
     return;
@@ -150,7 +188,7 @@ async function score({ dryRun }) {
         baselines: b,
       });
       if (dryRun) console.log(text);
-      else console.log(`${f.market}: forecast ${f.seq} scored as sequence ${await submit(client, topicId, text)}`);
+      else console.log(`${f.market}: forecast ${f.seq} on ${f.topic} scored as sequence ${await submit(client, f.topic, text)}`);
     }
   } finally {
     client?.close();
