@@ -12,7 +12,7 @@ Checked Fri Dec 4 2026, from the cloud build container unless marked Local. Scri
 | 4 | LPFeeLibrary constants; scratch override hook passes a Foundry test | PASS |
 | 5 | HCS topic created, one message submitted and read back | PASS (Local): topic `0.0.11726504`, sequence 1, read-back matched |
 | 6 | One small SaucerSwap swap from the agent account with a memo | PASS (Local): SUCCESS, memo "morado forecast 1" |
-| 7 | morado.eth on Sepolia ENSv2, subname, text record, one-key delegation, ensjs resolve | PASS on a Sepolia fork; PENDING on Sepolia (owner key, Local) |
+| 7 | morado.eth on Sepolia ENSv2, subname, text record, one-key delegation, ensjs resolve | PASS on Sepolia: steps 1 and 2 Local (owner key), step 3 from the cloud (forecaster key), resolved with ensjs |
 
 ## 1. Swap data
 
@@ -102,9 +102,37 @@ Addresses from docs.ens.domains/learn/deployments, "Sepolia (ENSv2)", contracts-
 - Scope: a `setText` grant is keyed by the text key only. It applies on **every name served by that resolver instance**; there is no per-name scoping.
 - Shared defaults: a resolver serves the record of root name `0x00` only to names with no record of their own, per name and not per field. Personas will have their own records, so they would not inherit market-level values.
 - Fork run (anvil fork of Sepolia, fresh test keys): `step1` (resolver and subregistry proxies, commit), `step2` (register morado.eth, create test.morado.eth, set `description`, grant `m0-delegated` to a second account), `step3Allowed` succeeds, `step3Refused` reverts with `EACUnauthorizedAccountRoles`. `node scripts/m0/ens-resolve.mjs` resolves both records through the Universal Resolver with ensjs.
-- Forecaster address (from `FORECASTER_PRIVATE_KEY`): `0x3E728958856aA41C01B4fac483a5253a6673ed52`, 0 Sepolia ETH at M0.
+- Forecaster address (from `FORECASTER_PRIVATE_KEY`): `0x3E728958856aA41C01B4fac483a5253a6673ed52`, funded by Eddy with 0.025 Sepolia ETH.
 
-Sepolia transactions, resolver and subregistry addresses: _to record after the Local run_.
+### Sepolia run
+
+Owner `0x4Bad19d2FaE49b2af516D060A2de704FbE94F727` (an EOA, no code; key in Eddy's local keystore only). Every transaction below was checked from the cloud with `cast receipt`: status 1, sender as stated, block as stated.
+
+| Contract | Address |
+|---|---|
+| morado.eth resolver (PermissionedResolver proxy) | `0x2979170f16fDf389D076bFe16682c3391c25E6b9` |
+| morado.eth subregistry (UserRegistry proxy) | `0x398a6904e9Ca43f2545E3A9b63d9E04683462FE1` |
+
+Both proxies have code and appear in the logs of their deploy transactions through VerifiableFactory.
+
+| Step | Transaction | Block | Sender, target |
+|---|---|---|---|
+| 1 resolver deploy | `0x1a8e8e669ae916e051840954328065e8285c67891bb6801deedd85236ffcd1d8` | 12269329 | owner, VerifiableFactory |
+| 1 subregistry deploy | `0x74f9c07d70fb643ae909e3d12769bd349ef85ea4b5551363650f79a1b8301950` | 12269329 | owner, VerifiableFactory |
+| 1 commit | `0x9ffb3fb150487567e3ba04dc022a4e498ab17108331ea36dca4c18ec2946a9dd` | 12269329 | owner, ETHRegistrar |
+| 2 MockUSDC mint | `0x52997c6600bc3f77a13a8a412c8a727cc3685547c00d7716ff12e7e246c1056c` | 12269337 | owner, MockUSDC |
+| 2 MockUSDC approve | `0x90815607c57dc0ef94c7a0c11f1221a8d60489de23633f4a5f27800140d5b442` | 12269337 | owner, MockUSDC |
+| 2 register morado.eth | `0x318264aab1735c9bc7cafb7f7c8f2c71d707cc69ace5ed84723608ba04482098` | 12269337 | owner, ETHRegistrar |
+| 2 setText description | `0xcde3ac7cc7019debcd802ee676e77658d3ae09368b86d501b183cc9f720f4382` | 12269337 | owner, resolver |
+| 2 grantSetterRoles | `0x9df2dcf67e28bbe97526dabf9632ecba88fcfa01846d12bef2ec19a071406979` | 12269337 | owner, resolver; decoded: setter `setText(test.morado.eth, "m0-delegated", "")`, account = forecaster |
+| 2 register test.morado.eth | `0x22c34acadfd72966b6f01e3fe0f329a5f8870db8f1f696c7b062ac1d64d3666d` | 12269337 | owner, subregistry |
+| 3 forecaster sets `m0-delegated` | `0xa518143405773ac5eaa17360eae9f2f8746fc9ecde4785b22a3415e2bee3c344` | 12269356 | forecaster, resolver; status 1, 152,029 gas |
+
+Step 3 refused (forecaster key, simulated with `forge script ... step3Refused` and `cast call --from` the forecaster): `setText(test.morado.eth, "description", ...)` and `setText(test.morado.eth, "url", ...)` revert with custom error `0x4b27a133` whose arguments end with role bitmap `0x10` and the forecaster's address (the unauthorized-account error). The same key `m0-delegated` on `morado.eth` simulates successfully: on Sepolia too, a grant covers that text key on every name served by the resolver, which is why market names get their own resolver (5.6).
+
+Two earlier step 3 attempts ran out of gas and reverted, spending only gas: `0x354f6ae16bd6869c9e94dbc85b23a7d05ce76d354bb0a202d7882c5882712f42` (block 12269348, limit 101,218) and `0xb1bb8b79f40711638f689b57ac4291fa592b6e8ce9780d8fc2f71f59e8fd67e0` (block 12269354, limit 155,720). Foundry's local simulation estimated about 69,000 gas; the write needs about 152,000 on Sepolia (the node's own `eth_estimateGas` gave 156,778). Note for M4: send ENS and hook writes with an explicit gas limit or the node's estimate, not Foundry's local one.
+
+ensjs 5.4.0 through the Universal Resolver (`node scripts/m0/ens-resolve.mjs test.morado.eth description m0-delegated`): resolver `0x2979170f16fDf389D076bFe16682c3391c25E6b9`, `description` = "Morado M0 test subname", `m0-delegated` = "set by delegate". Forecaster balance afterwards: 0.02499999988 Sepolia ETH.
 
 ## Packages (npm, Dec 4)
 
