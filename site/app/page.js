@@ -1,10 +1,21 @@
 import crowd from "./crowd.json";
 import { Header, Footer } from "../components/Chrome";
 import Hero from "../components/Hero";
-import { latest, hashscanTopic } from "../lib/record";
+import { latest, full, hashscanTopic } from "../lib/record";
+import { fleet } from "../lib/ens";
+import { hook } from "../lib/hook";
+import { hbarUsd } from "../lib/hbar";
+import { agentBook } from "../../lib/agent-pnl.mjs";
+import results from "../../data/backtest/results.json";
+import { CrowdStrip, split } from "../components/Crowd";
+import { ForecastCall } from "../components/Forecast";
+import { LiveTable, BacktestTable } from "../components/Results";
+import { AgentPanel, HookPanel } from "../components/Powers";
+import { EnsTree } from "../components/Ens";
+import { Faq } from "../components/Faq";
 import { ethHourly } from "../lib/prices";
 import { family } from "../lib/sky";
-import { BAND, DIRECTION, duration, hhmm, hhmmss, nextRun, windowText } from "../lib/format";
+import { BAND, DIRECTION, duration, hhmm, hhmmss, nextRun, pct, windowText } from "../lib/format";
 
 export const revalidate = 60;
 
@@ -30,7 +41,11 @@ function forecastView(rec, now) {
 
 export default async function Home() {
   const now = Date.now() / 1000;
-  const [record, prices] = await Promise.all([latest(), ethHourly()]);
+  const [record, prices, rec, ens, hk, price] = await Promise.all([latest(), ethHourly(), full(), fleet(), hook(), hbarUsd()]);
+  const book = rec.ok && price ? agentBook(rec.agent, price) : null;
+  const scoreBySeq = new Map(rec.ok ? rec.forecasts.filter((f) => f.score).map((f) => [f.seq, f.score]) : []);
+  const firstOpen = rec.ok ? rec.forecasts.filter((f) => !f.score).map((f) => f.end).sort()[0] : null;
+  const firstScoreAt = firstOpen ? hhmm(firstOpen + 35 * 60) : hhmm(nextRun(now));
   const markets = crowd.markets;
   const answers = {}, forecasts = {};
   for (const m of Object.keys(markets)) {
@@ -99,6 +114,148 @@ export default async function Home() {
               SaucerSwap. Morado asks those traders directly.
             </p>
           </div>
+        </section>
+
+        <section className="block how" id="how">
+          <span className="kicker">How it works</span>
+          <h2 className="h2">Three steps, every six hours.</h2>
+          <ol className="steps">
+            <li>
+              <svg viewBox="0 0 160 90" aria-hidden="true" className="glyph">
+                <line x1="30" y1="30" x2="62" y2="22" />
+                <line x1="62" y1="22" x2="80" y2="46" />
+                <line x1="104" y1="58" x2="132" y2="40" />
+                <circle cx="30" cy="30" r="5" />
+                <circle cx="62" cy="22" r="8" />
+                <circle cx="80" cy="46" r="4" />
+                <circle cx="104" cy="58" r="11" />
+                <circle cx="132" cy="40" r="5" />
+                <line className="hz" x1="0" y1="84" x2="160" y2="84" />
+              </svg>
+              <h3>Read the crowd</h3>
+              <p>
+                Real swaps from two mainnet pools: <span className="num">{fmt(eth.summary.swaps + hbar.summary.swaps)}</span> trades by{" "}
+                <span className="num">{fmt(eth.summary.wallets + hbar.summary.wallets)}</span> wallets in <span className="num">{eth.summary.days}</span> days, grouped by how
+                they actually trade into <span className="num">{groups}</span> personas.
+              </p>
+            </li>
+            <li>
+              <svg viewBox="0 0 160 90" aria-hidden="true" className="glyph">
+                <line x1="30" y1="30" x2="62" y2="22" />
+                <line x1="104" y1="58" x2="132" y2="40" />
+                <circle className="buy-halo" cx="62" cy="22" r="15" />
+                <circle className="buy" cx="62" cy="22" r="8" />
+                <circle cx="30" cy="30" r="5" className="sell" />
+                <circle cx="80" cy="46" r="4" className="hold" />
+                <circle className="buy" cx="104" cy="58" r="11" />
+                <circle cx="132" cy="40" r="5" className="sell" />
+                <line className="hz" x1="0" y1="84" x2="160" y2="84" />
+              </svg>
+              <h3>Ask the twin</h3>
+              <p>
+                Each persona sees the latest market and answers buy, sell or hold, with how hard and why. Weighted by real volume, the answers become a call on the
+                next <span className="num">6</span> hours: pressure and volatility.
+              </p>
+            </li>
+            <li>
+              <svg viewBox="0 0 160 90" aria-hidden="true" className="glyph">
+                <line className="hz" x1="100" y1="6" x2="100" y2="84" />
+                <circle cx="40" cy="44" r="5" className="hold" />
+                <circle cx="66" cy="34" r="7" className="hold" />
+                <circle className="buy" cx="128" cy="40" r="8" />
+                <line className="hz" x1="0" y1="84" x2="160" y2="84" />
+              </svg>
+              <h3>Commit before the outcome</h3>
+              <p>
+                The call is written to a Hedera Consensus Service topic before its window opens, then scored against what the pool actually did. Nobody, Morado
+                included, can edit the record.
+              </p>
+            </li>
+          </ol>
+        </section>
+
+        <section className="block" id="sky">
+          <span className="kicker">The live sky</span>
+          <h2 className="h2">Both crowds, answering now.</h2>
+          {!record.ok && <p className="state">The Hedera mirror node did not answer, so no answers are shown rather than old ones.</p>}
+          <div className="markets">
+            {Object.entries(markets).map(([k, m]) => {
+              const people = m.personas.map((p) => ({ id: p.id, label: p.label, share: p.volumeShare }));
+              const sp = split(people, answers[k]);
+              return (
+                <div className="mkt" key={k}>
+                  <div className="mkt-head">
+                    <h3 className="h3">{m.name}</h3>
+                    <a className="btn-link" href={`/market/${k}`}>
+                      Open the market
+                    </a>
+                  </div>
+                  <CrowdStrip personas={people} answers={answers[k]} label={`${m.name}: ${m.personas.length} personas sized by volume, lit by their latest answer`} />
+                  {sp && (
+                    <p className="split">
+                      <span className="act buy">
+                        <span className="num">{pct(sp.buy, 0)}</span> of volume buying
+                      </span>
+                      <span>
+                        <span className="num">{pct(sp.sell, 0)}</span> selling
+                      </span>
+                      <span className="muted">
+                        <span className="num">{pct(sp.hold, 0)}</span> holding
+                      </span>
+                    </p>
+                  )}
+                  <ForecastCall forecast={record.ok ? record.markets[k].forecast : null} now={now} nextRun={nextRun(now)} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="block" id="record">
+          <span className="kicker">The record</span>
+          <h2 className="h2">Every call, scored in public.</h2>
+          <p className="lead-p">
+            Each forecast is scored after its window closes against the pool&apos;s own swaps, next to two simple baselines on the same window: persistence (the next 6
+            hours look like the last 6) and momentum (pressure follows the last return). Three classes each, so chance is about <span className="num">33%</span>.
+          </p>
+          <div className="tables">
+            {rec.ok ? (
+              Object.entries(markets).map(([k, m]) => <LiveTable key={k} name={m.name} t={rec.tally[k]} firstScoreAt={firstScoreAt} />)
+            ) : (
+              <p className="state">The Hedera mirror node did not answer, so the live record is not shown rather than shown stale.</p>
+            )}
+            {Object.values(results.markets).map((m) => (
+              <BacktestTable key={m.name} m={m} />
+            ))}
+          </div>
+          <a className="btn-link" href="/record">
+            The full record
+          </a>
+        </section>
+
+        <section className="block" id="powers">
+          <span className="kicker">What it powers</span>
+          <h2 className="h2">One forecast, two live uses.</h2>
+          <div className="powers">
+            {rec.ok ? <AgentPanel decisions={rec.agent} book={book} limit={3} compact /> : <p className="state">The mirror node did not answer.</p>}
+            <HookPanel hook={hk} scores={scoreBySeq} />
+          </div>
+        </section>
+
+        <section className="block" id="names">
+          <span className="kicker">ENS</span>
+          <h2 className="h2">Every trader has a name.</h2>
+          <p className="lead-p">
+            The crowd is published as an ENS subtree on Sepolia. This list is read from ENS, not from Morado&apos;s code: any ENS-aware tool resolves the same names
+            and records, and each persona&apos;s page lets you question it.
+          </p>
+          <EnsTree fleet={ens} limit={5} />
+        </section>
+
+        <section className="block" id="questions">
+          <span className="kicker">Questions</span>
+          <h2 className="h2">Five short answers.</h2>
+          <Faq bots={bots} />
         </section>
 
         <Footer />

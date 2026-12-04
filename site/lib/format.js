@@ -24,3 +24,16 @@ export function nextRun(now) {
     if (t > now) return t;
   }
 }
+export const pct = (x, d) => `${(x * 100).toFixed(d ?? (Math.abs(x) >= 0.1 ? 1 : 2))}%`;
+export const usd = (x, d = 2) => `${x < 0 ? "-" : ""}$${Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+export const short = (h, a = 6, b = 4) => (h && h.length > a + b + 3 ? `${h.slice(0, a)}...${h.slice(-b)}` : h);
+export const ago = (s, now = Date.now() / 1000) => {
+  const d = Math.max(0, now - s);
+  if (d < 90) return `${Math.round(d)} s ago`;
+  if (d < 5400) return `${Math.round(d / 60)} min ago`;
+  if (d < 172800) return `${Math.round(d / 3600)} h ago`;
+  return `${Math.round(d / 86400)} days ago`;
+};
+export const dayTime = (s) => `${day(s)}, ${hhmm(s)} UTC`;
+export const rate = ({ hits, n }) => (n ? `${Math.round((100 * hits) / n)}%` : "none yet");
+export const ACTION = { buy_whbar: "Bought HBAR", sell_whbar: "Sold HBAR", hold: "Held", skip: "Skipped" };

@@ -1,0 +1,148 @@
+// What the forecast powers, read live: the Hedera agent's decisions (from HCS) valued at mainnet prices,
+// and the Uniswap v4 hook's fee on Sepolia with the forecast each change followed.
+import { ACTION, BAND, dayTime, short, usd } from "../lib/format";
+import { hashscanTopic, hashscanTx } from "../lib/record";
+import { etherscan } from "../lib/sepolia";
+import { feePct, HOOK } from "../lib/hook";
+
+const HOOK_ADDRESS = HOOK.address;
+
+export function AgentPanel({ decisions, book, limit = 4, compact }) {
+  const rows = [...decisions].reverse().slice(0, limit);
+  return (
+    <div className="pw">
+      <div className="pw-head">
+        <span className="kicker">Hedera</span>
+        <h3 className="h3">The agent trades on it.</h3>
+        <p className="muted">
+          A Morado agent decides once per HBAR forecast: buy, sell, hold, or skip when the fee would eat the trade. It executes on SaucerSwap testnet and
+          records every decision on Hedera with the forecast it followed.
+        </p>
+      </div>
+      {!decisions.length ? (
+        <p className="state">No decision recorded yet. The agent decides after each HBAR forecast window opens.</p>
+      ) : (
+        <>
+          {book && (
+            <dl className="facts">
+              <div>
+                <dt>Against simply holding</dt>
+                <dd className="num">{usd(book.pnlUsd)}</dd>
+              </div>
+              <div>
+                <dt>Network fees paid</dt>
+                <dd className="num">{usd(book.feesUsd)}</dd>
+              </div>
+              <div>
+                <dt>Decisions</dt>
+                <dd className="num">
+                  {book.traded} traded, {book.held} held, {book.skipped} skipped
+                </dd>
+              </div>
+            </dl>
+          )}
+          <p className="label-line">Executed on testnet, measured at mainnet prices (SaucerSwap V2 WHBAR/USDC 0.15%).</p>
+          <ol className="log">
+            {rows.map((d) => (
+              <li key={d.seq}>
+                <span className={d.action === "buy_whbar" ? "act buy" : "act"}>{ACTION[d.action] ?? d.action}</span>
+                <span className="log-what">
+                  {d.tradeUsd !== undefined && (
+                    <>
+                      <span className="num">{usd(d.tradeUsd)}</span> at <span className="num">{usd(d.priceUsd, 4)}</span>, fee <span className="num">{usd(d.feeUsd ?? 0)}</span>.{" "}
+                    </>
+                  )}
+                  {d.reason && <span className="muted">{d.reason} </span>}
+                  <a href={hashscanTopic(d.forecast)} target="_blank" rel="noreferrer">
+                    forecast <span className="num">{d.forecast}</span>
+                  </a>
+                </span>
+                <span className="log-links">
+                  {d.tx && !compact && (
+                    <a className="num" href={hashscanTx(d.tx)} target="_blank" rel="noreferrer">
+                      trade
+                    </a>
+                  )}
+                  <a className="num" href={hashscanTopic(d.seq)} target="_blank" rel="noreferrer">
+                    HCS {d.seq}
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function HookPanel({ hook, scores }) {
+  return (
+    <div className="pw">
+      <div className="pw-head">
+        <span className="kicker">Uniswap v4</span>
+        <h3 className="h3">A pool prices itself with it.</h3>
+        <p className="muted">
+          MoradoFeeHook sets the swap fee of a Sepolia v4 pool from the ETH twin&apos;s volatility band: higher before the crowd is expected to move hard, lower
+          when it is calm. Each change names the Hedera message of the forecast it followed.
+        </p>
+      </div>
+      {!hook.ok ? (
+        <p className="state">Sepolia did not answer ({hook.error}), so no fee is shown rather than an old one.</p>
+      ) : (
+        <>
+          <dl className="facts">
+            <div>
+              <dt>Fee every swap pays now</dt>
+              <dd className="num">{feePct(hook.fee)}</dd>
+            </div>
+            <div>
+              <dt>Bounds, fixed at deploy</dt>
+              <dd className="num">
+                {feePct(hook.minFee)} to {feePct(hook.maxFee)}
+              </dd>
+            </div>
+            <div>
+              <dt>Hook</dt>
+              <dd>
+                <a className="num" href={etherscan("address", HOOK_ADDRESS)} target="_blank" rel="noreferrer">
+                  {short(HOOK_ADDRESS)}
+                </a>
+              </dd>
+            </div>
+          </dl>
+          {hook.updates.length === 0 ? (
+            <p className="state">The fee has not changed since deploy.</p>
+          ) : (
+            <ol className="log">
+              {hook.updates.slice(0, 4).map((u) => {
+                const s = scores?.get(u.hcsSeq);
+                return (
+                  <li key={u.tx}>
+                    <span className="act">
+                      Fee <span className="num">{feePct(u.fee)}</span>
+                    </span>
+                    <span className="log-what">
+                      <span className="muted">{u.time ? dayTime(u.time) : ""}, after </span>
+                      <a href={hashscanTopic(u.hcsSeq)} target="_blank" rel="noreferrer">
+                        forecast <span className="num">{u.hcsSeq}</span>
+                      </a>
+                      <span className="muted">
+                        . {s ? `What followed: ${BAND[s.band]} (realized ${(s.realizedVol * 100).toFixed(2)}%).` : "Its window has not been scored yet."}
+                      </span>
+                    </span>
+                    <span className="log-links">
+                      <a className="num" href={etherscan("tx", u.tx)} target="_blank" rel="noreferrer">
+                        tx
+                      </a>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,40 @@
+// The current forecast for one market, sealed on Hedera: direction, band, window and the HCS message.
+import { BAND, DIRECTION, duration, hhmm, hhmmss, windowText } from "../lib/format";
+import { hashscanTopic } from "../lib/record";
+
+export function ForecastCall({ forecast, now, nextRun }) {
+  if (!forecast)
+    return (
+      <p className="state">
+        No forecast sealed yet. The next run commits at <span className="num">{hhmm(nextRun)}</span> UTC.
+      </p>
+    );
+  const sealed = Number(String(forecast.consensusTimestamp).split(".")[0]);
+  const stale = forecast.end <= now;
+  return (
+    <div className="fc">
+      <div className="fc-when">
+        <span className="num">{windowText(forecast)}</span>
+        <span>{stale ? "last sealed window" : forecast.start > now ? "next window" : "this window"}</span>
+      </div>
+      <div className="fc-call">
+        <span className={forecast.direction === "buy" ? "act buy" : ""}>{DIRECTION[forecast.direction]}</span>
+        <span className="band">{BAND[forecast.band]}</span>
+      </div>
+      <a className="seal" href={hashscanTopic(forecast.seq)} target="_blank" rel="noreferrer">
+        <i aria-hidden="true" />
+        <span>
+          Sealed on Hedera, message <span className="num">{forecast.seq}</span>
+        </span>
+      </a>
+      <div className="seal-sub num">
+        {hhmmss(sealed)} UTC, {duration(forecast.start - sealed)} before the window
+      </div>
+      {stale && (
+        <div className="seal-sub">
+          Next forecast commits at <span className="num">{hhmm(nextRun)}</span> UTC.
+        </div>
+      )}
+    </div>
+  );
+}
