@@ -16,11 +16,22 @@ export const metadata = {
   twitter: { card: "summary_large_image", title: "Morado", description },
 };
 
-export const viewport = { themeColor: "#07070C" };
+export const viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#07070C" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F4F7" },
+  ],
+};
+
+// Applies a stored theme choice before first paint, so there is no flash of the other theme.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

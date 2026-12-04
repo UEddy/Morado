@@ -1,11 +1,14 @@
 // Builds every brand asset from the approved mark (B: a star above the horizon, in Morado light).
-//   brand/mark.svg, brand/mark-mono.svg, brand/logo.svg, brand/logo-mono.svg, brand/avatar.svg
+//   brand/mark.svg, brand/mark-mono.svg, brand/logo.svg, brand/logo-mono.svg, brand/avatar.svg,
+//   brand/logo-light.svg, brand/mark-light.svg (light theme)
 //   site/app/icon.svg (favicon), brand/og.html (rendered to site/app/opengraph-image.png by scripts/brand/render.cjs)
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { MARKS, FULL, ONE, markSvg, lockupSvg, wordmark, wordWidth } from "./marks.mjs";
 
 const root = new URL("../../", import.meta.url).pathname;
-const t = JSON.parse(readFileSync(`${root}design-system/tokens.json`, "utf8")).color;
+const tokens = JSON.parse(readFileSync(`${root}design-system/tokens.json`, "utf8"));
+const t = tokens.color;
+const LIGHT = { line: tokens.light.starlight, star: tokens.light.morado, dim: tokens.light.muted };
 const K = "b";
 
 writeFileSync(`${root}brand/mark.svg`, markSvg(K, FULL));
@@ -13,6 +16,10 @@ writeFileSync(`${root}brand/mark-mono.svg`, markSvg(K, ONE("currentColor")).repl
 writeFileSync(`${root}brand/logo.svg`, lockupSvg(K, FULL, t.starlight));
 writeFileSync(`${root}brand/logo-mono.svg`, lockupSvg(K, ONE("currentColor"), "currentColor").replace("<svg ", '<svg color="#07070C" '));
 writeFileSync(`${root}site/public/logo.svg`, lockupSvg(K, FULL, t.starlight));
+// For the light theme: ink horizon and wordmark, the light theme's deeper Morado for the star.
+writeFileSync(`${root}brand/logo-light.svg`, lockupSvg(K, LIGHT, tokens.light.starlight));
+writeFileSync(`${root}brand/mark-light.svg`, markSvg(K, LIGHT));
+writeFileSync(`${root}site/public/logo-light.svg`, lockupSvg(K, LIGHT, tokens.light.starlight));
 
 // Icon: the mark on the night ground, padded so it survives round and squircle masks.
 const icon = (size = 64) =>

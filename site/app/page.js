@@ -1,4 +1,5 @@
 import crowd from "./crowd.json";
+import ThemeToggle from "../components/ThemeToggle";
 import Hero from "../components/Hero";
 import { latest, hashscanTopic, TOPIC_ID } from "../lib/record";
 import { ethHourly } from "../lib/prices";
@@ -46,7 +47,8 @@ export default async function Home() {
       <div className="wrap">
         <header className="bar">
           <a href="/" className="mark" aria-label="Morado home">
-            <img src="/logo.svg" alt="Morado" width={92} height={28} />
+            <img className="logo-dark" src="/logo.svg" alt="Morado" width={92} height={28} />
+            <img className="logo-light" src="/logo-light.svg" alt="" aria-hidden="true" width={92} height={28} />
           </a>
           <nav className="nav">
             <a href="#problem">Why</a>
@@ -58,12 +60,14 @@ export default async function Home() {
             <span className="dot" />
             {record.ok ? (
               <>
-                Hedera topic <span className="num">{TOPIC_ID}</span>
+                <span className="live-label">Hedera topic </span>
+                <span className="num">{TOPIC_ID}</span>
               </>
             ) : (
               "Mirror node did not answer"
             )}
           </span>
+          <ThemeToggle />
         </header>
 
         <section className="hero">

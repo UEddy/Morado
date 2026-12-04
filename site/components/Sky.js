@@ -9,15 +9,21 @@ const DRAW = 520; // the line draws
 const SHIFT = 1300; // the line breaks and stars drift into place (total about 1.8 s)
 const HOLD = 400; // silence before the forecast
 const ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
-const COLORS = { starlight: [233, 236, 245], morado: [169, 126, 255], seller: [143, 150, 166], holder: [63, 65, 80], muted: [154, 157, 176] };
+// Canvas colours come from the active theme's tokens (tokens.css), re-read whenever the theme changes.
+const KEYS = ["starlight", "morado", "seller", "holder", "muted", "line-horizon"];
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.trim().slice(i, i + 2), 16));
+const readPalette = () => {
+  const cs = getComputedStyle(document.documentElement);
+  return Object.fromEntries(KEYS.map((k) => [k, hexRgb(cs.getPropertyValue(`--${k}`))]));
+};
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 function look(answer) {
-  if (!answer) return { c: COLORS.holder, core: 0.9, halo: 0 };
-  if (answer.action === "buy") return { c: COLORS.morado, core: 0.55 + 0.45 * answer.intensity, halo: 0.15 + 0.45 * answer.intensity };
-  if (answer.action === "sell") return { c: COLORS.seller, core: 0.85 - 0.4 * answer.intensity, halo: 0 };
-  return { c: COLORS.holder, core: 1, halo: 0 };
+  if (!answer) return { c: "holder", core: 0.9, halo: 0 };
+  if (answer.action === "buy") return { c: "morado", core: 0.55 + 0.45 * answer.intensity, halo: 0.15 + 0.45 * answer.intensity };
+  if (answer.action === "sell") return { c: "seller", core: 0.85 - 0.4 * answer.intensity, halo: 0 };
+  return { c: "holder", core: 1, halo: 0 };
 }
 
 export default function Sky({ market, answers, prices, onSettled, children }) {
@@ -29,7 +35,23 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
   const reduced = useRef(false);
   const hoverRef = useRef(null);
   const phaseRef = useRef("before");
+  const palRef = useRef(null);
+  const redraw = useRef(null);
   hoverRef.current = hover;
+
+  useEffect(() => {
+    palRef.current = readPalette();
+    // Theme switches recolour the sky in place; the sequence is not replayed.
+    const update = () => {
+      palRef.current = readPalette();
+      redraw.current?.();
+    };
+    const mo = new MutationObserver(update);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    mq.addEventListener("change", update);
+    return () => (mo.disconnect(), mq.removeEventListener("change", update));
+  }, []);
 
   useEffect(() => {
     reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -68,10 +90,11 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
     const frame = (now) => {
       if (start === null) start = now;
       const t = reduced.current ? total + HOLD + 1 : now - start;
+      const C = palRef.current ?? readPalette();
       ctx.clearRect(0, 0, size.w, size.h);
 
       // Horizon: one line; the future sits beyond it.
-      ctx.strokeStyle = "#62647A";
+      ctx.strokeStyle = rgba(C["line-horizon"], 1);
       ctx.lineWidth = 1;
       ctx.beginPath();
       if (narrow) (ctx.moveTo(0, field.h + 0.5), ctx.lineTo(size.w, field.h + 0.5));
@@ -82,7 +105,7 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
       const drawn = ease(t / DRAW);
       const breakT = ease((t - DRAW) / SHIFT);
       if (line.length > 1 && breakT < 1) {
-        ctx.strokeStyle = rgba(COLORS.starlight, 0.85 * (1 - breakT));
+        ctx.strokeStyle = rgba(C.starlight, 0.85 * (1 - breakT));
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         const n = Math.max(2, Math.ceil(drawn * line.length));
@@ -95,7 +118,7 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
       const drift = (s) => (reduced.current || t < total ? 0 : Math.sin((t - total) / 2600 + s.phase) * 0.9);
       const at = (s) => ({ x: s.from.x + (s.x - s.from.x) * breakT + drift(s), y: s.from.y + (s.y - s.from.y) * breakT + drift({ phase: s.phase + 1 }) });
       if (settle > 0) {
-        ctx.strokeStyle = rgba(COLORS.muted, 0.4 * settle);
+        ctx.strokeStyle = rgba(C.muted, 0.4 * settle);
         ctx.lineWidth = 1;
         for (const [a, b] of sky.lines) {
           const p = at(byId[a]), q = at(byId[b]);
@@ -104,7 +127,7 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
           ctx.lineTo(q.x, q.y);
           ctx.stroke();
         }
-        ctx.fillStyle = rgba(COLORS.muted, settle);
+        ctx.fillStyle = rgba(C.muted, settle);
         ctx.font = "11px var(--font-geist-sans), system-ui, sans-serif";
         for (const l of sky.labels) ctx.fillText(`${l.name}  ${l.count}`, Math.max(4, l.x), Math.max(12, l.y));
       }
@@ -113,7 +136,7 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
       for (const s of stars) {
         const p = at(s);
         const r = 1.5 + (s.r - 1.5) * breakT;
-        const c = mix(COLORS.starlight, s.look.c, settle);
+        const c = mix(C.starlight, C[s.look.c], settle);
         const core = (t < DRAW ? 0 : 0.9) * (1 - settle) + s.look.core * settle;
         if (s.look.halo > 0 && settle > 0) {
           const hr = Math.min(r * 2.4, r + 36);
@@ -130,7 +153,7 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
         ctx.fill();
         if (hoverRef.current === s.id) {
-          ctx.strokeStyle = rgba(COLORS.starlight, 0.9);
+          ctx.strokeStyle = rgba(C.starlight, 0.9);
           ctx.beginPath();
           ctx.arc(p.x, p.y, r + 5, 0, Math.PI * 2);
           ctx.stroke();
@@ -147,6 +170,8 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
       if (!reduced.current && !document.hidden) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
+    // Reduced motion draws one frame only, so a theme change asks for a fresh one.
+    redraw.current = () => reduced.current && requestAnimationFrame(frame);
     const vis = () => {
       cancelAnimationFrame(raf);
       if (!document.hidden) raf = requestAnimationFrame(frame);

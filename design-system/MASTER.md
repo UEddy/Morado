@@ -29,7 +29,7 @@ Rule: any screenshot, video frame or share image with the logo cropped out must 
 
 | Token | Hex | Role |
 |---|---|---|
-| `night` | `#07070C` | Ground of every screen |
+| `night` | `#07070C` | Ground of every screen (dark theme, the default) |
 | `night-raised` | `#0E0D16` | The only raised surface (panels, inputs); no cards with shadows |
 | `line` | `#1E1C29` | Rules and dividers |
 | `line-horizon` | `#62647A` | The horizon line (3:1 or more against `night`, it carries meaning) |
@@ -41,7 +41,29 @@ Rule: any screenshot, video frame or share image with the logo cropped out must 
 | `seller` | `#8F96A6` | Sellers: a cool grey |
 | `holder` | `#3F4150` | Holders: dim |
 
-WCAG AA, checked in CI (ratio against `night` / `night-raised`): starlight 17.0 / 16.4; muted 7.5 / 7.2; morado 6.8 / 6.5; seller 6.8 / 6.5; `night` text on a `morado` button 6.8. `faint` is 3.1 (allowed for non-text graphics only, never text).
+### Light theme
+
+Eddy asked for a light mode with a toggle (Dec 4). Same token names, same rules; only the values change. The site follows the visitor's system setting until they press the toggle in the header (sun to go light, crescent to go dark, 44 px target); the choice is stored in `localStorage` and applied before first paint. Share images, the favicon, app icons and the ENS avatar stay dark.
+
+| Token | Light hex | Note |
+|---|---|---|
+| `night` | `#F4F4F7` | Ground: a cool paper, never pure white |
+| `night-raised` | `#FFFFFF` | Raised surface |
+| `line` | `#E1E0EA` | Rules |
+| `line-horizon` | `#80829A` | 3.43 against `night` |
+| `line-constellation` | `#5E6174` | At 40% opacity |
+| `starlight` | `#0E0D16` | Primary text (ink) |
+| `muted` | `#55576A` | Secondary text |
+| `faint` | `#838597` | Non-text marks only |
+| `morado` | `#6B3BDF` | Morado light at dawn: deeper so it holds AA on a light ground (A97EFF is only 2.95 on white) |
+| `seller` | `#666C7C` | |
+| `holder` | `#C2C4CF` | Dim on light means pale |
+
+WCAG AA, light theme (against `night` / `night-raised`): starlight 17.6 / 19.3; muted 6.5 / 7.1; morado 5.8 / 6.3; seller 4.8 / 5.3; `night` text on a `morado` button 5.8; faint 3.3; line-horizon 3.4. CI checks both themes from `design-system/tokens.json` (`color` is dark, `light` is light) and fails if either misses a pair or a token.
+
+The sky canvas reads its colours from the active theme's tokens and recolours in place when the theme changes; the sequence is not replayed.
+
+WCAG AA (dark theme), checked in CI (ratio against `night` / `night-raised`): starlight 17.0 / 16.4; muted 7.5 / 7.2; morado 6.8 / 6.5; seller 6.8 / 6.5; `night` text on a `morado` button 6.8. `faint` is 3.1 (allowed for non-text graphics only, never text).
 
 Forbidden: any second accent, red/green for direction (direction is purple vs grey vs dim), gradients of any kind, glassmorphism, coloured shadows, glowing cards. The only glow on a screen is a buying star's halo.
 
@@ -137,6 +159,7 @@ The mark is symbol 1 above symbol 3: a star on the horizon line, lit with Morado
 |---|---|---|
 | Mark, full colour | `brand/mark.svg` | Star `morado`, horizon `starlight`, on `night` only |
 | Mark, one colour | `brand/mark-mono.svg` | `currentColor`; for print, embossing, single-ink use |
+| Logo for the light theme | `brand/logo-light.svg`, `brand/mark-light.svg` | Ink horizon and wordmark, star in the light theme's `morado` |
 | Logo (mark + wordmark) | `brand/logo.svg`, `brand/logo-mono.svg` | Wordmark is "Morado" in Fraunces (weight 380, `opsz` 144, `SOFT` 50), outlined to paths so it needs no font |
 | App icon | `brand/icon.svg`, `site/app/apple-icon.png` (180), `site/public/icon-192.png`, `icon-512.png` | Mark at 80% on a `night` square |
 | Favicon | `site/app/icon.svg`, `site/app/favicon.ico` (16, 32, 48) | Mark filling the square, 10/64 corner radius |
@@ -147,5 +170,5 @@ Rules:
 - Geometry on a 64 unit grid: horizon from x 5.5 to 58.5 at y 47, stroke 7, round caps; star centre (32, 24), radius 13. Never redraw by hand; regenerate with `node scripts/brand/build.mjs` then `node scripts/brand/render.cjs`.
 - Clear space: half the mark's height on every side. Minimum size: 16 px for the mark, 20 px tall for the logo.
 - The mark's star is the one place Morado light appears outside symbol 4's three uses; it is still never a wash, gradient or glow.
-- Never recolour the star, add a second colour, outline it, put it on a light or photographic ground, rotate it, or set the wordmark in another face.
-- One mark per screen: the site header carries the logo at 28 px tall, linking home.
+- On a light ground use only the light lockup (or the one-colour mark in ink). Never recolour the star otherwise, add a second colour, outline it, put it on a photographic ground, rotate it, or set the wordmark in another face.
+- One mark per screen: the site header carries the logo at 28 px tall, linking home, in the version for the active theme.

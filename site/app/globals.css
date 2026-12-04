@@ -10,6 +10,7 @@
 html,
 body {
   margin: 0;
+  transition: background-color 200ms var(--ease), color 200ms var(--ease);
   background: var(--night);
   color: var(--starlight);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
@@ -64,6 +65,40 @@ a:hover {
   display: block;
   height: 28px;
   width: auto;
+}
+/* Logo per theme: the dark logo by default, the light one under the light theme (stored or system). */
+.mark .logo-light {
+  display: none;
+}
+:root[data-theme="light"] .mark .logo-dark {
+  display: none;
+}
+:root[data-theme="light"] .mark .logo-light {
+  display: block;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .mark .logo-dark {
+    display: none;
+  }
+  :root:not([data-theme="dark"]) .mark .logo-light {
+    display: block;
+  }
+}
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 150ms var(--ease);
+}
+.theme-toggle:hover {
+  color: var(--starlight);
 }
 .nav {
   display: flex;
@@ -286,7 +321,7 @@ a:hover {
   gap: 10px;
   font-size: 14px;
   color: var(--morado);
-  text-decoration-color: rgba(169, 126, 255, 0.4);
+  text-decoration-color: color-mix(in srgb, var(--morado) 40%, transparent);
 }
 .seal i {
   width: 9px;
@@ -374,6 +409,12 @@ footer {
 @media (max-width: 720px) {
   .wrap {
     padding: 0 20px;
+  }
+  .bar {
+    gap: 12px;
+  }
+  .live-label {
+    display: none;
   }
   .nav {
     display: none;
