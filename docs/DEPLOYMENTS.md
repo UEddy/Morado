@@ -8,10 +8,10 @@ Checked Fri Dec 4 2026, from the cloud build container unless marked Local. Scri
 |---|---|---|
 | 1 | 1,000 recent swaps per pool with wallet, direction, size, price, time | PASS (both pools) |
 | 2 | SaucerSwap pool address and fee tier on mainnet | PASS |
-| 3 | Gemini model ID, free-tier limits, one batched call for 40 personas | PASS. Pinned gemini-3.6-flash; free tier 5 RPM and 20 RPD per model (from Eddy, AI Studio). Model calls paused until Eddy confirms model and limits |
+| 3 | Gemini model ID, free-tier limits, one batched call for 40 personas | PASS. Pinned gemini-3.6-flash; free tier 5 RPM and 20 RPD per model (from Eddy, AI Studio); Morado stays at or under 18 a day per model |
 | 4 | LPFeeLibrary constants; scratch override hook passes a Foundry test | PASS |
-| 5 | HCS topic created, one message submitted and read back | PENDING: needs Local run (Hedera gRPC is not reachable from the cloud container) |
-| 6 | One small SaucerSwap swap from the agent account with a memo | PENDING: same reason; calldata simulated successfully on the testnet mirror node |
+| 5 | HCS topic created, one message submitted and read back | PASS (Local): topic `0.0.11726504`, sequence 1, read-back matched |
+| 6 | One small SaucerSwap swap from the agent account with a memo | PASS (Local): SUCCESS, memo "morado forecast 1" |
 | 7 | morado.eth on Sepolia ENSv2, subname, text record, one-key delegation, ensjs resolve | PASS on a Sepolia fork; PENDING on Sepolia (owner key, Local) |
 
 ## 1. Swap data
@@ -41,7 +41,7 @@ Checked Fri Dec 4 2026, from the cloud build container unless marked Local. Scri
 - `gemini-3.5-flash` is an alias: its responses report `modelVersion: gemini-3.6-flash`.
 - **Chosen: `gemini-3.6-flash`.** `node scripts/m0/gemini-batch.mjs` with 40 synthetic persona cards and a JSON response schema: 2 of 2 runs returned 40 valid answers, 15.4 s and 17.9 s, about 6,000 total tokens per call.
 - Free-tier rate limits (AI Studio, from Eddy): 5 requests per minute and 20 requests per day per model. M0 used 3 of today's requests on gemini-3.6-flash plus calls on gemini-3.5, 3.7 and 3.8 flash.
-- Pinned model: `gemini-3.6-flash`. No further model calls until Eddy confirms the model and limits.
+- Pinned model: `gemini-3.6-flash` for live forecasts and the backtest; `gemini-3.8-flash` for persona text and Ask the twin (D10). Daily use per model is tracked in `data/model-usage.json`.
 
 ## 4. Uniswap v4 (Ethereum Sepolia)
 
@@ -64,9 +64,11 @@ LPFeeLibrary (`@uniswap/v4-core` 1.0.2, identical to `main`): `DYNAMIC_FEE_FLAG 
 
 ## 5. HCS (Hedera testnet)
 
-Pending Local run of `scripts/m0/hcs-topic.mjs`. The container's proxy carries HTTPS only; Hedera consensus nodes use gRPC (ports 50211/50212), so every attempt ends in DEADLINE_EXCEEDED. The container has one Hedera account in its environment, the agent account `0.0.11724667` (ED25519, 1,000 testnet HBAR); the script uses it to create the topic with its key as submit key.
+Run Local by Eddy with `scripts/m0/hcs-topic.mjs`. The container's proxy carries HTTPS only; Hedera consensus nodes use gRPC (ports 50211/50212), so every attempt ends in DEADLINE_EXCEEDED. The container has one Hedera account in its environment, the agent account `0.0.11724667` (ED25519, 1,000 testnet HBAR); the script uses it to create the topic with its key as submit key.
 
-Topic ID: _to record_. Test message sequence number: _to record_.
+Topic ID: **`0.0.11726504`** (memo "Morado forecasts and scores", ED25519 submit key of `0.0.11724667`, created at consensus `1796377363.386902104`). Test message sequence number: **1** (`{"type":"m0-test",...}`, payer `0.0.11724667`), read back through the mirror node and matched. Rechecked from the cloud on `testnet.mirrornode.hedera.com`. This topic is the live forecast record (D11); the m0-test message is ignored by readers.
+
+HashScan: https://hashscan.io/testnet/topic/0.0.11726504
 
 ## 6. Agent swap (Hedera testnet, D6)
 
@@ -76,7 +78,9 @@ SaucerSwap testnet IDs from docs.saucerswap.finance/developers/contracts: SwapRo
 - QuoterV2 quote: 10 HBAR gives 22.98 test USDC (testnet prices do not track mainnet).
 - `multicall([exactInput, refundETH])` simulated through the testnet mirror node: succeeds with the recipient given as an EVM alias; an ECDSA account's long-zero address is refused (INVALID_ALIAS_KEY). Gas estimate about 1.0M; the script sends 1.3M.
 
-Transaction ID and HashScan link: _to record_.
+Transaction ID: **`0.0.11724667@1796377397.723978014`**, run Local by Eddy with `scripts/m0/saucer-swap.mjs`. Mirror node: CONTRACTCALL to SwapRouter `0.0.1414040`, result SUCCESS, memo "morado forecast 1", consensus `1796377404.068846409`; child records include the WHBAR mint and token transfers, all SUCCESS.
+
+HashScan: https://hashscan.io/testnet/transaction/0.0.11724667@1796377397.723978014
 
 ## 7. ENSv2 (Sepolia)
 
