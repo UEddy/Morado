@@ -5,10 +5,12 @@
 //   node agent/run.mjs trade   Hedera testnet: one SaucerSwap trade by agent/rule.mjs, memo "morado forecast <seq>".
 // Add --dry-run to print the decision without sending. Keys come only from the environment.
 import { readFileSync } from "node:fs";
-import { createPublicClient, createWalletClient, http, parseAbi, namehash, encodeFunctionData, hexToBytes, toHex } from "viem";
+import { createPublicClient, createWalletClient, http, parseAbi, encodeFunctionData, hexToBytes, toHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { AccountAllowanceApproveTransaction, ContractExecuteTransaction, ContractId, Hbar, HbarUnit, TokenId } from "@hiero-ledger/sdk";
+import { addEnsContracts } from "@ensdomains/ensjs";
+import { getTextRecord } from "@ensdomains/ensjs/public";
 import { readRecord } from "../ledger/messages.mjs";
 import { feeForBand } from "../lib/fees.mjs";
 import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
@@ -18,7 +20,9 @@ import { decide, minOut, memo, LIMITS } from "./rule.mjs";
 const root = new URL("..", import.meta.url).pathname;
 const deployments = JSON.parse(readFileSync(`${root}data/sepolia.json`, "utf8"));
 const HOOK_ABI = parseAbi(["function setFee(uint24 newFee, uint64 hcsSequence)", "function fee() view returns (uint24)", "function lastHcsSequence() view returns (uint64)", "function lastUpdate() view returns (uint64)"]);
-const RESOLVER_ABI = parseAbi(["function setText(bytes name, string key, string value)", "function text(bytes32 node, string key) view returns (string)"]);
+// ENSv2 PermissionedResolver: writes take the DNS-encoded name; reads go through the Universal Resolver (ensjs),
+// since the resolver does not answer the old text(bytes32,string) call directly.
+const RESOLVER_ABI = parseAbi(["function setText(bytes name, string key, string value)"]);
 const HBAR_RESERVE = 5n * 10n ** 8n; // tinybar kept for fees, never traded
 const MAX_TRADE_HBAR = 20n * 10n ** 8n; // cap per trade, on top of the 25% rule
 const SWAP_GAS = 1_300_000; // Hedera: mirror estimate about 1.0M (M0 check 6)
@@ -69,11 +73,12 @@ async function fee({ dryRun }) {
 
   // 2. latest-forecast on each market name, the forecaster's one delegated record.
   const resolver = deployments.ens.marketResolver;
+  const ens = createPublicClient({ chain: addEnsContracts(sepolia), transport: http(rpc) });
   if ((await pub.getCode({ address: resolver }))?.length > 2) {
     for (const [market, f] of Object.entries(open)) {
       const name = `${market}.morado.eth`;
       const value = JSON.stringify({ seq: f.seq, topic: topicId, start: f.start, end: f.end, direction: f.direction, band: f.band });
-      const cur = await pub.readContract({ address: resolver, abi: RESOLVER_ABI, functionName: "text", args: [namehash(name), "latest-forecast"] });
+      const cur = await getTextRecord(ens, { name, key: "latest-forecast" });
       if (cur === value) console.log(`${name} latest-forecast already ${f.seq}`);
       else if (dryRun) console.log(`would set ${name} latest-forecast to ${value}`);
       else console.log(`${name} latest-forecast -> ${f.seq}: ${await send({ address: resolver, abi: RESOLVER_ABI, functionName: "setText", args: [dns(name), "latest-forecast", value] })}`);
