@@ -7,6 +7,7 @@
   },
   "dependencies": {
     "@ensdomains/ensjs": "5.4.0",
+    "@hiero-ledger/sdk": "2.91.0",
     "viem": "2.58.8"
   }
 }
