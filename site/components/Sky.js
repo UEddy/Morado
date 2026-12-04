@@ -27,7 +27,7 @@ function look(answer) {
   return { c: "holder", core: 1, halo: 0 };
 }
 
-export default function Sky({ market, answers, prices, onSettled, children }) {
+export default function Sky({ market, answers, prices, onSettled, children, marketKey }) {
   const wrap = useRef(null);
   const canvas = useRef(null);
   const [size, setSize] = useState(null);
@@ -188,13 +188,25 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
     const hit = sky.stars.find((s) => Math.hypot(s.x - x, s.y - y) <= Math.max(s.r, 10));
     setHover(hit?.id ?? null);
   };
+  // Tapping a star opens its ENS name's page: on a mouse the first click does, on touch the second tap
+  // (the first shows the name).
+  const onTap = (e) => {
+    if (!sky) return;
+    const b = canvas.current.getBoundingClientRect();
+    const x = e.clientX - b.left, y = e.clientY - b.top;
+    const hit = sky.stars.find((s) => Math.hypot(s.x - x, s.y - y) <= Math.max(s.r, 10));
+    if (hit && marketKey && hit.id === hoverRef.current) {
+      const p = market.personas.find((q) => q.id === hit.id);
+      window.location.href = `/personas/${marketKey}/${p.label}`;
+    } else setHover(hit?.id ?? null);
+  };
   const hovered = hover && market.personas.find((p) => p.id === hover);
   const hs = hover && sky?.stars.find((s) => s.id === hover);
   const ha = hover && answers?.[hover];
 
   return (
     <div className="sky" ref={wrap} data-phase={phase} data-narrow={narrow ? "1" : "0"} style={field ? { "--field-h": `${field.h}px` } : undefined}>
-      <canvas ref={canvas} style={{ width: "100%", height: "100%" }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} onClick={onMove} aria-hidden="true" />
+      <canvas ref={canvas} style={{ width: "100%", height: "100%", cursor: hover && marketKey ? "pointer" : "default" }} onMouseMove={onMove} onMouseLeave={() => setHover(null)} onClick={onTap} aria-hidden="true" />
       <p className="sky-caption before" aria-hidden={phase !== "before"}>
         Every trading agent reads this line.
       </p>
@@ -204,6 +216,11 @@ export default function Sky({ market, answers, prices, onSettled, children }) {
       {hovered && hs && (
         <div className="star-tip" style={{ left: Math.min(hs.x + hs.r + 12, (field?.w ?? 0) - 200), top: Math.max(hs.y - 18, 4) }}>
           <b>{hovered.label}</b>
+          {marketKey && (
+            <span className="num tip-ens">
+              {hovered.label}.{marketKey}.morado.eth
+            </span>
+          )}
           <span className="num">{(hovered.volumeShare * 100).toFixed(hovered.volumeShare >= 0.1 ? 1 : 2)}% of volume</span>
           {ha && (
             <span>

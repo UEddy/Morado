@@ -24,7 +24,7 @@ export function nextRun(now) {
     if (t > now) return t;
   }
 }
-export const pct = (x, d) => `${(x * 100).toFixed(d ?? (Math.abs(x) >= 0.1 ? 1 : 2))}%`;
+export const pct = (x, d) => (x > 0 && x < 0.00005 && d === undefined ? "under 0.01%" : `${(x * 100).toFixed(d ?? (Math.abs(x) >= 0.1 ? 1 : 2))}%`);
 export const usd = (x, d = 2) => `${x < 0 ? "-" : ""}$${Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
 export const short = (h, a = 6, b = 4) => (h && h.length > a + b + 3 ? `${h.slice(0, a)}...${h.slice(-b)}` : h);
 export const ago = (s, now = Date.now() / 1000) => {

@@ -2,12 +2,14 @@
 import { useState } from "react";
 import Sky from "./Sky";
 
-export default function Hero({ markets, answers, forecasts, prices }) {
-  const [market, setMarket] = useState("eth");
+export default function Hero({ markets, answers, forecasts, prices, initial = "eth" }) {
+  const [market, setMarket] = useState(initial);
+  const many = Object.keys(markets).length > 1;
   const [revealed, setRevealed] = useState(false);
   const f = forecasts[market];
   return (
-    <Sky key={market} market={markets[market]} answers={answers[market]} prices={market === "eth" ? prices : null} onSettled={() => setRevealed(true)}>
+    <Sky key={market} market={markets[market]} answers={answers[market]} prices={market === "eth" ? prices : null} marketKey={market} onSettled={() => setRevealed(true)}>
+      {many && (
       <div className="seg sky-switch" role="group" aria-label="Market">
         {Object.entries(markets).map(([k, v]) => (
           <button key={k} aria-pressed={market === k} onClick={() => (setRevealed(false), setMarket(k))}>
@@ -15,6 +17,7 @@ export default function Hero({ markets, answers, forecasts, prices }) {
           </button>
         ))}
       </div>
+      )}
       <div className={`beyond${revealed ? " in" : ""}`} aria-live="polite">
         {f.state === "none" && (
           <p className="state">

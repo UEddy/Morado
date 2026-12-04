@@ -6,12 +6,13 @@ import { Header, Footer } from "../../components/Chrome";
 
 export const metadata = { title: "Ask the twin, Morado" };
 
-export default function AskPage() {
+export default async function AskPage({ searchParams }) {
+  const q = await searchParams;
   const markets = Object.fromEntries(Object.entries(crowd.markets).map(([k, m]) => [k, { name: m.name, summary: m.summary, personas: m.personas.map(({ id, label, volumeShare, stats, kind }) => ({ id, label, volumeShare, stats, kind })) }]));
   return (
     <main>
       <div className="wrap">
-        <Header />
+        <Header here="/ask" />
         <section className="ask-head">
           <h1 className="h2">Ask the twin.</h1>
           <p className="sub">
@@ -20,7 +21,7 @@ export default function AskPage() {
           </p>
         </section>
       </div>
-      <AskTwin markets={markets} presets={presets.presets} coming={coming} />
+      <AskTwin markets={markets} presets={presets.presets} coming={coming} initialMarket={markets[q.market] ? q.market : "eth"} focus={typeof q.persona === "string" ? q.persona : null} />
       <div className="wrap">
         <Footer />
       </div>

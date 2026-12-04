@@ -1,0 +1,82 @@
+// The full forecast record, one row per sealed forecast: the call, how far ahead it was sealed, what actually
+// happened, the baselines on the same window, and (HBAR) the agent's decision on it.
+import { ACTION, BAND, DIRECTION, day, duration, hhmm, short } from "../lib/format";
+import { hashscanTopic, mirrorMessage } from "../lib/record";
+
+const word = (hit) => (hit ? "hit" : "miss");
+
+export function ForecastList({ forecasts, now, showMarket }) {
+  if (!forecasts.length) return <p className="state">No forecast has been sealed yet.</p>;
+  return (
+    <ol className="fl">
+      {forecasts.map((f) => {
+        const s = f.score;
+        const open = !s && f.end > now;
+        return (
+          <li key={f.seq} className={s ? "scored" : ""}>
+            <div className="fl-when">
+              <a className="num" href={hashscanTopic(f.seq)} target="_blank" rel="noreferrer">
+                HCS {f.seq}
+              </a>
+              {showMarket && <span className="muted">{f.market.toUpperCase()}</span>}
+              <span className="num muted">
+                {day(f.start)}, {hhmm(f.start)} to {hhmm(f.end)} UTC
+              </span>
+              <span className="muted">sealed {duration(f.lead)} before</span>
+            </div>
+            <div className="fl-call">
+              <span className={f.direction === "buy" ? "act buy" : ""}>{DIRECTION[f.direction]}</span>
+              <span className="muted">{BAND[f.band]}</span>
+            </div>
+            <div className="fl-out">
+              {s ? (
+                <>
+                  <span>
+                    What happened: {DIRECTION[s.direction].toLowerCase()}, {BAND[s.band]}.{" "}
+                    <b>
+                      Direction {word(s.directionHit)}, band {word(s.bandHit)}.
+                    </b>
+                  </span>
+                  {s.baselines && (
+                    <span className="muted">
+                      Persistence said {s.baselines.persistence[0]} and {s.baselines.persistence[1]}; momentum said {s.baselines.momentum[0]}.
+                    </span>
+                  )}
+                  <span className="muted num">
+                    Net flow ${Math.round(s.netFlowUsd).toLocaleString("en-US")} of ${Math.round(s.volumeUsd).toLocaleString("en-US")} volume, realized volatility{" "}
+                    {(s.realizedVol * 100).toFixed(2)}%.{" "}
+                    <a href={hashscanTopic(s.seq)} target="_blank" rel="noreferrer">
+                      score HCS {s.seq}
+                    </a>
+                  </span>
+                </>
+              ) : open ? (
+                <span className="muted">
+                  {f.start > now ? "Window opens" : "Window open"}; scored about <span className="num">{hhmm(f.end + 35 * 60)}</span> UTC.
+                </span>
+              ) : (
+                <span className="muted">Window closed; the next scoring run writes its score.</span>
+              )}
+              {f.decision && (
+                <span className="muted">
+                  Agent: {ACTION[f.decision.action]}
+                  {f.decision.tradeUsd !== undefined ? ` $${f.decision.tradeUsd.toFixed(2)}` : ""}
+                  {f.decision.reason ? `, ${f.decision.reason}` : ""}.
+                </span>
+              )}
+              <span className="fl-verify">
+                <a className="num" href={mirrorMessage(f.seq)} target="_blank" rel="noreferrer">
+                  raw message
+                </a>
+                <a className="num" href={hashscanTopic(f.answersSeq)} target="_blank" rel="noreferrer">
+                  persona answers, HCS {f.answersSeq}
+                </a>
+                <span className="num muted">{short(f.answers, 14, 6)}</span>
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

@@ -8,9 +8,9 @@ import { BAND, DIRECTION, hhmm } from "../lib/format";
 const MAX = 240;
 const pct = (x) => `${(x * 100).toFixed(x >= 0.1 ? 1 : 2)}%`;
 
-export default function AskTwin({ markets, presets, coming = [] }) {
-  const [market, setMarket] = useState("eth");
-  const [result, setResult] = useState(() => presets.find((p) => p.market === "eth"));
+export default function AskTwin({ markets, presets, coming = [], initialMarket = "eth", focus = null }) {
+  const [market, setMarket] = useState(initialMarket);
+  const [result, setResult] = useState(() => presets.find((p) => p.market === initialMarket));
   const [text, setText] = useState("");
   const [state, setState] = useState("answered"); // answered | asking | resting | invalid
   const [note, setNote] = useState("");
@@ -40,7 +40,9 @@ export default function AskTwin({ markets, presets, coming = [] }) {
     }
   };
 
-  const rows = result && result.market === market ? [...mk.personas].sort((a, b) => b.volumeShare - a.volumeShare).map((p) => ({ p, a: answers?.[p.id] })) : [];
+  // A persona opened from its ENS name is listed first and marked.
+  const rows = result && result.market === market ? [...mk.personas].sort((a, b) => (b.label === focus) - (a.label === focus) || b.volumeShare - a.volumeShare).map((p) => ({ p, a: answers?.[p.id] })) : [];
+  const focused = focus && mk.personas.find((p) => p.label === focus);
 
   return (
     <>
@@ -64,7 +66,7 @@ export default function AskTwin({ markets, presets, coming = [] }) {
             </p>
             <ul aria-label="Scenarios on the way">
               {pending.map((p) => (
-                <li key={p.id}>{p.scenario}</li>
+                <li key={p.id} className={p.label === focus ? "focus" : ""}>{p.scenario}</li>
               ))}
             </ul>
           </div>
@@ -90,6 +92,11 @@ export default function AskTwin({ markets, presets, coming = [] }) {
             {text.length} / {MAX}
           </span>
         </form>
+        {focused && (
+          <p className="state">
+            Asking for <span className="num">{focus}.{market}.morado.eth</span>: its answer is listed first below the sky, beside the rest of the crowd.
+          </p>
+        )}
         {state === "resting" && (
           <div className="resting" role="status">
             <b>The twin is resting.</b> It answers a few new questions an hour on a free model allowance.{" "}
@@ -103,7 +110,7 @@ export default function AskTwin({ markets, presets, coming = [] }) {
         )}
       </div>
 
-      <Sky key={`${market}:${result?.id ?? result?.scenario}`} market={mk} answers={state === "asking" ? null : answers} prices={null} onSettled={() => {}}>
+      <Sky key={`${market}:${result?.id ?? result?.scenario}`} market={mk} answers={state === "asking" ? null : answers} prices={null} marketKey={market} onSettled={() => {}}>
         {result && result.market === market && state !== "asking" && (
           <div className="beyond in ask-call" aria-live="polite">
             <div className="beyond-when">
@@ -127,7 +134,7 @@ export default function AskTwin({ markets, presets, coming = [] }) {
             <h2 className="h3">How each group answers</h2>
             <ol>
               {rows.map(({ p, a }) => (
-                <li key={p.id}>
+                <li key={p.id} className={p.label === focus ? "focus" : ""}>
                   <span className="who">
                     <b>{p.label}</b>
                     <span className="num">{pct(p.volumeShare)} of volume</span>
