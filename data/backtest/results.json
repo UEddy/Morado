@@ -1,5 +1,5 @@
 {
- "generatedAt": 1796396994,
+ "generatedAt": 1796402503,
  "split": {
   "start": 1764806400,
   "test": 1785801600,
@@ -21,27 +21,47 @@
      "sameWindows": {
       "direction": {
        "n": 2,
-       "hits": 0
+       "hits": 0,
+       "ci95": [
+        0,
+        65.8
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       }
      },
      "sampled": {
       "direction": {
        "n": 2,
-       "hits": 0
+       "hits": 0,
+       "ci95": [
+        0,
+        65.8
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       }
      },
      "largest": {
       "direction": {
        "n": 2,
-       "hits": 0
+       "hits": 0,
+       "ci95": [
+        0,
+        65.8
+       ]
       }
      },
      "allTest": null
@@ -51,37 +71,65 @@
      "sameWindows": {
       "direction": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 2
+       "hits": 2,
+       "ci95": [
+        34.2,
+        100
+       ]
       }
      },
      "sampled": {
       "direction": {
        "n": 60,
-       "hits": 23
+       "hits": 23,
+       "ci95": [
+        27.1,
+        51
+       ]
       },
       "band": {
        "n": 60,
-       "hits": 23
+       "hits": 23,
+       "ci95": [
+        27.1,
+        51
+       ]
       }
      },
      "largest": {
       "direction": {
        "n": 30,
-       "hits": 15
+       "hits": 15,
+       "ci95": [
+        33.2,
+        66.8
+       ]
       }
      },
      "allTest": {
       "direction": {
        "n": 488,
-       "hits": 168
+       "hits": 168,
+       "ci95": [
+        30.3,
+        38.7
+       ]
       },
       "band": {
        "n": 488,
-       "hits": 238
+       "hits": 238,
+       "ci95": [
+        44.4,
+        53.2
+       ]
       }
      }
     },
@@ -90,37 +138,65 @@
      "sameWindows": {
       "direction": {
        "n": 2,
-       "hits": 0
+       "hits": 0,
+       "ci95": [
+        0,
+        65.8
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 2
+       "hits": 2,
+       "ci95": [
+        34.2,
+        100
+       ]
       }
      },
      "sampled": {
       "direction": {
        "n": 60,
-       "hits": 16
+       "hits": 16,
+       "ci95": [
+        17.1,
+        39
+       ]
       },
       "band": {
        "n": 60,
-       "hits": 23
+       "hits": 23,
+       "ci95": [
+        27.1,
+        51
+       ]
       }
      },
      "largest": {
       "direction": {
        "n": 30,
-       "hits": 12
+       "hits": 12,
+       "ci95": [
+        24.6,
+        57.7
+       ]
       }
      },
      "allTest": {
       "direction": {
        "n": 488,
-       "hits": 143
+       "hits": 143,
+       "ci95": [
+        25.4,
+        33.5
+       ]
       },
       "band": {
        "n": 488,
-       "hits": 238
+       "hits": 238,
+       "ci95": [
+        44.4,
+        53.2
+       ]
       }
      }
     },
@@ -129,37 +205,65 @@
      "sameWindows": {
       "direction": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       }
      },
      "sampled": {
       "direction": {
        "n": 60,
-       "hits": 16
+       "hits": 16,
+       "ci95": [
+        17.1,
+        39
+       ]
       },
       "band": {
        "n": 60,
-       "hits": 10
+       "hits": 10,
+       "ci95": [
+        9.3,
+        28
+       ]
       }
      },
      "largest": {
       "direction": {
        "n": 30,
-       "hits": 3
+       "hits": 3,
+       "ci95": [
+        3.5,
+        25.6
+       ]
       }
      },
      "allTest": {
       "direction": {
        "n": 488,
-       "hits": 165
+       "hits": 165,
+       "ci95": [
+        29.8,
+        38.1
+       ]
       },
       "band": {
        "n": 488,
-       "hits": 170
+       "hits": 170,
+       "ci95": [
+        30.7,
+        39.2
+       ]
       }
      }
     }
@@ -180,27 +284,47 @@
      "sameWindows": {
       "direction": {
        "n": 2,
-       "hits": 0
+       "hits": 0,
+       "ci95": [
+        0,
+        65.8
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       }
      },
      "sampled": {
       "direction": {
        "n": 2,
-       "hits": 0
+       "hits": 0,
+       "ci95": [
+        0,
+        65.8
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       }
      },
      "largest": {
       "direction": {
        "n": 1,
-       "hits": 0
+       "hits": 0,
+       "ci95": [
+        0,
+        79.3
+       ]
       }
      },
      "allTest": null
@@ -210,37 +334,65 @@
      "sameWindows": {
       "direction": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 2
+       "hits": 2,
+       "ci95": [
+        34.2,
+        100
+       ]
       }
      },
      "sampled": {
       "direction": {
        "n": 60,
-       "hits": 18
+       "hits": 18,
+       "ci95": [
+        19.9,
+        42.5
+       ]
       },
       "band": {
        "n": 60,
-       "hits": 38
+       "hits": 38,
+       "ci95": [
+        50.7,
+        74.4
+       ]
       }
      },
      "largest": {
       "direction": {
        "n": 30,
-       "hits": 12
+       "hits": 12,
+       "ci95": [
+        24.6,
+        57.7
+       ]
       }
      },
      "allTest": {
       "direction": {
        "n": 488,
-       "hits": 147
+       "hits": 147,
+       "ci95": [
+        26.2,
+        34.3
+       ]
       },
       "band": {
        "n": 488,
-       "hits": 277
+       "hits": 277,
+       "ci95": [
+        52.3,
+        61.1
+       ]
       }
      }
     },
@@ -249,37 +401,65 @@
      "sameWindows": {
       "direction": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 2
+       "hits": 2,
+       "ci95": [
+        34.2,
+        100
+       ]
       }
      },
      "sampled": {
       "direction": {
        "n": 60,
-       "hits": 15
+       "hits": 15,
+       "ci95": [
+        15.8,
+        37.2
+       ]
       },
       "band": {
        "n": 60,
-       "hits": 38
+       "hits": 38,
+       "ci95": [
+        50.7,
+        74.4
+       ]
       }
      },
      "largest": {
       "direction": {
        "n": 30,
-       "hits": 9
+       "hits": 9,
+       "ci95": [
+        16.7,
+        47.9
+       ]
       }
      },
      "allTest": {
       "direction": {
        "n": 488,
-       "hits": 134
+       "hits": 134,
+       "ci95": [
+        23.7,
+        31.6
+       ]
       },
       "band": {
        "n": 488,
-       "hits": 277
+       "hits": 277,
+       "ci95": [
+        52.3,
+        61.1
+       ]
       }
      }
     },
@@ -288,37 +468,65 @@
      "sameWindows": {
       "direction": {
        "n": 2,
-       "hits": 0
+       "hits": 0,
+       "ci95": [
+        0,
+        65.8
+       ]
       },
       "band": {
        "n": 2,
-       "hits": 1
+       "hits": 1,
+       "ci95": [
+        9.5,
+        90.5
+       ]
       }
      },
      "sampled": {
       "direction": {
        "n": 60,
-       "hits": 15
+       "hits": 15,
+       "ci95": [
+        15.8,
+        37.2
+       ]
       },
       "band": {
        "n": 60,
-       "hits": 18
+       "hits": 18,
+       "ci95": [
+        19.9,
+        42.5
+       ]
       }
      },
      "largest": {
       "direction": {
        "n": 30,
-       "hits": 3
+       "hits": 3,
+       "ci95": [
+        3.5,
+        25.6
+       ]
       }
      },
      "allTest": {
       "direction": {
        "n": 488,
-       "hits": 154
+       "hits": 154,
+       "ci95": [
+        27.6,
+        35.8
+       ]
       },
       "band": {
        "n": 488,
-       "hits": 177
+       "hits": 177,
+       "ci95": [
+        32.1,
+        40.6
+       ]
       }
      }
     }

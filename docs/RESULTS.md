@@ -8,12 +8,12 @@ Test windows: 488. Sampled for the twin: 60 (30 largest moves, 30 random). Twin 
 
 | Method | Direction, sampled test windows | Band, sampled test windows | Direction, largest moves | Direction, random | Direction, all test windows | Band, all test windows |
 |---|---|---|---|---|---|---|
-| Morado's twin | 0.0% (0/2) | 50.0% (1/2) | 0.0% (0/2) | n/a | not run | not run |
-| Persistence | 38.3% (23/60) | 38.3% (23/60) | 50.0% (15/30) | 26.7% (8/30) | 34.4% (168/488) | 48.8% (238/488) |
-| Momentum | 26.7% (16/60) | 38.3% (23/60) | 40.0% (12/30) | 13.3% (4/30) | 29.3% (143/488) | 48.8% (238/488) |
-| Statistics-only cohorts | 26.7% (16/60) | 16.7% (10/60) | 10.0% (3/30) | 43.3% (13/30) | 33.8% (165/488) | 34.8% (170/488) |
+| Morado's twin | 0.0% (0/2; 95% CI 0 to 65.8%) | 50.0% (1/2; 95% CI 9.5 to 90.5%) | 0.0% (0/2; 95% CI 0 to 65.8%) | n/a | not run | not run |
+| Persistence | 38.3% (23/60; 95% CI 27.1 to 51%) | 38.3% (23/60; 95% CI 27.1 to 51%) | 50.0% (15/30; 95% CI 33.2 to 66.8%) | 26.7% (8/30; 95% CI 14.2 to 44.4%) | 34.4% (168/488; 95% CI 30.3 to 38.7%) | 48.8% (238/488; 95% CI 44.4 to 53.2%) |
+| Momentum | 26.7% (16/60; 95% CI 17.1 to 39%) | 38.3% (23/60; 95% CI 27.1 to 51%) | 40.0% (12/30; 95% CI 24.6 to 57.7%) | 13.3% (4/30; 95% CI 5.3 to 29.7%) | 29.3% (143/488; 95% CI 25.4 to 33.5%) | 48.8% (238/488; 95% CI 44.4 to 53.2%) |
+| Statistics-only cohorts | 26.7% (16/60; 95% CI 17.1 to 39%) | 16.7% (10/60; 95% CI 9.3 to 28%) | 10.0% (3/30; 95% CI 3.5 to 25.6%) | 43.3% (13/30; 95% CI 27.4 to 60.8%) | 33.8% (165/488; 95% CI 29.8 to 38.1%) | 34.8% (170/488; 95% CI 30.7 to 39.2%) |
 
-Three classes each (direction: buy, sell, neutral; band: low, normal, high), so chance is about 33%. Thresholds come from training windows only.
+Three classes each (direction: buy, sell, neutral; band: low, normal, high), so chance is about 33%. Thresholds come from training windows only. Intervals are 95% Wilson score intervals.
 
 ```json
 {"calibration":{"actualDirection":[-0.029646659748231368,0.029646659748231368],"actualBand":[0.009101116034204581,0.014610564831870088],"momentum":[-0.004192729528282868,0.004192729528282868],"statsDirectionCenter":0.0018809726295145345,"statsBand":[0.06453531320156286,0.06453531320156286],"statsDirection":[0,0]},"twinCalibration":{"center":0.3708392240358171,"direction":[-0.03455977932471288,0.03455977932471288],"band":[0.03197226857555336,0.06487730153320298],"trainingWindows":30}}
@@ -25,12 +25,12 @@ Test windows: 488. Sampled for the twin: 60 (30 largest moves, 30 random). Twin 
 
 | Method | Direction, sampled test windows | Band, sampled test windows | Direction, largest moves | Direction, random | Direction, all test windows | Band, all test windows |
 |---|---|---|---|---|---|---|
-| Morado's twin | 0.0% (0/2) | 50.0% (1/2) | 0.0% (0/1) | 0.0% (0/1) | not run | not run |
-| Persistence | 30.0% (18/60) | 63.3% (38/60) | 40.0% (12/30) | 20.0% (6/30) | 30.1% (147/488) | 56.8% (277/488) |
-| Momentum | 25.0% (15/60) | 63.3% (38/60) | 30.0% (9/30) | 20.0% (6/30) | 27.5% (134/488) | 56.8% (277/488) |
-| Statistics-only cohorts | 25.0% (15/60) | 30.0% (18/60) | 10.0% (3/30) | 40.0% (12/30) | 31.6% (154/488) | 36.3% (177/488) |
+| Morado's twin | 0.0% (0/2; 95% CI 0 to 65.8%) | 50.0% (1/2; 95% CI 9.5 to 90.5%) | 0.0% (0/1; 95% CI 0 to 79.3%) | 0.0% (0/1; 95% CI 0 to 79.3%) | not run | not run |
+| Persistence | 30.0% (18/60; 95% CI 19.9 to 42.5%) | 63.3% (38/60; 95% CI 50.7 to 74.4%) | 40.0% (12/30; 95% CI 24.6 to 57.7%) | 20.0% (6/30; 95% CI 9.5 to 37.3%) | 30.1% (147/488; 95% CI 26.2 to 34.3%) | 56.8% (277/488; 95% CI 52.3 to 61.1%) |
+| Momentum | 25.0% (15/60; 95% CI 15.8 to 37.2%) | 63.3% (38/60; 95% CI 50.7 to 74.4%) | 30.0% (9/30; 95% CI 16.7 to 47.9%) | 20.0% (6/30; 95% CI 9.5 to 37.3%) | 27.5% (134/488; 95% CI 23.7 to 31.6%) | 56.8% (277/488; 95% CI 52.3 to 61.1%) |
+| Statistics-only cohorts | 25.0% (15/60; 95% CI 15.8 to 37.2%) | 30.0% (18/60; 95% CI 19.9 to 42.5%) | 10.0% (3/30; 95% CI 3.5 to 25.6%) | 40.0% (12/30; 95% CI 24.6 to 57.7%) | 31.6% (154/488; 95% CI 27.6 to 35.8%) | 36.3% (177/488; 95% CI 32.1 to 40.6%) |
 
-Three classes each (direction: buy, sell, neutral; band: low, normal, high), so chance is about 33%. Thresholds come from training windows only.
+Three classes each (direction: buy, sell, neutral; band: low, normal, high), so chance is about 33%. Thresholds come from training windows only. Intervals are 95% Wilson score intervals.
 
 ```json
 {"calibration":{"actualDirection":[-0.09290418140100243,0.09290418140100243],"actualBand":[0.008040085153074436,0.01311406432255155],"momentum":[-0.005131831818501409,0.005131831818501409],"statsDirectionCenter":0.002721275402796996,"statsBand":[0.021556456825280002,0.021556456825280002],"statsDirection":[0,0]},"twinCalibration":{"center":-0.04537144059357135,"direction":[-0.4347062526379957,0.4347062526379957],"band":[0.03302705328009067,0.8420128966711784],"trainingWindows":30}}

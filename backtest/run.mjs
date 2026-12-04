@@ -2,7 +2,7 @@
 // scores three baselines on every test window, and asks the twin about a stratified sample of test windows
 // (plus a random sample of training windows for its calibration), several windows per model call.
 // Usage: node backtest/run.mjs prepare            (no model calls; writes data/backtest/windows.json)
-//        node backtest/run.mjs ask --max-calls N  (model calls; resumable; stops at the daily cap)
+//        node backtest/run.mjs ask --max-calls N [--per-call 8|10]  (model calls; resumable; stops at the daily cap)
 //        node backtest/run.mjs calibrate          (no model calls; writes data/calibration.json for the live jobs)
 //        node backtest/run.mjs report             (no model calls; writes docs/RESULTS.md)
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -22,7 +22,8 @@ export const SPLIT = {
 };
 export const MARKETS = { eth: "ETH/USDC, Uniswap v3 0.05%, Ethereum", hbar: "HBAR/USDC, SaucerSwap V2 0.15%, Hedera" };
 const SAMPLE = { testLargest: 30, testRandom: 30, train: 30 };
-const PER_CALL = 8; // windows per model call, split across both markets
+const PER_CALL = 8; // default windows per model call, split across both markets; --per-call 10 is allowed
+const PER_CALL_ALLOWED = [8, 10];
 // Forecast calls kept free each Pacific day for live forecasts. Google's free tier resets at midnight Pacific
 // (08:00 UTC in winter), so one Google day holds the 11:25, 17:25, 23:25 and next 05:25 UTC runs: at most 4,
 // one per window (a window already on HCS is never forecast again). Those run in Actions and are not in
@@ -123,7 +124,20 @@ function answered() {
   return done;
 }
 
-async function ask(maxCalls) {
+// A window's answers are valid when every persona answered exactly once with a known action and an intensity
+// in [0, 1]. Invalid windows are not recorded as answered, so they are asked again later.
+function validWindow(personas, answers) {
+  const ids = new Set(personas.map((p) => p.id));
+  const seen = new Set();
+  for (const a of answers) {
+    if (!ids.has(a.persona) || seen.has(a.persona) || !["buy", "sell", "hold"].includes(a.action) || !(a.intensity >= 0 && a.intensity <= 1)) return false;
+    seen.add(a.persona);
+  }
+  return seen.size === ids.size;
+}
+
+async function ask(maxCalls, perCall = PER_CALL) {
+  if (!PER_CALL_ALLOWED.includes(perCall)) throw new Error(`--per-call must be one of ${PER_CALL_ALLOWED.join(", ")}`);
   const data = JSON.parse(readFileSync(join(DIR, "windows.json"), "utf8"));
   const crowds = Object.fromEntries(
     Object.keys(MARKETS).map((m) => [m, { name: MARKETS[m], personas: JSON.parse(readFileSync(join(root, "data", m, "backtest-personas.json"), "utf8")).personas }]),
@@ -149,13 +163,29 @@ async function ask(maxCalls) {
       console.log(`stopping: ${used} of ${cap} used today on ${MODELS.forecast} (${liveReserve} kept for live)`);
       break;
     }
-    const batch = [...pending.eth.splice(0, PER_CALL / 2), ...pending.hbar.splice(0, PER_CALL / 2)];
+    const batch = [...pending.eth.splice(0, perCall / 2), ...pending.hbar.splice(0, perCall / 2)];
     if (!batch.length) break;
     const text = prompt(crowds, batch, { withReasons: false });
-    const { json, modelVersion, usage } = await generateJson(MODELS.forecast, text, answerSchema(false), { temperature: 0 });
+    let json, modelVersion, usage;
+    try {
+      ({ json, modelVersion, usage } = await generateJson(MODELS.forecast, text, answerSchema(false), { temperature: 0 }));
+    } catch (e) {
+      // Counted already (every attempt counts). Stop here; a later run resumes with the same windows.
+      console.log(`call ${c + 1} failed, nothing recorded: ${String(e.message).slice(0, 300)}`);
+      process.exitCode = 2;
+      break;
+    }
+    const valid = batch.filter((q) => validWindow(crowds[q.market].personas, json.filter((a) => a.question === q.key)));
     const file = join(DIR, "answers", `${Date.now()}.json`);
-    writeFileSync(file, JSON.stringify({ model: MODELS.forecast, modelVersion, usage, questions: batch.map((q) => ({ key: q.key })), answers: json }) + "\n");
-    console.log(`call ${c + 1}: ${batch.length} windows, ${json.length} answers, ${usage?.totalTokenCount} tokens`);
+    writeFileSync(file, JSON.stringify({ model: MODELS.forecast, modelVersion, usage, perCall, questions: valid.map((q) => ({ key: q.key })), invalid: batch.filter((q) => !valid.includes(q)).map((q) => q.key), answers: json.filter((a) => valid.some((q) => q.key === a.question)) }) + "\n");
+    console.log(`call ${c + 1}: ${batch.length} windows (${perCall} per call), ${valid.length} valid, ${json.length} answers, ${usage?.totalTokenCount} tokens`);
+    if (valid.length < batch.length) {
+      for (const q of batch.filter((q) => !valid.includes(q))) pending[q.market].unshift(q);
+      if (perCall !== PER_CALL) {
+        console.log(`invalid windows at ${perCall} per call: back to ${PER_CALL} per call`);
+        perCall = PER_CALL;
+      }
+    }
   }
 }
 
@@ -185,6 +215,16 @@ function calibrate() {
   console.log(`calibration ${version}`);
 }
 
+// 95% Wilson score interval for a hit rate, as percentages.
+export function wilson(hits, n, z = 1.96) {
+  if (!n) return null;
+  const p = hits / n;
+  const d = 1 + (z * z) / n;
+  const c = (p + (z * z) / (2 * n)) / d;
+  const h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return [Math.round(1000 * Math.max(0, c - h)) / 10, Math.round(1000 * Math.min(1, c + h)) / 10];
+}
+
 function report() {
   const data = JSON.parse(readFileSync(join(DIR, "windows.json"), "utf8"));
   const done = answered();
@@ -200,11 +240,14 @@ function report() {
     const trainTwin = windows.filter((w) => w.sample === "train" && w.twinRaw);
     const twinCal = twinCalibration(trainTwin);
     if (twinCal) for (const w of windows) if (w.twinRaw) w.twin = { direction: classifyDirection(w.twinRaw.pressure - twinCal.center, twinCal.direction), band: classifyBand(w.twinRaw.strongShare, twinCal.band) };
-    const count = (ws, f, k) => ({ n: ws.filter((w) => f(w)).length, hits: ws.filter((w) => f(w) && f(w)[k] === w.actual[k]).length });
-    const rate = (ws, f, k) => {
+    const count = (ws, f, k) => {
       const n = ws.filter((w) => f(w)).length;
       const hits = ws.filter((w) => f(w) && f(w)[k] === w.actual[k]).length;
-      return n ? `${((100 * hits) / n).toFixed(1)}% (${hits}/${n})` : "n/a";
+      return { n, hits, ci95: wilson(hits, n) };
+    };
+    const rate = (ws, f, k) => {
+      const { n, hits, ci95 } = count(ws, f, k);
+      return n ? `${((100 * hits) / n).toFixed(1)}% (${hits}/${n}; 95% CI ${ci95[0]} to ${ci95[1]}%)` : "n/a";
     };
     const methods = [
       ["Morado's twin", (w) => w.twin],
@@ -243,7 +286,7 @@ function report() {
         })),
       };
     }
-    lines.push("", "Three classes each (direction: buy, sell, neutral; band: low, normal, high), so chance is about 33%. Thresholds come from training windows only.", "");
+    lines.push("", "Three classes each (direction: buy, sell, neutral; band: low, normal, high), so chance is about 33%. Thresholds come from training windows only. Intervals are 95% Wilson score intervals.", "");
     lines.push("```json", JSON.stringify({ calibration, twinCalibration: twinCal }), "```", "");
   }
   writeFileSync(join(root, "docs", "RESULTS.md"), lines.join("\n"));
@@ -254,6 +297,6 @@ function report() {
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === "prepare") prepare();
 else if (cmd === "calibrate") calibrate();
-else if (cmd === "ask") await ask(Number(args.includes("--max-calls") ? args[args.indexOf("--max-calls") + 1] : 1));
+else if (cmd === "ask") await ask(Number(args.includes("--max-calls") ? args[args.indexOf("--max-calls") + 1] : 1), Number(args.includes("--per-call") ? args[args.indexOf("--per-call") + 1] : PER_CALL));
 else if (cmd === "report") report();
 else console.log("usage: node backtest/run.mjs prepare|calibrate|ask|report");
