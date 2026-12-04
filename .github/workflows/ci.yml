@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: scripts/check-dashes.sh
+      - run: node scripts/design-tokens.mjs --check
 
   node:
     runs-on: ubuntu-latest

@@ -1,0 +1,15 @@
+/* Generated from design-system/tokens.json by scripts/design-tokens.mjs. Do not edit. */
+:root {
+  --night: #07070C;
+  --night-raised: #0E0D16;
+  --line: #1E1C29;
+  --line-horizon: #62647A;
+  --line-constellation: #9A9DB0;
+  --starlight: #E9ECF5;
+  --muted: #9A9DB0;
+  --faint: #5C5E6E;
+  --morado: #A97EFF;
+  --seller: #8F96A6;
+  --holder: #3F4150;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
