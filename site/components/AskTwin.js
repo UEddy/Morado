@@ -8,7 +8,7 @@ import { BAND, DIRECTION, hhmm } from "../lib/format";
 const MAX = 240;
 const pct = (x) => `${(x * 100).toFixed(x >= 0.1 ? 1 : 2)}%`;
 
-export default function AskTwin({ markets, presets }) {
+export default function AskTwin({ markets, presets, coming = [] }) {
   const [market, setMarket] = useState("eth");
   const [result, setResult] = useState(() => presets.find((p) => p.market === "eth"));
   const [text, setText] = useState("");
@@ -16,6 +16,7 @@ export default function AskTwin({ markets, presets }) {
   const [note, setNote] = useState("");
   const mk = markets[market];
   const mine = presets.filter((p) => p.market === market);
+  const pending = presets.length === 0 ? coming.filter((p) => p.market === market) : [];
   const answers = useMemo(() => (result && result.market === market ? Object.fromEntries(result.answers.map((a) => [a.id, a])) : null), [result, market]);
 
   const pickMarket = (m) => {
@@ -51,7 +52,24 @@ export default function AskTwin({ markets, presets }) {
             </button>
           ))}
         </div>
-        <div className="presets" role="list" aria-label="Preset scenarios">
+        {pending.length > 0 && (
+          <div className="coming" role="status">
+            <div className="coming-head">
+              <span className="pulse" aria-hidden="true" />
+              <b>Preset scenarios are coming.</b>
+            </div>
+            <p>
+              Each one is asked of the whole crowd in a single batch, against the latest answers sealed on Hedera. They
+              appear here as soon as that batch lands. Until then, write your own below.
+            </p>
+            <ul aria-label="Scenarios on the way">
+              {pending.map((p) => (
+                <li key={p.id}>{p.scenario}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="presets" role="list" aria-label="Preset scenarios" hidden={mine.length === 0}>
           {mine.map((p) => (
             <button key={p.id} role="listitem" className={`preset${result?.id === p.id ? " on" : ""}${state === "resting" ? " glow" : ""}`} onClick={() => (setResult(p), setState("answered"))}>
               {p.scenario}
@@ -74,7 +92,8 @@ export default function AskTwin({ markets, presets }) {
         </form>
         {state === "resting" && (
           <div className="resting" role="status">
-            <b>The twin is resting.</b> It answers a few new questions an hour on a free model allowance. Try a preset scenario above: each was asked the same way, of the same crowd.
+            <b>The twin is resting.</b> It answers a few new questions an hour on a free model allowance.{" "}
+            {presets.length > 0 ? "Try a preset scenario above: each was asked the same way, of the same crowd." : "Preset scenarios are on their way; try again in a little while."}
           </div>
         )}
         {state === "invalid" && (

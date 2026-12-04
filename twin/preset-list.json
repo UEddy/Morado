@@ -1,0 +1,42 @@
+[
+ {
+  "id": "eth-drop",
+  "market": "eth",
+  "scenario": "ETH falls 5% in the next hour."
+ },
+ {
+  "id": "eth-rally",
+  "market": "eth",
+  "scenario": "ETH rallies 6% in an hour on strong news."
+ },
+ {
+  "id": "eth-whale",
+  "market": "eth",
+  "scenario": "One wallet sells $50M of ETH into the pool at once."
+ },
+ {
+  "id": "eth-quiet",
+  "market": "eth",
+  "scenario": "A quiet weekend: volume halves and the price barely moves."
+ },
+ {
+  "id": "hbar-drop",
+  "market": "hbar",
+  "scenario": "HBAR falls 8% in the next hour."
+ },
+ {
+  "id": "hbar-rally",
+  "market": "hbar",
+  "scenario": "HBAR jumps 10% in an hour on a new exchange listing."
+ },
+ {
+  "id": "hbar-outage",
+  "market": "hbar",
+  "scenario": "Hedera mainnet pauses for two hours, then resumes."
+ },
+ {
+  "id": "hbar-quiet",
+  "market": "hbar",
+  "scenario": "A quiet weekend: volume halves and the price barely moves."
+ }
+]

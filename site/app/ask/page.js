@@ -1,5 +1,6 @@
 import crowd from "../crowd.json";
 import presets from "./presets.json";
+import coming from "../../../twin/preset-list.json";
 import AskTwin from "../../components/AskTwin";
 import { Header, Footer } from "../../components/Chrome";
 
@@ -19,7 +20,7 @@ export default function AskPage() {
           </p>
         </section>
       </div>
-      <AskTwin markets={markets} presets={presets.presets} />
+      <AskTwin markets={markets} presets={presets.presets} coming={coming} />
       <div className="wrap">
         <Footer />
       </div>
