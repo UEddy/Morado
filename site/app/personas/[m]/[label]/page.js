@@ -3,6 +3,7 @@ import { persona } from "../../../../lib/ens";
 import { latest, hashscanTopic } from "../../../../lib/record";
 import { ensApp } from "../../../../components/Ens";
 import crowd from "../../../crowd.json";
+import accounts from "../../../../../data/persona-accounts.json";
 
 export const revalidate = 300;
 
@@ -118,6 +119,15 @@ export default async function PersonaPage({ params }) {
                   <dd className="num">{p.resolver}</dd>
                 </div>
               </dl>
+              {accounts.accounts[m]?.[label] && (
+                <p className="state">
+                  Its own Hedera testnet account,{" "}
+                  <a className="num" href={`https://hashscan.io/testnet/account/${accounts.accounts[m][label]}`} target="_blank" rel="noreferrer">
+                    {accounts.accounts[m][label]}
+                  </a>
+                  , signs its answer to every forecast window. Listed from data/persona-accounts.json, not ENS.
+                </p>
+              )}
               <p className="state">
                 <a href={ensApp(name)} target="_blank" rel="noreferrer">
                   Open in the ENS app

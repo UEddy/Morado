@@ -247,7 +247,7 @@ As of 15:10 UTC Dec 4, GitHub had not fired any scheduled `twin.yml` run: the 11
 
 ### Backtest progress
 
-On Dec 4 the twin answered 30 training windows and 2 of the 60 sampled test windows per market (8 calls). The Saturday and Sunday batches (09:05 UTC, up to 14 calls each, keeping 4 a day for live forecasts) answer the remaining 116 windows, at 8 windows a call. `docs/RESULTS.md` and the record page say PARTIAL until every sampled window is answered.
+On Dec 4 the twin answered 30 training windows and 2 of the 60 sampled test windows per market (8 calls). The Saturday and Sunday batches (09:05 UTC, up to 14 calls each, keeping 4 a day for live forecasts) answer the remaining 116 windows, at 10 windows a call (12 calls), falling back to 8 if any answer is invalid. Every window is checked: each persona answers exactly once with a valid action and an intensity in [0, 1]; an invalid window is answered again. `docs/RESULTS.md` and the record page say PARTIAL until every sampled window is answered.
 
 ## 12. Ask the twin on Hedera
 
@@ -276,6 +276,23 @@ Every free-text answer from Ask the twin, and each preset once, is sealed on its
 - Vercel functions allow outbound TCP, which the SDK's gRPC to the testnet nodes on port 50211 needs. The cloud container I build in blocks that port. There, a production `next start` loaded the SDK inside the route, the submit timed out, and the answer came back unsealed with reason `timeout`, as designed.
 - End-to-end on Hedera, run in GitHub Actions (`ask.yml`, `selftest`): makes a throwaway account and topic, seals a full-size ETH answer through `site/lib/ask-seal.js`, reads it back from the mirror node, checks the daily count, then deletes both. Result (Dec 4, run [47377478226](https://github.com/UEddy/Morado/actions/runs/47377478226)): a full ETH answer, 20 groups, sealed in 941 ms as 5 chunks, message 1; read back identical from the mirror node; counted as 1 free seal today; topic `0.0.11731374` and account `0.0.11731373` then deleted, their HBAR back with the agent. The first run failed only because the mirror node had not yet indexed the brand-new account, so the cap check declined to seal; the self-test now waits for it.
 - The first real check on Vercel is the first free-text question after the keys are set: /ask shows the seal, /status counts it.
+
+## 13. The agent on Hedera Agent Kit v4
+
+- `@hashgraph/hedera-agent-kit` 4.2.0 (npm latest, Oct 28 2026; peer `@hiero-ledger/sdk` ^2.90.1, which our 2.91.0 meets). The agent runs through `HederaAgentAPI` ([`agent/kit.mjs`](../agent/kit.mjs)), with no LLM in the loop: the rule decides, the kit executes.
+- HCS: every agent message (trade, hold, skip) is published with the kit's core consensus plugin, `submit_topic_message_tool`.
+- Guardrails are four kit policies, checked by the kit before any swap transaction is built: Max share per trade (25%), Max trades per day (6), Max slippage (1%), Max fee share (2%, the same check and wording as `agent/rule.mjs`). A blocked swap records a skip on HCS with the policy's reason.
+- Swap: `hak-saucerswap-plugin` 2.1.1 calls `swapExactTokensForTokens` on the V1-style router and quotes through the SaucerSwap REST API, which needs an API key. Our trade is a SaucerSwap V2 `exactInput` on the WHBAR/USDC 0.15% pool, so I wrapped our existing swap code as a custom plugin instead (`morado_saucerswap_v2_swap`, a `BaseTransactionTool`): same router, path, memo "morado forecast N" and mainnet-price valuation as before.
+- Offline tests: `test/agent-kit.test.mjs`. Live: the scheduled twin.yml cycle after the change is listed below.
+
+## 14. Persona accounts and the second forecast topic
+
+- The first forecast topic, `0.0.11726504`, has the agent's key as its only submit key and no admin key, so it can never accept a persona's signature. `personas.yml` (run once by hand) gives each of the 32 personas its own testnet account, funded with 2 HBAR by the agent and named in its memo, and creates a second forecast topic whose submit key is 1 of 33 (the agent and every persona), with no admin key and the agent paying auto-renew.
+- Keys: HMAC-SHA256 of the secret `PERSONA_SEED` and "morado persona <market> <label> <i>", the first valid secp256k1 value ([`lib/persona-keys.mjs`](../lib/persona-keys.mjs)). The seed is never printed or stored in the repository. Rerunning setup finds existing accounts by public key on the mirror node and creates nothing twice.
+- From the window after the switch, each persona submits its own answer (`{"type":"answer",...}`) signed and paid by its own account, then the agent submits the full answers message and the forecast, which carries their hash and `answerSeqs`, the persona answers' sequence numbers. A persona that fails to submit is listed as null; the forecast still goes out. No extra model call: the answers are the ones the forecast already uses.
+- Every reader joins by topic and sequence ([`ledger/topics.mjs`](../ledger/topics.mjs)); a forecast's score and the agent's decision go to the forecast's own topic. The hook's `setFee` takes the sequence number without a monotonic check, so restarting sequences on the new topic is safe; the agent also compares the hook's last update time with the forecast's.
+- ENS: the forecaster may write only `latest-forecast` on the two market names, so it cannot add a persona's Hedera account to its ENS name. The accounts are listed in `data/persona-accounts.json` and on /personas. Adding them as `hedera-account` text records needs the owner key: `scripts/m6/persona-hedera-ens.mjs` prints the 32 `cast send` commands to run Local.
+- Status: waiting for `PERSONA_SEED`.
 
 ## Packages (npm, Dec 4)
 

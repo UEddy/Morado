@@ -34,6 +34,7 @@ How Morado decides, in [`agent/rule.mjs`](agent/rule.mjs) and [`agent/run.mjs`](
 - On a **strong buy** call with volatility not high, it buys WHBAR with up to 25% of its USDC. On a **strong sell** call it sells up to 25% of its WHBAR. Otherwise it **holds**.
 - At most 6 trades a day, at most 1% slippage from the SaucerSwap quote.
 - It **skips** a trade whose expected network fee is above 2% of its size, both at mainnet prices. Gas is sized from the mirror node's estimate plus 20%.
+- It runs on Hedera Agent Kit v4: its four guardrails are kit policies checked before any swap is built, its HCS messages go out through the core consensus plugin, and the SaucerSwap V2 swap is a custom kit plugin ([`agent/kit.mjs`](agent/kit.mjs)).
 - Every swap's memo is `morado forecast <HCS sequence>`. Every decision, including holds and skips with their reasons, is written to the HCS topic with the forecast it followed.
 
 It runs on Hedera testnet, so no real funds are at risk. The testnet SaucerSwap pool prices HBAR far from the market (it filled near $2.19 per HBAR), so I value every trade and the profit and loss at the **mainnet** SaucerSwap V2 WHBAR/USDC price. Everywhere it says: executed on testnet, measured at mainnet prices. Its first trade bought $2.87 of HBAR at $0.0483 and paid $0.126 in fees, 4.4% of the trade. That is why the fee rule exists: under it, that trade would have been skipped. The site shows the live book against simply holding.

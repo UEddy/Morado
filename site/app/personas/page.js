@@ -1,6 +1,7 @@
 import { Header, Footer } from "../../components/Chrome";
 import { fleet } from "../../lib/ens";
 import { ensApp } from "../../components/Ens";
+import accounts from "../../../data/persona-accounts.json";
 
 export const revalidate = 300;
 export const metadata = { title: "Personas, Morado" };
@@ -53,6 +54,15 @@ export default async function Personas() {
                       )}
                     </span>
                     <p className="muted">{p.description}</p>
+                    {accounts.accounts[m]?.[p.label] && (
+                      <p className="muted">
+                        Hedera account{" "}
+                        <a className="num" href={`https://hashscan.io/testnet/account/${accounts.accounts[m][p.label]}`} target="_blank" rel="noreferrer">
+                          {accounts.accounts[m][p.label]}
+                        </a>
+                        , which signs this persona&apos;s own answer each window
+                      </p>
+                    )}
                   </li>
                 ))}
               </ol>
