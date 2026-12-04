@@ -1,6 +1,6 @@
 # Morado
 
-**Before.** Trading bots read the same chart and get blindsided by the crowd. On SaucerSwap, 18 bots make 91% of HBAR volume, and no chart says what they will do next.
+**Before.** Trading bots all read the same chart, yet the crowd still catches them flat-footed. On SaucerSwap, 18 bots make up 91% of HBAR volume, and no chart reveals what they'll do next.
 
 **The shift.** Morado clones the crowd from 52,533 real wallets, asks it what happens next, and seals the answer on Hedera before the market moves.
 
