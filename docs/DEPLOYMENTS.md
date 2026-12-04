@@ -1,0 +1,126 @@
+# Deployments and M0 checks
+
+Checked Fri Dec 4 2026, from the cloud build container unless marked Local. Scripts live in `scripts/m0/` and `contracts/`.
+
+## Status
+
+| # | M0 check | Result |
+|---|---|---|
+| 1 | 1,000 recent swaps per pool with wallet, direction, size, price, time | PASS (both pools) |
+| 2 | SaucerSwap pool address and fee tier on mainnet | PASS |
+| 3 | Gemini model ID, free-tier limits, one batched call for 40 personas | PASS for model and JSON; free-tier limits still to be read in AI Studio by Eddy |
+| 4 | LPFeeLibrary constants; scratch override hook passes a Foundry test | PASS |
+| 5 | HCS topic created, one message submitted and read back | PENDING: needs Local run (Hedera gRPC is not reachable from the cloud container) |
+| 6 | One small SaucerSwap swap from the agent account with a memo | PENDING: same reason; calldata simulated successfully on the testnet mirror node |
+| 7 | morado.eth on Sepolia ENSv2, subname, text record, one-key delegation, ensjs resolve | PASS on a Sepolia fork; PENDING on Sepolia (owner key, Local) |
+
+## 1. Swap data
+
+**Uniswap (Ethereum mainnet).** Subgraph IDs from developers.uniswap.org/docs/ecosystem/subgraphs/overview: v3 `5zvR82QoaXYFyDEKLZ9t6v9adgnptxYpKpSbxtgVENFV`, v4 `DiYPVdygkfjDWhbxGSqAQxwBKmfKnkWQojqeM2rkLb3G`. Queried through `gateway.thegraph.com` with a bearer API key.
+
+- v4 subgraph: `_meta.hasIndexingErrors = true`; every entity query fails with "bad indexers ... no attestation: indexing_error" (also with `subgraphError: allow`). Not usable.
+- v3 subgraph: healthy, indexed to block 26,555,408.
+- Chosen pool: **v3 USDC/WETH 0.05%, `0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640`**, 7-day volume 358,309,142 USD (next: 0.30% pool, 152,691,568 USD).
+- `node scripts/m0/uniswap-swaps.mjs 1000`: 1,000 pulled, 1,000 complete, 446 distinct wallets (swap `origin`), 05:44 to 07:52 UTC. Price about 1,539 USDC per ETH.
+
+**SaucerSwap (Hedera mainnet).** Mirror node `https://mainnet.mirrornode.hedera.com` (the `mainnet-public` host is blocked by the container proxy; both are public and keyless).
+
+- Pool contract `0.0.3964804`, Swap topic `0xc42079f9...bcca67` (Uniswap V3 Swap event layout).
+- `node scripts/m0/hedera-swaps.mjs 1000`: 1,000 pulled, 1,000 complete, 26 distinct wallets, 01:35 to 07:27 UTC. Wallet is the `from` of `/api/v1/contracts/results/{hash}`. Pool price 0.04955 USDC per HBAR; executed price agrees within the 0.15% fee.
+- Note for M1: one result lookup per transaction took 5 min 20 s for 1,000 swaps.
+
+## 2. SaucerSwap pool (mainnet)
+
+- `SaucerSwapV2Factory 0.0.3946833 .getPool(WHBAR 0.0.1456986, USDC 0.0.456858, fee)` via mirror node `/api/v1/contracts/call`: fee 1500 returns `0xc5b707348da504e9be1bd4e21525459830e7b11d`; 500, 3000 and 10000 return zero.
+- Pool: `0.0.3964804` = `0xc5b707348da504e9be1bd4e21525459830e7b11d`, **fee tier 1500 (0.15%)**, token0 USDC `0.0.456858` (6 decimals), token1 WHBAR `0.0.1456986` (8 decimals).
+
+## 3. Model
+
+- `GET v1beta/models` with the project key lists flash models including `gemini-2.5-flash` (not shut down for this key), `gemini-3.5-flash`, `gemini-3.6-flash`, `gemini-3.7-flash`, `gemini-3.8-flash`.
+- `gemini-3.8-flash` and `gemini-3.7-flash`: 503 "high demand" and a header timeout at M0.
+- `gemini-3.5-flash` is an alias: its responses report `modelVersion: gemini-3.6-flash`.
+- **Chosen: `gemini-3.6-flash`.** `node scripts/m0/gemini-batch.mjs` with 40 synthetic persona cards and a JSON response schema: 2 of 2 runs returned 40 valid answers, 15.4 s and 17.9 s, about 6,000 total tokens per call.
+- Free-tier rate limits: not readable from the container (ai.google.dev is not reachable). To be read in AI Studio and recorded here.
+
+## 4. Uniswap v4 (Ethereum Sepolia)
+
+Addresses from developers.uniswap.org/docs/protocols/v4/deployments, all with code on Sepolia:
+
+| Contract | Address |
+|---|---|
+| PoolManager | `0xE03A1074c86CFeDd5C142C4F04F1a1536e203543` |
+| StateView | `0xe1dd9c3fa50edb962e442f60dfbc432e24537e4c` |
+| PositionManager | `0x429ba70129df741B2Ca2a85BC3A2a3328e5c09b4` |
+| Universal Router | `0x3A9D48AB9751398BbFa63ad67599Bb04e4BdF98b` |
+| Quoter | `0x68aFa8b853cAa7a2D40B0F6AEE5C4DbC147C8244` |
+| PoolSwapTest | `0x9b6b46e2c869aa39918db7f52f5557fe577b6eee` |
+| PoolModifyLiquidityTest | `0x0c478023803a644c94c4ce1c1e7b9a087e411b0a` |
+| Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` |
+
+LPFeeLibrary (`@uniswap/v4-core` 1.0.2, identical to `main`): `DYNAMIC_FEE_FLAG = 0x800000`, `OVERRIDE_FEE_FLAG = 0x400000`, `REMOVE_OVERRIDE_MASK = 0xBFFFFF`, `MAX_LP_FEE = 1000000` (100%; fees are in hundredths of a bip).
+
+`contracts/test/m0/ScratchFeeHook.t.sol` (beforeSwap only, returns `fee | OVERRIDE_FEE_FLAG` on a pool created with `DYNAMIC_FEE_FLAG`): the PoolManager `Swap` event charges exactly 500 and then 10000 after `setFee`. Foundry 1.5.1-stable, solc 0.8.26, cancun. 2 of 2 tests pass.
+
+## 5. HCS (Hedera testnet)
+
+Pending Local run of `scripts/m0/hcs-topic.mjs`. The container's proxy carries HTTPS only; Hedera consensus nodes use gRPC (ports 50211/50212), so every attempt ends in DEADLINE_EXCEEDED. The container has one Hedera account in its environment, the agent account `0.0.11724667` (ED25519, 1,000 testnet HBAR); the script uses it to create the topic with its key as submit key.
+
+Topic ID: _to record_. Test message sequence number: _to record_.
+
+## 6. Agent swap (Hedera testnet, D6)
+
+SaucerSwap testnet IDs from docs.saucerswap.finance/developers/contracts: SwapRouter `0.0.1414040`, QuoterV2 `0.0.1390002`, Factory `0.0.1197038`, WHBAR token `0.0.15058`. Test USDC `0.0.5449` exists on the testnet mirror node ("USD Coin", 6 decimals); it is not listed in SaucerSwap's docs.
+
+- Factory `getPool(WHBAR, USDC 0.0.5449, fee)`: only fee **3000 (0.30%)** exists: `0x914b98992d7ed602d1f5d9084ece8160fc0e741a` (`0.0.9283328`), with recent swaps.
+- QuoterV2 quote: 10 HBAR gives 22.98 test USDC (testnet prices do not track mainnet).
+- `multicall([exactInput, refundETH])` simulated through the testnet mirror node: succeeds with the recipient given as an EVM alias; an ECDSA account's long-zero address is refused (INVALID_ALIAS_KEY). Gas estimate about 1.0M; the script sends 1.3M.
+
+Transaction ID and HashScan link: _to record_.
+
+## 7. ENSv2 (Sepolia)
+
+Addresses from docs.ens.domains/learn/deployments, "Sepolia (ENSv2)", contracts-v2 commit `07e55a056f5b6a9c90119f501bdd05714e67dddd`; all have code on Sepolia:
+
+| Contract | Address |
+|---|---|
+| RootRegistry | `0xb458d6a3a77919449d03e7a6903c26827c1ec43f` |
+| ETHRegistry | `0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4` |
+| ETHRegistrar | `0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3` |
+| PermissionedResolverImpl | `0x115eb53f0c60696633855f90b138178fb40b2b2c` |
+| UserRegistryImpl | `0x9bd8a88719068d09ecee662f36c0e3856708366a` |
+| VerifiableFactory | `0xda70306c98e97ece36f997a21368e53298572991` |
+| Universal Resolver (proxy) | `0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe` (same in ensjs 5.4.0) |
+| MockUSDC (registration payment) | `0x240b0316df57887dbbe58b586508b19e633a14aa` |
+
+- `morado` is available; price 8.000021 MockUSDC per year, premium 0; MockUSDC `mint` is open, so registration is free. `MIN_COMMITMENT_AGE` is 60 s.
+- Delegation function in the deployed resolver bytecode: **`grantSetterRoles(bytes setter, address account)`** (selector `0xccd3eaff`). `grantTextRoles` and `authorizeTextRoles` are not present.
+- Scope: a `setText` grant is keyed by the text key only. It applies on **every name served by that resolver instance**; there is no per-name scoping.
+- Shared defaults: a resolver serves the record of root name `0x00` only to names with no record of their own, per name and not per field. Personas will have their own records, so they would not inherit market-level values.
+- Fork run (anvil fork of Sepolia, fresh test keys): `step1` (resolver and subregistry proxies, commit), `step2` (register morado.eth, create test.morado.eth, set `description`, grant `m0-delegated` to a second account), `step3Allowed` succeeds, `step3Refused` reverts with `EACUnauthorizedAccountRoles`. `node scripts/m0/ens-resolve.mjs` resolves both records through the Universal Resolver with ensjs.
+- Forecaster address (from `FORECASTER_PRIVATE_KEY`): `0x3E728958856aA41C01B4fac483a5253a6673ed52`, 0 Sepolia ETH at M0.
+
+Sepolia transactions, resolver and subregistry addresses: _to record after the Local run_.
+
+## Packages (npm, Dec 4)
+
+| Package | Version |
+|---|---|
+| @hiero-ledger/sdk | 2.91.0 |
+| @hashgraph/hedera-agent-kit | 4.2.0 (peer: @hiero-ledger/sdk ^2.90.1) |
+| viem | 2.58.8 |
+| @ensdomains/ensjs | 5.4.0 |
+| @uniswap/v4-core | 1.0.2 |
+| @uniswap/v4-periphery | 1.0.3 |
+| @openzeppelin/contracts | 5.6.1 |
+| next | 16.5.0 |
+| motion | 14.14.0 |
+| d3 | 7.9.2 |
+| Foundry | 1.5.1-stable |
+| actions/checkout, actions/setup-node | v7 |
+| foundry-rs/foundry-toolchain | v1.9.2 |
+
+## Tooling
+
+- Hedera Docs MCP: `claude mcp add --transport http --scope user hedera-docs https://docs.hedera.com/mcp` (docs.hedera.com/learn/getting-started/mcp-setup). Not installed: it changes Claude Code configuration, so Eddy decides.
+- Hedera Skills with a submission validator: not found in docs.hedera.com. The only published skill is `https://docs.hedera.com/skill.md` (a developer reference, no validator).
+- The Graph free plan (100,000 queries a month): not verifiable from the container (thegraph.com is not reachable). The key works against the gateway.
