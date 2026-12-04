@@ -109,6 +109,14 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                   )}
                   {d.reason && <span className="muted">{d.reason} </span>}
                   {d.sizeReason && !compact && <span className="muted">{d.sizeReason}. </span>}
+                  {d.x402?.tx && !compact && (
+                    <span className="muted">
+                      Paid <span className="num">{d.x402.hbar}</span> HBAR for the feed (
+                      <a href={hashscanTx(d.x402.tx)} target="_blank" rel="noreferrer">x402 payment</a>
+                      ).{" "}
+                    </span>
+                  )}
+                  {d.x402?.note && !compact && <span className="muted">Feed: {d.x402.note}. </span>}
                   <a href={hashscanTopic(d.forecast, d.topic)} target="_blank" rel="noreferrer">
                     forecast <span className="num">{d.forecast}</span>
                   </a>

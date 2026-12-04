@@ -21,6 +21,8 @@ import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
 import { SAUCER, estimateGas, gasPriceTinybar, idToAddress, mainnetHbarUsd, path, quoteExactInput, routerAbi } from "../scripts/lib/saucerswap.mjs";
 import { decide, minOut, memo, sizeShare } from "./rule.mjs";
 import { agentKit } from "./kit.mjs";
+import { X402, hbar } from "../ledger/x402-config.mjs";
+import { paidSince, payAndFetch, quote, x402Key } from "./x402.mjs";
 import { confidenceOf, lowConfidenceReason } from "../lib/confidence.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -130,7 +132,9 @@ async function trade({ dryRun }) {
   const balances = { hbar: Number(tinybar) / 1e8, usdc: Number(usdcUnits) / 1e6 };
   // The agent on Hedera Agent Kit: a dry run builds and checks everything but returns bytes instead of executing.
   const client = dryRun ? Client.forTestnet() : clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY").client;
-  const kit = agentKit(client, accountId, { dryRun });
+  // Pays the paid forecast feed (x402) as an Agent Kit tool: the policies see its quote and this window's spend first.
+  const pay = ({ url }) => payAndFetch({ accountId: accountId.toString(), privateKey: x402Key(), url });
+  const kit = agentKit(client, accountId, { dryRun, pay });
   const write = async (msg) => {
     console.log(msg);
     if (dryRun) return;
@@ -141,6 +145,23 @@ async function trade({ dryRun }) {
     await decideAndAct();
   } finally {
     client.close();
+  }
+
+  async function payFeed() {
+    try {
+      const prior = await paidSince(mirror, { payTo: X402.payTo, agentId: accountId.toString(), sinceTs: f.start });
+      if (prior.length) return { tx: prior[0].tx, hbar: hbar(prior[0].amount), reused: true };
+      const q = await quote();
+      const spent = prior.reduce((a, p) => a + p.amount, 0);
+      const out = await kit.payFeed({ url: X402.feedUrl, amountTinybar: q.amount, asset: q.asset, payTo: q.payTo, expectedPayTo: X402.payTo, spentWindowTinybar: String(spent), windowCapTinybar: X402.windowCapTinybar });
+      if (out.blocked) return { note: `not paid: ${out.blocked}`.slice(0, 200) };
+      if (out.dryRun) return { note: "dry run: the feed was not paid", hbar: hbar(q.amount) };
+      const seen = out.data?.markets?.hbar;
+      if (seen && (seen.seq !== f.seq || seen.topic !== f.topic)) console.log(`note: the feed's latest HBAR forecast is ${seen.topic}:${seen.seq}, the open window's is ${f.topic}:${f.seq}`);
+      return { tx: out.tx, hbar: hbar(q.amount) };
+    } catch (e) {
+      return { note: `not paid: ${String(e.message ?? e)}`.slice(0, 200) };
+    }
   }
 
   async function decideAndAct() {
@@ -160,6 +181,9 @@ async function trade({ dryRun }) {
     return write(agentMessage({ forecastSeq: f.seq, action: usdcIn > 0 ? "buy_whbar" : "sell_whbar", priceUsd, balances: before, amountIn: usdcIn, tokenIn: "USDC", tradeUsd: usdcIn, feeHbar, feeUsd: feeHbar * priceUsd, tx: done.transaction_id, note: "recorded after the trade" }));
   }
 
+  // Before deciding: pay the feed once for this window. A payment already made this window (a rerun) is reused, never
+  // paid twice. Any failure is recorded and the agent still decides from the HCS record, the source of truth.
+  const x402 = await payFeed();
   const priceUsd = await mainnetHbarUsd();
   const tradable = tinybar > HBAR_RESERVE ? tinybar - HBAR_RESERVE : 0n;
   // HBAR is wrapped to WHBAR by the router, so the agent's HBAR (above the fee reserve) is its WHBAR side.
@@ -168,7 +192,7 @@ async function trade({ dryRun }) {
     ? { action: "hold", reason: lowConfidenceReason(conf) }
     : decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday, undefined, sizeShare(conf));
   console.log(JSON.stringify({ forecast: { seq: f.seq, direction: f.direction, band: f.band }, tradesToday, balances, priceUsd, decision: d }));
-  if (d.action === "hold") return write(agentMessage({ forecastSeq: f.seq, action: "hold", reason: d.reason, priceUsd, balances }));
+  if (d.action === "hold") return write(agentMessage({ forecastSeq: f.seq, action: "hold", reason: d.reason, priceUsd, balances, x402 }));
 
   const recipient = acct.evm_address ?? idToAddress(accountId);
   const router = idToAddress(s.swapRouter);
@@ -205,7 +229,7 @@ async function trade({ dryRun }) {
   const feeHbar = ((est ?? FALLBACK_GAS) * gasPrice) / 1e8 + (tokenIn === "USDC" ? await approveFeeHbar(mirror) : 0);
   const feeUsd = feeHbar * priceUsd;
   console.log(JSON.stringify({ gasEstimate: est, gasLimit, gasPrice, feeHbar, feeUsd, tradeUsd }));
-  const base = { forecastSeq: f.seq, sizeReason: d.sizeReason, priceUsd, balances, amountIn: Number(amountIn) / (tokenIn === "USDC" ? 1e6 : 1e8), tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit };
+  const base = { forecastSeq: f.seq, sizeReason: d.sizeReason, x402, priceUsd, balances, amountIn: Number(amountIn) / (tokenIn === "USDC" ? 1e6 : 1e8), tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit };
   // The swap tool, under the kit's policies: 25% of the balance, 6 trades a day, 1% slippage, 2% fee share.
   const out = await kit.swap({
     action: d.action,

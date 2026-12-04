@@ -83,3 +83,26 @@ test("input hashes: a dataset hash is the sha256 of its sha256sum listing, and t
   assert.equal(JSON.parse(msg).type, "inputs");
   assert.throws(() => inputsMessage({ commit: "abc", repo: "x", hashes }));
 });
+
+test("an agent message with the x402 payment stays inside one HCS message, even for a full trade record", async () => {
+  const { agentMessage } = await import("../ledger/messages.mjs");
+  const m = agentMessage({
+    forecastSeq: 1234,
+    action: "sell_whbar",
+    sizeReason: "size 13.4% of the balance (floor 10%, cap 25%): confidence 0.41 is 0.05 above the 0.36 base rate",
+    x402: { tx: "0.0.9185802@1796420000.123456789", hbar: 0.05 },
+    priceUsd: 0.047022,
+    balances: { hbar: 987.51985286, usdc: 8.603346 },
+    amountIn: 123.45678901,
+    tokenIn: "HBAR",
+    tradeUsd: 5.8,
+    feeHbar: 1.234567,
+    feeUsd: 0.058,
+    gasLimit: 1_100_000,
+    tx: "0.0.11724667@1796409637.685424864",
+    note: "recorded after the trade",
+  });
+  assert.ok(Buffer.byteLength(m) <= 1024);
+  assert.equal(JSON.parse(m).x402.tx, "0.0.9185802@1796420000.123456789");
+  assert.match(JSON.stringify(JSON.parse(agentMessage({ forecastSeq: 1, action: "hold", reason: "x", priceUsd: 1, balances: { hbar: 1, usdc: 1 }, x402: { note: "not paid: the feed answered 500, not a 402 quote" } })).x402), /not paid/);
+});

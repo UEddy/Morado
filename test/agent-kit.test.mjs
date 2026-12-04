@@ -54,3 +54,69 @@ test("the kit stops a blocked swap before building it, and builds an allowed one
     client.close();
   }
 });
+
+const payArgs = { url: "https://example.test/api/forecast/latest", amountTinybar: "5000000", asset: "0.0.0", payTo: "0.0.11733975", expectedPayTo: "0.0.11733975", spentWindowTinybar: "0", windowCapTinybar: "15000000" };
+
+test("the feed payment is a kit tool under a per-window spend cap and a payee and asset policy", async () => {
+  const client = Client.forTestnet();
+  try {
+    const paid = [];
+    const kit = agentKit(client, "0.0.11724667", { pay: async (p) => (paid.push(p), { tx: "0.0.9185802@1796420000.1", data: { markets: {} } }) });
+    const ok1 = await kit.payFeed(payArgs);
+    assert.equal(ok1.tx, "0.0.9185802@1796420000.1");
+    assert.equal(paid.length, 1);
+    // exactly at the cap is allowed, one tinybar over is not
+    assert.equal((await kit.payFeed({ ...payArgs, spentWindowTinybar: "10000000" })).tx, "0.0.9185802@1796420000.1");
+    const over = await kit.payFeed({ ...payArgs, spentWindowTinybar: "10000001" });
+    assert.equal(over.policy, "Max x402 spend per window");
+    assert.match(over.blocked, /cap/);
+    const dear = await kit.payFeed({ ...payArgs, amountTinybar: "15000001" });
+    assert.equal(dear.policy, "Max x402 spend per window");
+    assert.equal((await kit.payFeed({ ...payArgs, payTo: "0.0.1234" })).policy, "x402 payee and asset");
+    assert.equal((await kit.payFeed({ ...payArgs, asset: "0.0.6001" })).policy, "x402 payee and asset");
+    assert.equal(paid.length, 2, "a blocked payment is never sent");
+  } finally {
+    client.close();
+  }
+});
+
+test("a dry run builds and checks the feed payment but does not pay", async () => {
+  const client = Client.forTestnet();
+  try {
+    let called = 0;
+    const kit = agentKit(client, "0.0.11724667", { dryRun: true, pay: async () => (called++, { tx: "x" }) });
+    const out = await kit.payFeed(payArgs);
+    assert.equal(out.dryRun, true);
+    assert.equal(called, 0);
+  } finally {
+    client.close();
+  }
+});
+
+test("the feed quote is read from the 402 answer, and earlier payments from the mirror node", async () => {
+  const { quote, paidSince } = await import("../agent/x402.mjs");
+  const required = { accepts: [{ scheme: "exact", network: "hedera:testnet", amount: "5000000", asset: "0.0.0", payTo: "0.0.11733975" }] };
+  const res = (status, headers, body) => ({ status, headers: { get: (h) => headers[h] ?? null }, json: async () => body });
+  const viaHeader = await quote("u", async () => res(402, { "payment-required": Buffer.from(JSON.stringify(required)).toString("base64") }, {}));
+  assert.deepEqual(viaHeader, { amount: "5000000", asset: "0.0.0", payTo: "0.0.11733975", network: "hedera:testnet" });
+  assert.equal((await quote("u", async () => res(402, {}, required))).amount, "5000000");
+  await assert.rejects(quote("u", async () => res(200, {}, {})), /not a 402/);
+  const tx = (id, name, result, transfers) => ({ transaction_id: id, name, result, transfers });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({
+      transactions: [
+        tx("a", "CRYPTOTRANSFER", "SUCCESS", [{ account: "0.0.11724667", amount: -5000000 }, { account: "0.0.11733975", amount: 5000000 }, { account: "0.0.9185802", amount: -1000 }]),
+        tx("b", "CRYPTOTRANSFER", "SUCCESS", [{ account: "0.0.77", amount: -5000000 }, { account: "0.0.11733975", amount: 5000000 }]), // someone else
+        tx("c", "CRYPTOTRANSFER", "INSUFFICIENT_PAYER_BALANCE", [{ account: "0.0.11724667", amount: -5000000 }, { account: "0.0.11733975", amount: 5000000 }]),
+        tx("d", "CRYPTOTRANSFER", "SUCCESS", [{ account: "0.0.11733975", amount: -100 }]), // the payee spending
+      ],
+    }),
+  });
+  try {
+    assert.deepEqual(await paidSince("m", { payTo: "0.0.11733975", agentId: "0.0.11724667", sinceTs: 1 }), [{ tx: "a", amount: 5000000 }]);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

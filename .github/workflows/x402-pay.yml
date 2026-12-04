@@ -1,0 +1,33 @@
+name: x402-pay
+
+# End-to-end check of the paid forecast feed: the agent pays https://trymorado.vercel.app/api/forecast/latest once
+# (0.05 HBAR, Hedera testnet, x402.org facilitator) and the payment is read back from the mirror node. Dispatch on main.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only read the feed's 402 quote, pay nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twin
+  cancel-in-progress: false
+
+jobs:
+  pay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HEDERA_AGENT_ACCOUNT_ID: ${{ secrets.HEDERA_AGENT_ACCOUNT_ID }}
+      HEDERA_AGENT_PRIVATE_KEY: ${{ secrets.HEDERA_AGENT_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node scripts/x402/pay-once.mjs ${{ inputs.dry_run && '--dry-run' || '' }}

@@ -350,3 +350,13 @@ With 30 training windows per market these are rough: only ETH buy and sell, ETH 
 - Hedera Docs MCP: installed in the cloud container with `claude mcp add --transport http --scope user hedera-docs https://docs.hedera.com/mcp` (docs.hedera.com/learn/getting-started/mcp-setup); connected.
 - Hedera Skills: github.com/hedera-dev/hedera-skills at `8b1fccd`; installed with `claude plugin marketplace add hedera-dev/hedera-skills` and `claude plugin install hackathon-helper@hedera-skills` (skills `hackathon-prd` and `validate-submission`, the submission validator). Both live in the container's user config and are reinstalled in a fresh container.
 - The Graph free plan (100,000 queries a month): not verifiable from the container (thegraph.com is not reachable). The key works against the gateway.
+
+## Paid forecast feed (x402)
+
+- Route: `GET https://trymorado.vercel.app/api/forecast/latest`, paywalled with `@x402/next` `withX402`. Hedera testnet (`hedera:testnet`), scheme `exact`, asset HBAR (`0.0.0`), price 5,000,000 tinybar (0.05 HBAR) a call, paid to the Ask account 0.0.11733975.
+- Facilitator: https://x402.org/facilitator. Its `/supported` lists `hedera:testnet` `exact` v2 with fee payer 0.0.9185802 (read from a GitHub runner on Fri Dec 4 2026, workflow `x402-check`). The facilitator pays the network fee; the payer signs a partial transfer.
+- Payer: the Hedera trading agent (0.0.11724667), through Agent Kit tool `morado_x402_pay_forecast_feed`, once a window before it decides. A payment already made in the window is found on the mirror node and reused. A failed payment never blocks the decision; it is recorded as `x402.note` in the HCS decision message.
+- Guardrails (Agent Kit policies in `agent/kit.mjs`): payee and asset must match the configured ones, and spend is capped at 0.15 HBAR per window (`ledger/x402-config.mjs`). The client also allow-lists only HBAR on `hedera:testnet`, capped at the same figure.
+- Package pins: `@x402/core`, `@x402/hedera`, `@x402/fetch`, `@x402/next` all 2.33.0. `@x402/hedera` pins `@hiero-ledger/sdk` 2.90.1, so a second SDK copy sits beside ours (2.91.0); the payer uses `@x402/hedera`'s own key and signer types.
+- The same forecasts remain free on the HCS topics and the site; the paid route is a convenience feed with calibrated confidence added.
+- Check: workflow `x402-pay` (dispatch on main) pays the live route once and reads the settlement back from the mirror node.

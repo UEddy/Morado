@@ -33,6 +33,7 @@ Homepage, "What it powers", or https://trymorado.vercel.app/market/hbar. One dec
 - Trades: open "trade" for the Hedera transaction; its memo is `morado forecast <seq>`.
 - Profit and loss against simply holding is measured at the mainnet SaucerSwap price, because the testnet pool's price is far from the market. It is labelled on the page.
 - The agent account: https://hashscan.io/testnet/account/0.0.11724667
+- Each window the agent pays 0.05 HBAR (x402, Hedera testnet, x402.org facilitator) for the paywalled feed https://trymorado.vercel.app/api/forecast/latest before it decides; the payment transaction is linked on the decision ("x402 payment") and written in its HCS message. A policy caps this at 0.15 HBAR a window.
 - The agent runs on Hedera Agent Kit v4. A swap a guardrail policy blocks is recorded as a skip with the policy's reason.
 
 ## 5. See the fee hook (90 to 100 s)

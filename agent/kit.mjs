@@ -7,7 +7,7 @@
 //   - The guardrails are Agent Kit policies, checked after the parameters are known and before anything is
 //     signed: 25% of the balance per trade, 6 trades a day, 1% slippage, and no trade whose expected fee is
 //     above 2% of its size. A blocked swap is never sent; the policy's reason is what the agent records.
-import { AbstractPolicy, AgentMode, BaseTransactionTool, HederaAgentAPI, handleTransaction } from "@hashgraph/hedera-agent-kit";
+import { AbstractPolicy, AgentMode, BaseTool, BaseTransactionTool, HederaAgentAPI, handleTransaction } from "@hashgraph/hedera-agent-kit";
 import { coreConsensusPlugin, coreConsensusPluginToolNames } from "@hashgraph/hedera-agent-kit/plugins";
 import { AccountAllowanceApproveTransaction, ContractExecuteTransaction, ContractId, Hbar, HbarUnit, TokenId } from "@hiero-ledger/sdk";
 import { hexToBytes } from "viem";
@@ -15,6 +15,7 @@ import { z } from "zod";
 import { LIMITS, feeCheck } from "./rule.mjs";
 
 export const SWAP_TOOL = "morado_saucerswap_v2_swap";
+export const PAY_TOOL = "morado_x402_pay_forecast_feed";
 export const SUBMIT_TOOL = coreConsensusPluginToolNames.SUBMIT_TOPIC_MESSAGE_TOOL;
 
 const swapParameters = z.object({
@@ -82,12 +83,59 @@ export const moradoSaucerSwapPlugin = {
   tools: () => [new SaucerSwapV2SwapTool()],
 };
 
+// Pays Morado's paid forecast feed (x402, HBAR, Hedera testnet) as an Agent Kit tool. The kit's policies see the
+// feed's own quote (amount, asset, payee) and what the agent already spent this window before anything is signed.
+const payParameters = z.object({
+  url: z.string(),
+  amountTinybar: z.string().describe("the feed's quoted price, tinybar"),
+  asset: z.string().describe("the quoted asset, 0.0.0 for HBAR"),
+  payTo: z.string().describe("the quoted payee account"),
+  expectedPayTo: z.string(),
+  spentWindowTinybar: z.string().describe("what the agent already paid the feed since this window opened"),
+  windowCapTinybar: z.string(),
+});
+
+class X402PayTool extends BaseTool {
+  method = PAY_TOOL;
+  name = "Pay the Morado forecast feed";
+  description = "Pay the x402 paywall of Morado's latest-forecast feed in HBAR on Hedera testnet and return the feed's answer and the payment transaction ID.";
+  parameters = payParameters;
+
+  constructor(pay, dryRun) {
+    super();
+    this.pay = pay;
+    this.dryRun = dryRun;
+  }
+
+  async normalizeParams(params) {
+    return payParameters.parse(params);
+  }
+
+  async shouldSecondaryAction() {
+    return false; // the payment is the whole action
+  }
+
+  async coreAction(p) {
+    if (this.dryRun) return { raw: { status: "SUCCESS", dryRun: true, amountTinybar: p.amountTinybar }, humanMessage: "dry run: the feed was not paid" };
+    const r = await this.pay(p);
+    return { raw: { status: "SUCCESS", transactionId: r.tx, amountTinybar: p.amountTinybar, data: r.data }, humanMessage: `paid the feed ${p.amountTinybar} tinybar` };
+  }
+}
+
+export const moradoX402Plugin = (pay, dryRun) => ({
+  name: "morado-x402-feed",
+  version: "1.0.0",
+  description: "Pays Morado's x402 forecast feed on Hedera testnet",
+  tools: () => [new X402PayTool(pay, dryRun)],
+});
+
 // A policy that records why it blocked, so the agent can write that reason to HCS.
 class Guardrail extends AbstractPolicy {
   relevantTools = [SWAP_TOOL];
   reason = null;
-  constructor(name, check) {
+  constructor(name, check, tools = [SWAP_TOOL]) {
     super();
+    this.relevantTools = tools;
     this.name = name;
     this.description = name;
     this.check = check;
@@ -117,12 +165,25 @@ export function guardrails(limits = LIMITS) {
   ];
 }
 
+// Spend guardrails for the paid feed: only the configured payee and HBAR, and a per-window cap counting what the
+// agent already paid since the window opened (read from the mirror node by the caller).
+export function feeGuardrails() {
+  return [
+    new Guardrail("x402 payee and asset", (p) => (p.payTo !== p.expectedPayTo || p.asset !== "0.0.0" ? `the feed quoted ${p.amountTinybar} of ${p.asset} to ${p.payTo}, not HBAR to ${p.expectedPayTo}` : null), [PAY_TOOL]),
+    new Guardrail(
+      "Max x402 spend per window",
+      (p) => (BigInt(p.spentWindowTinybar) + BigInt(p.amountTinybar) > BigInt(p.windowCapTinybar) ? `paying ${p.amountTinybar} tinybar would take this window's feed spend past the ${p.windowCapTinybar} tinybar cap (already ${p.spentWindowTinybar})` : null),
+      [PAY_TOOL],
+    ),
+  ];
+}
+
 // The agent: the consensus plugin plus the swap plugin, under the guardrails. dryRun builds and checks
 // everything but returns transaction bytes instead of executing (AgentMode.RETURN_BYTES).
-export function agentKit(client, accountId, { dryRun = false, limits = LIMITS } = {}) {
-  const policies = guardrails(limits);
+export function agentKit(client, accountId, { dryRun = false, limits = LIMITS, pay = null } = {}) {
+  const policies = [...guardrails(limits), ...feeGuardrails()];
   const context = { accountId, mode: dryRun ? AgentMode.RETURN_BYTES : AgentMode.AUTONOMOUS, hooks: policies };
-  const tools = [...coreConsensusPlugin.tools(context), ...moradoSaucerSwapPlugin.tools(context)];
+  const tools = [...coreConsensusPlugin.tools(context), ...moradoSaucerSwapPlugin.tools(context), ...(pay ? moradoX402Plugin(pay, dryRun).tools(context) : [])];
   const api = new HederaAgentAPI(client, context, tools);
   const call = async (method, args) => JSON.parse(await api.run(method, args));
   return {
@@ -136,6 +197,15 @@ export function agentKit(client, accountId, { dryRun = false, limits = LIMITS } 
       if (hit) return { blocked: hit.reason, policy: hit.name };
       if (out?.raw?.status === "ERROR") throw new Error(out.humanMessage ?? out.raw.error);
       return out;
+    },
+    // Pays the feed under the spend policies. Returns { blocked, policy } when one stops it, else { tx, data }.
+    async payFeed(args) {
+      for (const p of policies) p.reason = null;
+      const out = await call(PAY_TOOL, args);
+      const hit = policies.find((p) => p.reason);
+      if (hit) return { blocked: hit.reason, policy: hit.name };
+      if (out?.raw?.status === "ERROR") throw new Error(out.humanMessage ?? out.raw.error);
+      return { tx: out.raw.transactionId, data: out.raw.data, dryRun: out.raw.dryRun === true };
     },
     async submit(topicId, message) {
       const out = await call(SUBMIT_TOOL, { topicId, message });
