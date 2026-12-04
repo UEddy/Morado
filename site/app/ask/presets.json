@@ -1,4 +1,888 @@
 {
- "model": "gemini-3.8-flash",
- "presets": []
+ "model": "gemini-3.6-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "calibration": "28c139fce226",
+ "generatedAt": 1796402430,
+ "presets": [
+  {
+   "id": "eth-drop",
+   "market": "eth",
+   "scenario": "ETH falls 5% in the next hour.",
+   "asOf": 1796381100,
+   "contextSeq": 2,
+   "answers": [
+    {
+     "id": "p01",
+     "action": "buy",
+     "intensity": 0.65,
+     "reason": "With 60.85% buy rate after drops and 91 trades per 60d, I actively accumulate into a 5% ETH dip."
+    },
+    {
+     "id": "p02",
+     "action": "sell",
+     "intensity": 0.55,
+     "reason": "My buy rate after 1h drop is only 33.01%, so I tend to sell or reduce exposure during sharp drops."
+    },
+    {
+     "id": "p03",
+     "action": "hold",
+     "intensity": 0.1,
+     "reason": "Averaging only 1 trade per 60 days, I rarely react within 6 hours."
+    },
+    {
+     "id": "p04",
+     "action": "buy",
+     "intensity": 0.8,
+     "reason": "With an 80.26% buy rate after 1h drops, a 5% decline is a key buy signal for me."
+    },
+    {
+     "id": "p05",
+     "action": "buy",
+     "intensity": 0.88,
+     "reason": "My historical buy rate after 1h drops is 87.32%, driving high-frequency buy orders on dips."
+    },
+    {
+     "id": "p06",
+     "action": "hold",
+     "intensity": 0.2,
+     "reason": "With only 5 trades per 60 days and ~45.68% buy rate on drops, I mostly sit tight."
+    },
+    {
+     "id": "p07",
+     "action": "sell",
+     "intensity": 0.85,
+     "reason": "My buy rate after drops is a minimal 2.37%, leading me to sell to prevent further downside."
+    },
+    {
+     "id": "p08",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "With a 94.88% buy rate after drops, a 5% drop triggers strong buy execution."
+    },
+    {
+     "id": "p09",
+     "action": "sell",
+     "intensity": 0.9,
+     "reason": "With only 3.05% buy rate on drops, I strongly lean toward selling when prices fall."
+    },
+    {
+     "id": "p10",
+     "action": "sell",
+     "intensity": 0.55,
+     "reason": "My buy rate after drops is only 44.24%, and I trade frequently to exit weaker positions."
+    },
+    {
+     "id": "p11",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "With a 95.00% buy rate after 1h drops, price pullbacks present a clear buying opportunity."
+    },
+    {
+     "id": "p12",
+     "action": "buy",
+     "intensity": 0.9,
+     "reason": "I buy 91.25% of the time after a 1h drop, taking advantage of discounted prices."
+    },
+    {
+     "id": "p13",
+     "action": "buy",
+     "intensity": 0.55,
+     "reason": "With 56.82% buy rate on drops, I take moderate buying action."
+    },
+    {
+     "id": "p14",
+     "action": "buy",
+     "intensity": 0.96,
+     "reason": "My 96.16% buy rate after drops makes me aggressively buy ETH after a 5% drop."
+    },
+    {
+     "id": "p15",
+     "action": "sell",
+     "intensity": 0.5,
+     "reason": "With a 42.86% buy rate on drops and low frequency, I lean toward selling or staying passive."
+    },
+    {
+     "id": "p16",
+     "action": "buy",
+     "intensity": 0.65,
+     "reason": "I buy 67.21% of the time after drops, though my slow reaction time lowers intensity."
+    },
+    {
+     "id": "p17",
+     "action": "sell",
+     "intensity": 0.7,
+     "reason": "My buy rate after drops is only 25.00%, prompting me to sell as prices break down."
+    },
+    {
+     "id": "p18",
+     "action": "sell",
+     "intensity": 0.95,
+     "reason": "My buy rate after drops is near zero (0.43%), so drops trigger immediate selling."
+    },
+    {
+     "id": "p19",
+     "action": "sell",
+     "intensity": 0.8,
+     "reason": "With a 12.50% buy rate after drops, I cut risk quickly during price drops."
+    },
+    {
+     "id": "p20",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "I buy 96.43% of the time following a 1h drop, stepping in heavily on ETH dips."
+    }
+   ],
+   "pressure": 0.4759,
+   "strongShare": 0.8411,
+   "coverage": 1,
+   "direction": "buy",
+   "band": "high"
+  },
+  {
+   "id": "eth-rally",
+   "market": "eth",
+   "scenario": "ETH rallies 6% in an hour on strong news.",
+   "asOf": 1796381100,
+   "contextSeq": 2,
+   "answers": [
+    {
+     "id": "p01",
+     "action": "sell",
+     "intensity": 0.5,
+     "reason": "With a 50.61% sell rate after 1h rises and 23 active UTC hours, I take partial profits into strength."
+    },
+    {
+     "id": "p02",
+     "action": "sell",
+     "intensity": 0.75,
+     "reason": "My sell rate after a 1h rise is 73.75%, making me take profit on a 6% rally."
+    },
+    {
+     "id": "p03",
+     "action": "hold",
+     "intensity": 0.1,
+     "reason": "With 1 trade per 60 days, a short-term rally does not trigger a reaction within 6 hours."
+    },
+    {
+     "id": "p04",
+     "action": "buy",
+     "intensity": 0.65,
+     "reason": "My sell rate on rises is low (22.19%) and overall buy volume is 70.33%, so strong news motivates me to buy."
+    },
+    {
+     "id": "p05",
+     "action": "hold",
+     "intensity": 0.25,
+     "reason": "My low sell rate on rises (21.79%) means I mostly hold existing positions during spikes."
+    },
+    {
+     "id": "p06",
+     "action": "sell",
+     "intensity": 0.55,
+     "reason": "I sell 56.51% of the time after rises, taking profit on quick surges."
+    },
+    {
+     "id": "p07",
+     "action": "sell",
+     "intensity": 0.98,
+     "reason": "With a 98.54% sell rate after 1h rises, a 6% spike triggers heavy selling."
+    },
+    {
+     "id": "p08",
+     "action": "hold",
+     "intensity": 0.15,
+     "reason": "My sell rate on rises is only 7.74%; I prefer holding through price rallies."
+    },
+    {
+     "id": "p09",
+     "action": "sell",
+     "intensity": 1,
+     "reason": "I sell 100% of the time after a 1h rise, making a 6% surge a mandatory profit-taking spot."
+    },
+    {
+     "id": "p10",
+     "action": "sell",
+     "intensity": 0.75,
+     "reason": "With 75.57% sell rate on rises, I capture profits during sharp upward moves."
+    },
+    {
+     "id": "p11",
+     "action": "hold",
+     "intensity": 0.05,
+     "reason": "My sell rate after rises is a minimal 2.15%, so I do not sell into rallies."
+    },
+    {
+     "id": "p12",
+     "action": "hold",
+     "intensity": 0.25,
+     "reason": "I sell only 26.52% of the time on rises, preferring to retain my bullish bias."
+    },
+    {
+     "id": "p13",
+     "action": "sell",
+     "intensity": 0.7,
+     "reason": "With a 69.52% sell rate after 1h rises, I take profit as price leaps 6%."
+    },
+    {
+     "id": "p14",
+     "action": "hold",
+     "intensity": 0.15,
+     "reason": "With a sell rate on rises of just 10.83%, I hold onto assets during surges."
+    },
+    {
+     "id": "p15",
+     "action": "sell",
+     "intensity": 0.75,
+     "reason": "I sell 76.45% of the time after a 1h rise to take profit on momentum."
+    },
+    {
+     "id": "p16",
+     "action": "hold",
+     "intensity": 0.3,
+     "reason": "My sell rate on rises is low (33.33%) and response times are long, leading to holding."
+    },
+    {
+     "id": "p17",
+     "action": "sell",
+     "intensity": 0.9,
+     "reason": "With a 90.20% sell rate after rises, a 6% pump is an ideal sell window."
+    },
+    {
+     "id": "p18",
+     "action": "sell",
+     "intensity": 1,
+     "reason": "With a 100% sell rate after rises, I immediately sell into strength."
+    },
+    {
+     "id": "p19",
+     "action": "sell",
+     "intensity": 0.95,
+     "reason": "My 94.87% sell rate on rises triggers near-total liquidation during spikes."
+    },
+    {
+     "id": "p20",
+     "action": "hold",
+     "intensity": 0.15,
+     "reason": "My 12.22% sell rate after rises indicates I hold rather than profit-take on rallies."
+    }
+   ],
+   "pressure": -0.4343,
+   "strongShare": 0.1528,
+   "coverage": 1,
+   "direction": "sell",
+   "band": "high"
+  },
+  {
+   "id": "eth-whale",
+   "market": "eth",
+   "scenario": "One wallet sells $50M of ETH into the pool at once.",
+   "asOf": 1796381100,
+   "contextSeq": 2,
+   "answers": [
+    {
+     "id": "p01",
+     "action": "buy",
+     "intensity": 0.6,
+     "reason": "A $50M dump creates severe slippage, triggering my 60.85% dip-buying behavior."
+    },
+    {
+     "id": "p02",
+     "action": "sell",
+     "intensity": 0.6,
+     "reason": "Panic from a massive whale sell matches my 33.01% low dip-buy rate, pushing me to sell."
+    },
+    {
+     "id": "p03",
+     "action": "hold",
+     "intensity": 0.05,
+     "reason": "Given 1 trade per 60 days, even a $50M sell does not force an immediate reaction."
+    },
+    {
+     "id": "p04",
+     "action": "buy",
+     "intensity": 0.8,
+     "reason": "I absorb localized pool drops with an 80.26% dip-buy tendency."
+    },
+    {
+     "id": "p05",
+     "action": "buy",
+     "intensity": 0.85,
+     "reason": "High drop-buy rate (87.32%) prompts me to enter orders to buy the pool imbalance."
+    },
+    {
+     "id": "p06",
+     "action": "hold",
+     "intensity": 0.2,
+     "reason": "Low trade frequency (5 trades/60d) keeps me sidelined during pool disruptions."
+    },
+    {
+     "id": "p07",
+     "action": "sell",
+     "intensity": 0.9,
+     "reason": "Extreme imbalance and zero dip-buying interest (2.37%) make me dump remaining holdings."
+    },
+    {
+     "id": "p08",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "With a 94.88% buy rate after price crashes, I buy heavily into whale-induced liquidity drops."
+    },
+    {
+     "id": "p09",
+     "action": "sell",
+     "intensity": 0.85,
+     "reason": "Near-zero buy interest on drops (3.05%) leads to sell protection."
+    },
+    {
+     "id": "p10",
+     "action": "sell",
+     "intensity": 0.6,
+     "reason": "I execute frequent trades and exit positions when mega-whales dump into the pool."
+    },
+    {
+     "id": "p11",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "My 95.00% dip-buying preference dictates aggressive buying of massive whale sell-offs."
+    },
+    {
+     "id": "p12",
+     "action": "buy",
+     "intensity": 0.9,
+     "reason": "I target severe price dislocations, backed by a 91.25% buy rate after drops."
+    },
+    {
+     "id": "p13",
+     "action": "buy",
+     "intensity": 0.55,
+     "reason": "I moderately step in to buy drops (56.82% buy rate)."
+    },
+    {
+     "id": "p14",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "A 96.16% buy rate on drops drives strong buying after major whale liquidation."
+    },
+    {
+     "id": "p15",
+     "action": "sell",
+     "intensity": 0.5,
+     "reason": "Sub-50% buy rate on drops leads me to join sell pressure rather than absorb it."
+    },
+    {
+     "id": "p16",
+     "action": "buy",
+     "intensity": 0.6,
+     "reason": "I buy 67.21% of drops, though slow execution speed reduces total intensity."
+    },
+    {
+     "id": "p17",
+     "action": "sell",
+     "intensity": 0.75,
+     "reason": "Low drop-buying propensity (25.00%) keeps me selling during whale dumps."
+    },
+    {
+     "id": "p18",
+     "action": "sell",
+     "intensity": 0.95,
+     "reason": "I do not buy drops (0.43%), so whale dumps force me to dump immediately."
+    },
+    {
+     "id": "p19",
+     "action": "sell",
+     "intensity": 0.85,
+     "reason": "With 12.50% drop-buy rate, I sell off holdings to avoid collateral price drag."
+    },
+    {
+     "id": "p20",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "A 96.43% dip-buying propensity makes me aggressively buy the massive whale discount."
+    }
+   ],
+   "pressure": 0.435,
+   "strongShare": 0.9187,
+   "coverage": 1,
+   "direction": "buy",
+   "band": "high"
+  },
+  {
+   "id": "eth-quiet",
+   "market": "eth",
+   "scenario": "A quiet weekend: volume halves and the price barely moves.",
+   "asOf": 1796381100,
+   "contextSeq": 2,
+   "answers": [
+    {
+     "id": "p01",
+     "action": "hold",
+     "intensity": 0.1,
+     "reason": "High volume anchor (91 trades/60d) scales back activity during low volume, flat markets."
+    },
+    {
+     "id": "p02",
+     "action": "hold",
+     "intensity": 0.05,
+     "reason": "Low price volatility yields no trade triggers for my profile."
+    },
+    {
+     "id": "p03",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Extremely inactive overall; zero incentive to trade during a quiet weekend."
+    },
+    {
+     "id": "p04",
+     "action": "hold",
+     "intensity": 0.05,
+     "reason": "Without a significant dip or surge, I remain idle."
+    },
+    {
+     "id": "p05",
+     "action": "hold",
+     "intensity": 0.15,
+     "reason": "Frequent micro-trader, but flat action keeps trading intensity minimal."
+    },
+    {
+     "id": "p06",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Low baseline trading frequency means total inactivity when volume drops."
+    },
+    {
+     "id": "p07",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Requires sharp upward price moves to activate selling; holds in quiet conditions."
+    },
+    {
+     "id": "p08",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Requires price drops to buy; holds when price barely moves."
+    },
+    {
+     "id": "p09",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Only active on sharp price rises; completely holds during quiet markets."
+    },
+    {
+     "id": "p10",
+     "action": "hold",
+     "intensity": 0.1,
+     "reason": "Higher trade count but needs price momentum to act."
+    },
+    {
+     "id": "p11",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Dip-buyer with low frequency; flat markets result in holding."
+    },
+    {
+     "id": "p12",
+     "action": "hold",
+     "intensity": 0.05,
+     "reason": "No dip to buy, leading to standard holding."
+    },
+    {
+     "id": "p13",
+     "action": "hold",
+     "intensity": 0.05,
+     "reason": "Absence of clear price direction results in holding."
+    },
+    {
+     "id": "p14",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Strict dip-buying profile remains dormant on quiet weekends."
+    },
+    {
+     "id": "p15",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Low activity trader sees no reason to transact."
+    },
+    {
+     "id": "p16",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Long reaction time and quiet price action mean zero trade execution."
+    },
+    {
+     "id": "p17",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Rally-seller remains inactive during price consolidation."
+    },
+    {
+     "id": "p18",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Rally-seller stays passive without price increases."
+    },
+    {
+     "id": "p19",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "No price signals to execute trades."
+    },
+    {
+     "id": "p20",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Dip-buying trader stays inactive without downward price movement."
+    }
+   ],
+   "pressure": 0,
+   "strongShare": 0,
+   "coverage": 1,
+   "direction": "sell",
+   "band": "low"
+  },
+  {
+   "id": "hbar-drop",
+   "market": "hbar",
+   "scenario": "HBAR falls 8% in the next hour.",
+   "asOf": 1796381100,
+   "contextSeq": 6,
+   "answers": [
+    {
+     "id": "p01",
+     "action": "buy",
+     "intensity": 0.55,
+     "reason": "High-frequency arb group (2340 trades/60d, 10 min reaction) buys dips 53.37% of the time."
+    },
+    {
+     "id": "p02",
+     "action": "sell",
+     "intensity": 0.75,
+     "reason": "Very low buy rate after drops (10.13%) leads me to sell into an 8% drop."
+    },
+    {
+     "id": "p03",
+     "action": "sell",
+     "intensity": 0.65,
+     "reason": "With 15.52% buy rate after drops, I tend to cut risk when prices fall."
+    },
+    {
+     "id": "p04",
+     "action": "buy",
+     "intensity": 0.7,
+     "reason": "Buy rate after drops is 74.00%, prompting me to accumulate after an 8% decline."
+    },
+    {
+     "id": "p05",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "My 94.51% buy rate after drops makes an 8% crash a high-conviction buy signal."
+    },
+    {
+     "id": "p06",
+     "action": "buy",
+     "intensity": 0.85,
+     "reason": "High active frequency with an 84.60% buy rate after 1h drops leads to strong buying."
+    },
+    {
+     "id": "p07",
+     "action": "sell",
+     "intensity": 1,
+     "reason": "0.00% buy rate after drops means an 8% fall triggers immediate selling."
+    },
+    {
+     "id": "p08",
+     "action": "buy",
+     "intensity": 0.95,
+     "reason": "With a 95.00% buy rate after drops, I heavily buy the discount."
+    },
+    {
+     "id": "p09",
+     "action": "buy",
+     "intensity": 0.9,
+     "reason": "A 93.64% buy rate after drops drives strong accumulation during drops."
+    },
+    {
+     "id": "p10",
+     "action": "sell",
+     "intensity": 0.8,
+     "reason": "My 17.86% buy rate after drops means price declines trigger sell orders."
+    },
+    {
+     "id": "p11",
+     "action": "sell",
+     "intensity": 0.75,
+     "reason": "Buy rate on drops is only 25.00%, driving me to reduce positions."
+    },
+    {
+     "id": "p12",
+     "action": "buy",
+     "intensity": 1,
+     "reason": "My 100% buy rate after drops means I always buy price pullbacks."
+    }
+   ],
+   "pressure": 0.4842,
+   "strongShare": 0.0926,
+   "coverage": 1,
+   "direction": "buy",
+   "band": "normal"
+  },
+  {
+   "id": "hbar-rally",
+   "market": "hbar",
+   "scenario": "HBAR jumps 10% in an hour on a new exchange listing.",
+   "asOf": 1796381100,
+   "contextSeq": 6,
+   "answers": [
+    {
+     "id": "p01",
+     "action": "hold",
+     "intensity": 0.2,
+     "reason": "Balanced buy/sell metrics (44.3% sell on rise) lead to moderate rebalancing on a 10% jump."
+    },
+    {
+     "id": "p02",
+     "action": "hold",
+     "intensity": 0.25,
+     "reason": "Low sell rate on rises (14.10%) keeps me holding through rallies."
+    },
+    {
+     "id": "p03",
+     "action": "sell",
+     "intensity": 0.4,
+     "reason": "With a 38.10% sell rate on rises and low trade frequency, I take mild profit."
+    },
+    {
+     "id": "p04",
+     "action": "sell",
+     "intensity": 0.6,
+     "reason": "I sell 58.97% of the time on rises, taking profit on exchange listing spikes."
+    },
+    {
+     "id": "p05",
+     "action": "hold",
+     "intensity": 0.1,
+     "reason": "With an 8.89% sell rate on rises, I rarely sell into positive price moves."
+    },
+    {
+     "id": "p06",
+     "action": "sell",
+     "intensity": 0.85,
+     "reason": "High trading activity and 82.89% sell rate on rises lead to strong profit taking."
+    },
+    {
+     "id": "p07",
+     "action": "sell",
+     "intensity": 0.95,
+     "reason": "With a 94.74% sell rate after 1h rises, a 10% jump triggers heavy selling."
+    },
+    {
+     "id": "p08",
+     "action": "hold",
+     "intensity": 0.2,
+     "reason": "Low sell rate on rises (22.22%) keeps me from selling news spikes."
+    },
+    {
+     "id": "p09",
+     "action": "sell",
+     "intensity": 0.45,
+     "reason": "I take moderate profits on rises with a 44.44% sell rate."
+    },
+    {
+     "id": "p10",
+     "action": "sell",
+     "intensity": 0.98,
+     "reason": "With a 98.25% sell rate on rises, a 10% jump triggers aggressive selling."
+    },
+    {
+     "id": "p11",
+     "action": "sell",
+     "intensity": 1,
+     "reason": "100% sell rate on rises dictates complete profit taking on exchange news."
+    },
+    {
+     "id": "p12",
+     "action": "sell",
+     "intensity": 0.4,
+     "reason": "I take light profits on rises (40.00% sell rate)."
+    }
+   ],
+   "pressure": -0.0237,
+   "strongShare": 0.0235,
+   "coverage": 1,
+   "direction": "neutral",
+   "band": "low"
+  },
+  {
+   "id": "hbar-outage",
+   "market": "hbar",
+   "scenario": "Hedera mainnet pauses for two hours, then resumes.",
+   "asOf": 1796381100,
+   "contextSeq": 6,
+   "answers": [
+    {
+     "id": "p01",
+     "action": "buy",
+     "intensity": 0.5,
+     "reason": "With 10-minute reaction time and 24h activity, I immediately arb price gaps when the network resumes."
+    },
+    {
+     "id": "p02",
+     "action": "hold",
+     "intensity": 0.2,
+     "reason": "Uncertainty from a network outage leads to holding until trends normalize."
+    },
+    {
+     "id": "p03",
+     "action": "hold",
+     "intensity": 0.05,
+     "reason": "Low trading frequency ensures I stay inactive through short-term pauses."
+    },
+    {
+     "id": "p04",
+     "action": "buy",
+     "intensity": 0.5,
+     "reason": "Post-outage dips trigger my 74.00% drop-buying behavior."
+    },
+    {
+     "id": "p05",
+     "action": "buy",
+     "intensity": 0.8,
+     "reason": "If post-outage panic drops price, my 94.51% dip-buy rate triggers buys."
+    },
+    {
+     "id": "p06",
+     "action": "buy",
+     "intensity": 0.7,
+     "reason": "Active trader profile resumes market making and dip buying post-reboot."
+    },
+    {
+     "id": "p07",
+     "action": "sell",
+     "intensity": 0.8,
+     "reason": "Network halts cause fear, leading to selling given my zero buy rate on drops."
+    },
+    {
+     "id": "p08",
+     "action": "buy",
+     "intensity": 0.75,
+     "reason": "I buy post-outage uncertainty drops based on my 95.00% dip-buying record."
+    },
+    {
+     "id": "p09",
+     "action": "buy",
+     "intensity": 0.7,
+     "reason": "I accumulate on network resumption if price drops (93.64% drop-buy rate)."
+    },
+    {
+     "id": "p10",
+     "action": "sell",
+     "intensity": 0.65,
+     "reason": "Network disruption pushes me to exit positions upon restart."
+    },
+    {
+     "id": "p11",
+     "action": "hold",
+     "intensity": 0.2,
+     "reason": "Low activity keeps me holding through network downtime events."
+    },
+    {
+     "id": "p12",
+     "action": "buy",
+     "intensity": 0.8,
+     "reason": "100% drop-buy history means I buy any post-outage price weakness."
+    }
+   ],
+   "pressure": 0.473,
+   "strongShare": 0.0216,
+   "coverage": 1,
+   "direction": "buy",
+   "band": "low"
+  },
+  {
+   "id": "hbar-quiet",
+   "market": "hbar",
+   "scenario": "A quiet weekend: volume halves and the price barely moves.",
+   "asOf": 1796381100,
+   "contextSeq": 6,
+   "answers": [
+    {
+     "id": "p01",
+     "action": "hold",
+     "intensity": 0.1,
+     "reason": "High frequency bot scales back activity when volume drops and price stays flat."
+    },
+    {
+     "id": "p02",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "No price movement triggers no activity for my group."
+    },
+    {
+     "id": "p03",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Very low trade frequency results in zero trading in quiet markets."
+    },
+    {
+     "id": "p04",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Without price volatility, I remain passive."
+    },
+    {
+     "id": "p05",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Requires sharp drops to trade; stays inactive on quiet weekends."
+    },
+    {
+     "id": "p06",
+     "action": "hold",
+     "intensity": 0.1,
+     "reason": "Maintains minimal baseline activity, but mostly holds during volume drop."
+    },
+    {
+     "id": "p07",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "No price rally present to trigger selling."
+    },
+    {
+     "id": "p08",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Dip-buyer remains dormant during flat price action."
+    },
+    {
+     "id": "p09",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Low activity and flat prices lead to zero trades."
+    },
+    {
+     "id": "p10",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Rally-seller stays passive without price increases."
+    },
+    {
+     "id": "p11",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "No market movement leads to holding."
+    },
+    {
+     "id": "p12",
+     "action": "hold",
+     "intensity": 0,
+     "reason": "Dip-buyer stays idle when price action is flat."
+    }
+   ],
+   "pressure": 0,
+   "strongShare": 0,
+   "coverage": 1,
+   "direction": "neutral",
+   "band": "low"
+  }
+ ]
 }
