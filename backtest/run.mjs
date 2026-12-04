@@ -23,7 +23,11 @@ export const SPLIT = {
 export const MARKETS = { eth: "ETH/USDC, Uniswap v3 0.05%, Ethereum", hbar: "HBAR/USDC, SaucerSwap V2 0.15%, Hedera" };
 const SAMPLE = { testLargest: 30, testRandom: 30, train: 30 };
 const PER_CALL = 8; // windows per model call, split across both markets
-const LIVE_RESERVE = 4; // forecast calls a day kept free for live forecasts
+// Forecast calls kept free each Pacific day for live forecasts. Google's free tier resets at midnight Pacific
+// (08:00 UTC in winter), so one Google day holds the 11:25, 17:25, 23:25 and next 05:25 UTC runs: at most 4,
+// one per window (a window already on HCS is never forecast again). Those run in Actions and are not in
+// data/model-usage.json, which is why they are reserved here rather than counted.
+const LIVE_RESERVE = 4;
 
 function months(from, to) {
   const out = [];
@@ -140,7 +144,7 @@ async function ask(maxCalls) {
   const cap = readUsage().dailyCap;
   for (let c = 0; c < maxCalls; c++) {
     const used = usedToday(MODELS.forecast);
-    const liveReserve = Date.now() / 1000 >= Date.parse("2026-12-05T05:00:00Z") / 1000 ? LIVE_RESERVE : 0; // live starts Sat 06:00 Lagos
+    const liveReserve = LIVE_RESERVE; // live forecasts run since Dec 4
     if (used >= cap - liveReserve) {
       console.log(`stopping: ${used} of ${cap} used today on ${MODELS.forecast} (${liveReserve} kept for live)`);
       break;
