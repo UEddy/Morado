@@ -1,0 +1,153 @@
+// The agent's two actions after each window opens (plan 5.4, 5.5, 5.6). Both read the forecast for the
+// window now open from the HCS record (never from local state) and are idempotent: a rerun does nothing.
+//   node agent/run.mjs fee     Sepolia: set MoradoFeeHook's fee from the ETH band, then write each market's
+//                              latest-forecast text record on its ENS name (the forecaster's one delegated key).
+//   node agent/run.mjs trade   Hedera testnet: one SaucerSwap trade by agent/rule.mjs, memo "morado forecast <seq>".
+// Add --dry-run to print the decision without sending. Keys come only from the environment.
+import { readFileSync } from "node:fs";
+import { createPublicClient, createWalletClient, http, parseAbi, namehash, encodeFunctionData, hexToBytes, toHex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { sepolia } from "viem/chains";
+import { AccountAllowanceApproveTransaction, ContractExecuteTransaction, ContractId, Hbar, HbarUnit, TokenId } from "@hiero-ledger/sdk";
+import { readRecord } from "../ledger/messages.mjs";
+import { feeForBand } from "../lib/fees.mjs";
+import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
+import { SAUCER, idToAddress, path, quoteExactInput, routerAbi } from "../scripts/lib/saucerswap.mjs";
+import { decide, minOut, memo, LIMITS } from "./rule.mjs";
+
+const root = new URL("..", import.meta.url).pathname;
+const deployments = JSON.parse(readFileSync(`${root}data/sepolia.json`, "utf8"));
+const HOOK_ABI = parseAbi(["function setFee(uint24 newFee, uint64 hcsSequence)", "function fee() view returns (uint24)", "function lastHcsSequence() view returns (uint64)", "function lastUpdate() view returns (uint64)"]);
+const RESOLVER_ABI = parseAbi(["function setText(bytes name, string key, string value)", "function text(bytes32 node, string key) view returns (string)"]);
+const HBAR_RESERVE = 5n * 10n ** 8n; // tinybar kept for fees, never traded
+const MAX_TRADE_HBAR = 20n * 10n ** 8n; // cap per trade, on top of the 25% rule
+const SWAP_GAS = 1_300_000; // Hedera: mirror estimate about 1.0M (M0 check 6)
+
+// The forecast for the window open now, per market, from the HCS record.
+export function openForecasts(record, now = Date.now() / 1000) {
+  const out = {};
+  for (const m of record) if (m.type === "forecast" && m.start <= now && now < m.end) out[m.market] = m;
+  return out;
+}
+
+const dns = (name) => toHex(Buffer.concat([...name.split(".").map((l) => Buffer.concat([Buffer.from([l.length]), Buffer.from(l)])), Buffer.from([0])]));
+// Gas from the node's own estimate with headroom, sent as an explicit limit (Foundry's local figure is far too low on Sepolia).
+const gasFor = async (pub, req) => ((await pub.estimateContractGas(req)) * 3n) / 2n;
+
+async function fee({ dryRun }) {
+  const network = process.env.HEDERA_NETWORK ?? "testnet";
+  const topicId = process.env.HEDERA_TOPIC_ID;
+  if (!topicId) throw new Error("HEDERA_TOPIC_ID must be set");
+  const rpc = process.env.SEPOLIA_RPC_URL;
+  if (!rpc) throw new Error("SEPOLIA_RPC_URL must be set");
+  const open = openForecasts(await readRecord(mirrorUrl(network), topicId));
+  if (!Object.keys(open).length) return console.log("no forecast for the open window; nothing to do");
+  const pub = createPublicClient({ chain: sepolia, transport: http(rpc) });
+  const key = process.env.FORECASTER_PRIVATE_KEY;
+  if (!key && !dryRun) throw new Error("FORECASTER_PRIVATE_KEY must be set");
+  const account = key ? privateKeyToAccount(key.startsWith("0x") ? key : `0x${key}`) : null;
+  const wallet = account ? createWalletClient({ account, chain: sepolia, transport: http(rpc) }) : null;
+  const send = async (req) => {
+    const gas = await gasFor(pub, { ...req, account });
+    const hash = await wallet.writeContract({ ...req, gas });
+    const r = await pub.waitForTransactionReceipt({ hash });
+    if (r.status !== "success") throw new Error(`${req.functionName} reverted: ${hash}`);
+    return hash;
+  };
+
+  // 1. The hook's fee follows the ETH twin's volatility band.
+  const eth = open.eth;
+  if (eth) {
+    const hook = deployments.hook.address;
+    const want = feeForBand(eth.band);
+    const [cur, lastSeq, lastUpdate] = await Promise.all(["fee", "lastHcsSequence", "lastUpdate"].map((f) => pub.readContract({ address: hook, abi: HOOK_ABI, functionName: f })));
+    if (Number(lastSeq) === eth.seq) console.log(`hook already follows forecast ${eth.seq} (fee ${cur})`);
+    else if (Number(lastUpdate) && Date.now() / 1000 < Number(lastUpdate) + 3600) console.log("hook updated less than an hour ago; skipping");
+    else if (dryRun) console.log(`would set fee ${cur} -> ${want} (band ${eth.band}, forecast ${eth.seq})`);
+    else console.log(`hook fee ${cur} -> ${want} for forecast ${eth.seq}: ${await send({ address: hook, abi: HOOK_ABI, functionName: "setFee", args: [want, BigInt(eth.seq)] })}`);
+  }
+
+  // 2. latest-forecast on each market name, the forecaster's one delegated record.
+  const resolver = deployments.ens.marketResolver;
+  if ((await pub.getCode({ address: resolver }))?.length > 2) {
+    for (const [market, f] of Object.entries(open)) {
+      const name = `${market}.morado.eth`;
+      const value = JSON.stringify({ seq: f.seq, topic: topicId, start: f.start, end: f.end, direction: f.direction, band: f.band });
+      const cur = await pub.readContract({ address: resolver, abi: RESOLVER_ABI, functionName: "text", args: [namehash(name), "latest-forecast"] });
+      if (cur === value) console.log(`${name} latest-forecast already ${f.seq}`);
+      else if (dryRun) console.log(`would set ${name} latest-forecast to ${value}`);
+      else console.log(`${name} latest-forecast -> ${f.seq}: ${await send({ address: resolver, abi: RESOLVER_ABI, functionName: "setText", args: [dns(name), "latest-forecast", value] })}`);
+    }
+  } else console.log("market resolver not deployed yet; ENS write skipped");
+}
+
+async function trade({ dryRun }) {
+  const network = process.env.HEDERA_NETWORK ?? "testnet";
+  if (network !== "testnet") throw new Error("the agent trades on testnet (D6)");
+  const topicId = process.env.HEDERA_TOPIC_ID;
+  if (!topicId) throw new Error("HEDERA_TOPIC_ID must be set");
+  const mirror = mirrorUrl(network);
+  const f = openForecasts(await readRecord(mirror, topicId)).hbar;
+  if (!f) return console.log("no HBAR forecast for the open window; nothing to do");
+  const accountId = process.env.HEDERA_AGENT_ACCOUNT_ID;
+  const s = SAUCER.testnet;
+
+  // Today's trades and whether this forecast was already traded, from the mirror node.
+  const since = Math.floor(Date.now() / 86_400_000) * 86_400;
+  const txs = await (await fetch(`${mirror}/api/v1/transactions?account.id=${accountId}&transactiontype=CONTRACTCALL&timestamp=gte:${since}&limit=100`)).json();
+  const memos = (txs.transactions ?? []).filter((t) => t.transaction_id.startsWith(`${accountId}-`) && t.result === "SUCCESS").map((t) => Buffer.from(t.memo_base64 ?? "", "base64").toString());
+  if (memos.includes(memo(f.seq))) return console.log(`forecast ${f.seq} already traded`);
+  const tradesToday = memos.filter((m) => m.startsWith("morado forecast ")).length;
+
+  const acct = await (await fetch(`${mirror}/api/v1/accounts/${accountId}`)).json();
+  const tinybar = BigInt(acct.balance.balance);
+  const usdcUnits = BigInt(acct.balance.tokens.find((t) => t.token_id === s.usdc)?.balance ?? 0);
+  const tradable = tinybar > HBAR_RESERVE ? tinybar - HBAR_RESERVE : 0n;
+  // HBAR is wrapped to WHBAR by the router, so the agent's HBAR (above the fee reserve) is its WHBAR side.
+  const d = decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: Number(usdcUnits) / 1e6, whbar: Number(tradable) / 1e8 }, tradesToday);
+  console.log(JSON.stringify({ forecast: { seq: f.seq, direction: f.direction, band: f.band }, tradesToday, hbar: Number(tinybar) / 1e8, usdc: Number(usdcUnits) / 1e6, decision: d }));
+  if (d.action === "hold" || dryRun) return;
+
+  const recipient = acct.evm_address ?? idToAddress(accountId);
+  const router = idToAddress(s.swapRouter);
+  const deadline = BigInt(Math.floor(Date.now() / 1000) + 300);
+  const { client } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
+  try {
+    let calls, payable = 0n, amountIn, p;
+    if (d.action === "sell_whbar") {
+      amountIn = BigInt(Math.floor(d.spendWhbar * 1e8));
+      if (amountIn > MAX_TRADE_HBAR) amountIn = MAX_TRADE_HBAR;
+      p = path(s.whbar, s.fee, s.usdc);
+      const out = minOut(await quoteExactInput(mirror, s.quoterV2, p, amountIn));
+      calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient, deadline, amountIn, amountOutMinimum: out }] }), encodeFunctionData({ abi: routerAbi, functionName: "refundETH" })];
+      payable = amountIn;
+    } else {
+      amountIn = BigInt(Math.floor(d.spendUsdc * 1e6));
+      p = path(s.usdc, s.fee, s.whbar);
+      const out = minOut(await quoteExactInput(mirror, s.quoterV2, p, amountIn));
+      // SaucerSwap "Swap tokens for HBAR (V2)": the router must hold an allowance for the input token; the swap's
+      // recipient is the router itself and unwrapWHBAR sends the HBAR on to the agent.
+      await (await new AccountAllowanceApproveTransaction().approveTokenAllowance(TokenId.fromString(s.usdc), accountId, ContractId.fromString(s.swapRouter).toString(), Number(amountIn)).execute(client)).getReceipt(client);
+      calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient: router, deadline, amountIn, amountOutMinimum: out }] }), encodeFunctionData({ abi: routerAbi, functionName: "unwrapWHBAR", args: [out, recipient] })];
+    }
+    const tx = await new ContractExecuteTransaction()
+      .setContractId(ContractId.fromString(s.swapRouter))
+      .setGas(SWAP_GAS)
+      .setPayableAmount(Hbar.from(payable, HbarUnit.Tinybar))
+      .setFunctionParameters(hexToBytes(encodeFunctionData({ abi: routerAbi, functionName: "multicall", args: [calls] })))
+      .setTransactionMemo(d.memo)
+      .execute(client);
+    const receipt = await tx.getReceipt(client);
+    console.log(`${d.action} ${amountIn} for forecast ${f.seq}: ${receipt.status} ${tx.transactionId}`);
+  } finally {
+    client.close();
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [cmd, ...args] = process.argv.slice(2);
+  const dryRun = args.includes("--dry-run");
+  if (cmd === "fee") await fee({ dryRun });
+  else if (cmd === "trade") await trade({ dryRun });
+  else throw new Error("usage: node agent/run.mjs fee|trade [--dry-run]");
+}

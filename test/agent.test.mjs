@@ -36,3 +36,16 @@ test("band fees match the plan", () => {
   assert.deepEqual(["low", "normal", "high"].map(feeForBand), [500, 3000, 10000]);
   assert.throws(() => feeForBand("extreme"));
 });
+
+test("openForecasts picks the forecast whose window contains now", async () => {
+  const { openForecasts } = await import("../agent/run.mjs");
+  const rec = [
+    { seq: 3, type: "forecast", market: "eth", start: 0, end: 100 },
+    { seq: 4, type: "answers", market: "eth", start: 100 },
+    { seq: 5, type: "forecast", market: "eth", start: 100, end: 200 },
+    { seq: 8, type: "forecast", market: "hbar", start: 200, end: 300 },
+  ];
+  const o = openForecasts(rec, 150);
+  assert.equal(o.eth.seq, 5);
+  assert.equal(o.hbar, undefined);
+});

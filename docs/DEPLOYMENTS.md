@@ -134,6 +134,33 @@ Two earlier step 3 attempts ran out of gas and reverted, spending only gas: `0x3
 
 ensjs 5.4.0 through the Universal Resolver (`node scripts/m0/ens-resolve.mjs test.morado.eth description m0-delegated`): resolver `0x2979170f16fDf389D076bFe16682c3391c25E6b9`, `description` = "Morado M0 test subname", `m0-delegated` = "set by delegate". Forecaster balance afterwards: 0.02499999988 Sepolia ETH.
 
+## 8. M4: MoradoFeeHook on Sepolia
+
+Deployed from Cloud on Dec 4 with `contracts/script/hook/DeployHook.s.sol` (`ETH_PRICE=1574`, the mainnet pool price in HCS seq 2), signed by the forecaster's testnet key, which is also the hook's updater. The owner key was not used. Addresses are in `data/sepolia.json`.
+
+| Item | Value |
+|---|---|
+| MoradoFeeHook | `0x090544eF8afF7FA529b20CAF4760d6d7384c0080` (CREATE2 salt `0xe35` via HookMiner; low bits `0x0080` = beforeSwap only) |
+| Updater | `0x3E728958856aA41C01B4fac483a5253a6673ed52` (forecaster) |
+| Bounds, initial fee | 500 to 10000, 3000 |
+| mETH (Morado Test ETH, currency0) | `0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF` |
+| mUSD (Morado Test USD, currency1) | `0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f` |
+| Pool | dynamic fee (`0x800000`), tick spacing 60, id `0xb826da08c4a80e52b8e9546279fb367fc8f14de789082606f284738cadf39602`, full-range liquidity 1e21 |
+
+| Step | Transaction | Block | Gas used |
+|---|---|---|---|
+| Hook (CREATE2) | `0x36131f4c56b2b5284c2e6cbf9b7390d2e47f322854a8fa8913f32fdf8a7e1f3d` | 12269506 | 6,507,174 |
+| mETH | `0xf8b0c0801ca9864e60cc2fbe21fadb2399b49ae3c518bee776ee649796de12bf` | 12269507 | 5,798,010 |
+| mUSD | `0x008990a70f701a1f2002763f2455fc07c5e32ea320b4207c287a9a6b7883c7a4` | 12269508 | 5,798,010 |
+| initialize | `0x9258de494d9eaa0810e947e9769c0b908b2515368c55ca446b498ce781eb903b` | 12269510 | 134,127 |
+| seed liquidity | `0x911138f6ddb1667c181f5717b82b7f16fdbe8017e6c08c75ac424c97b28792b2` | 12269516 | 1,007,044 |
+| test swap, 0.01 mETH | `0xd9785c482d882a6e8d1f2b90c9e976364b05e26a30d6a9ca6978b92c4d1f73e8` | 12269517 | 259,494 |
+| setFee(10000, 5): ETH band high, HCS seq 5 | `0xb578f333b0203dc681dc8541d346d0fada30746aeb9882a250062aa747e9c3df` | 12269528 | 29,504 (FeeUpdated(10000, 5)) |
+
+The test swap's PoolManager `Swap` event charged fee 3000, the stored fee. `fee()`, `updater()`, `minFee()`, `maxFee()` read back as above with `cast call`.
+
+Gas on Sepolia: the first hook attempt (`0xca17002e58c1fbcc5188998bbcf9372f716c0d52cf8f69f1da3c0e1ef0fe7239`, block 12269495) ran out of gas at Foundry's 2x limit of 2,013,338: Foundry's local EVM puts the create at 947,454, the node's `eth_estimateGas` at 6,612,798. Sepolia now charges far more for new state than Foundry 1.5.1 models. Rule from here: Foundry scripts run with `--gas-estimate-multiplier 1000`; `agent/run.mjs` sends every write with the node's own estimate times 1.5 as an explicit limit.
+
 ## Packages (npm, Dec 4)
 
 | Package | Version |

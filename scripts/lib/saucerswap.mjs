@@ -15,6 +15,7 @@ export const routerAbi = parseAbi([
   "struct ExactInputParams { bytes path; address recipient; uint256 deadline; uint256 amountIn; uint256 amountOutMinimum; }",
   "function exactInput(ExactInputParams params) payable returns (uint256 amountOut)",
   "function refundETH() payable",
+  "function unwrapWHBAR(uint256 amountMinimum, address recipient) payable",
   "function multicall(bytes[] data) payable returns (bytes[] results)",
 ]);
 

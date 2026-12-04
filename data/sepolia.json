@@ -1,0 +1,23 @@
+{
+  "chainId": 11155111,
+  "hook": {
+    "address": "0x090544eF8afF7FA529b20CAF4760d6d7384c0080",
+    "updater": "0x3E728958856aA41C01B4fac483a5253a6673ed52",
+    "minFee": 500,
+    "maxFee": 10000,
+    "poolManager": "0xE03A1074c86CFeDd5C142C4F04F1a1536e203543",
+    "poolId": "0xb826da08c4a80e52b8e9546279fb367fc8f14de789082606f284738cadf39602",
+    "currency0": "0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF",
+    "currency1": "0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f",
+    "mETH": "0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF",
+    "mUSD": "0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f",
+    "tickSpacing": 60,
+    "deployBlock": 12269506
+  },
+  "ens": {
+    "root": "morado.eth",
+    "rootResolver": "0x2979170f16fDf389D076bFe16682c3391c25E6b9",
+    "marketResolver": "0xDA100218f2318507EB69ef252CFa3348126D9035",
+    "personaResolver": "0xA622956390cC7DA4dF2233E24d09Bd790eE6F7B4"
+  }
+}
