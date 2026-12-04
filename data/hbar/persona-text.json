@@ -1,0 +1,70 @@
+{
+ "writer": {
+  "model": "gemini-3.8-flash",
+  "modelVersion": "gemini-3.8-flash",
+  "promptSha": "fe913600494638003e015805e32db4700dc3ee2c2fd45b416e1c9bb44a19f4e9",
+  "generatedAt": "2026-12-04T08:57:46.697Z"
+ },
+ "personas": {
+  "p01": {
+   "label": "automated-market-makers",
+   "description": "These 18 automated wallets execute an average of 2,340 trades with reaction times under 10 minutes. Operating across all 24 hours of the day, they account for 90.7% of the market's total volume.",
+   "statsHash": "1a3b5e9f93e23919"
+  },
+  "p02": {
+   "label": "active-trend-followers",
+   "description": "This group averages 90 trades over two months with a typical trade size of $500. They avoid buying dips, recording only 10.1% buys after a price drop.",
+   "statsHash": "d72482e59ff47b27"
+  },
+  "p03": {
+   "label": "casual-large-sellers",
+   "description": "These wallets trade only five times per period but place larger orders averaging $1,080. They tilt toward selling overall, with buys making up just 38.1% of their total volume.",
+   "statsHash": "0dcc308e0a829d03"
+  },
+  "p04": {
+   "label": "occasional-traders",
+   "description": "This pooled collection of 948 wallets trades just once over sixty days with a median size of $102. They primarily buy, with buy orders generating 73.4% of their total trading volume.",
+   "statsHash": "c0fe55380e6ef718"
+  },
+  "p05": {
+   "label": "dip-buyers",
+   "description": "Holding a median trade size of $533, these wallets dedicate 77.9% of their volume to buying. Following a price decline, 94.5% of their transactions are purchase orders.",
+   "statsHash": "fba97f6f53499393"
+  },
+  "p06": {
+   "label": "frequent-swing-scalpers",
+   "description": "These wallets trade actively with a median of 92 swaps each, though typical order sizes remain modest at $14.40. They buy 84.6% of the time after drops and sell 82.9% of the time after price rises.",
+   "statsHash": "0aa3e499cd499c50"
+  },
+  "p07": {
+   "label": "rally-sellers",
+   "description": "Wallets in this group trade infrequently, placing roughly five orders with a median value of $394. After an upward price move, 94.7% of their transactions are sells.",
+   "statsHash": "afa23c7c0ad71d08"
+  },
+  "p08": {
+   "label": "patient-dip-accumulators",
+   "description": "Reacting after more than four hours, these traders focus heavily on acquiring tokens with typical sizes of $181. Their transactions are 95.0% buys following market price drops.",
+   "statsHash": "975f43116cc38088"
+  },
+  "p09": {
+   "label": "small-dip-accumulators",
+   "description": "This cluster trades small amounts averaging $16.30 while directing 66.0% of overall volume into buys. They react to falling prices by buying, which makes up 93.6% of their post-dip trades.",
+   "statsHash": "7cc2fc7fb41a6a59"
+  },
+  "p10": {
+   "label": "small-profit-takers",
+   "description": "Trading about five times each with small sizes around $15.50, these wallets focus heavily on exiting. An overwhelming 98.2% of their trades after a price increase are sell orders.",
+   "statsHash": "ac218e1936c306d6"
+  },
+  "p11": {
+   "label": "micro-pure-sellers",
+   "description": "These participants execute tiny trades near $1.32 across only three distinct hours. After an upward price shift, every single recorded trade from this group was a sell.",
+   "statsHash": "4d6fcc77d15e3ebe"
+  },
+  "p12": {
+   "label": "micro-penny-buyers",
+   "description": "This small set of seven wallets trades fractions of a cent, with a median size of roughly $0.02. Every recorded trade following a price decline was a purchase order.",
+   "statsHash": "213b3c6455e7dc86"
+  }
+ }
+}

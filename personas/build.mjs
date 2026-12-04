@@ -3,7 +3,7 @@
 // Usage: node personas/build.mjs <eth|hbar> [--days 60]
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { listDays, readSwaps, swapPath } from "../lib/swaps.mjs";
+import { listDays, readSwaps, swapPath, utcDays } from "../lib/swaps.mjs";
 import { MIN_TRADES, walletFeatures } from "./features.mjs";
 import { SEED, chooseK, kmeans, standardize } from "./cluster.mjs";
 
@@ -102,17 +102,23 @@ export function buildPersonas(rows, { log = () => {} } = {}) {
 
 async function main() {
   const [market, ...args] = process.argv.slice(2);
-  if (!["eth", "hbar"].includes(market)) throw new Error("usage: node personas/build.mjs <eth|hbar> [--days 60]");
-  const days = Number(args.includes("--days") ? args[args.indexOf("--days") + 1] : 60);
+  if (!["eth", "hbar"].includes(market)) throw new Error("usage: node personas/build.mjs <eth|hbar> [--days 60] [--end YYYY-MM-DD] [--out personas.json]");
+  const opt = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
+  const days = Number(opt("--days", 60));
+  const end = opt("--end", null); // exclusive; default: the latest stored day + 1
+  const outName = opt("--out", "personas.json");
   const root = new URL("..", import.meta.url).pathname;
-  const files = listDays(root, market).slice(-days);
+  const files = listDays(root, market).filter((d) => !end || d < end).slice(-days);
+  // The window must be exactly `days` consecutive days.
+  const expected = utcDays(new Date(Date.parse(`${files.at(-1)}T00:00:00Z`) + 86400000), days);
+  if (files.join() !== expected.join()) throw new Error(`${market}: missing days in ${expected[0]}..${expected.at(-1)}`);
   const rows = files.flatMap((d) => readSwaps(swapPath(root, market, d)));
   console.log(`${market}: ${files.length} days, ${rows.length} swaps`);
   const t0 = Date.now();
   const out = buildPersonas(rows, { log: (m) => process.stderr.write(m + "\n") });
   out.summary.days = files;
   mkdirSync(join(root, "data", market), { recursive: true });
-  writeFileSync(join(root, "data", market, "personas.json"), JSON.stringify(out, null, 1) + "\n");
+  writeFileSync(join(root, "data", market, outName), JSON.stringify(out, null, 1) + "\n");
   console.log(JSON.stringify({ ...out.summary, days: files.length, k: out.method.k, kmax: out.method.kmax, personas: out.personas.length, seconds: (Date.now() - t0) / 1000 }));
 }
 

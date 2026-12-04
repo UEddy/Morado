@@ -1,0 +1,206 @@
+// Backtest (plan 6). Builds 6-hour windows from 5-minute bars, calibrates on training windows only,
+// scores three baselines on every test window, and asks the twin about a stratified sample of test windows
+// (plus a random sample of training windows for its calibration), several windows per model call.
+// Usage: node backtest/run.mjs prepare            (no model calls; writes data/backtest/windows.json)
+//        node backtest/run.mjs ask --max-calls N  (model calls; resumable; stops at the daily cap)
+//        node backtest/run.mjs report             (no model calls; writes docs/RESULTS.md)
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { readBars } from "../collector/bars.mjs";
+import { rng } from "../personas/cluster.mjs";
+import { MODELS, generateJson, readUsage, usedToday } from "../lib/gemini.mjs";
+import { WINDOW, aggregate, answerSchema, classifyBand, classifyDirection, context, outcome, prompt, terciles } from "../twin/core.mjs";
+
+const root = new URL("..", import.meta.url).pathname;
+const DIR = join(root, "data", "backtest");
+export const SPLIT = {
+  start: Date.parse("2025-12-04T00:00:00Z") / 1000,
+  test: Date.parse("2026-08-04T00:00:00Z") / 1000,
+  end: Date.parse("2026-12-04T00:00:00Z") / 1000,
+};
+export const MARKETS = { eth: "ETH/USDC, Uniswap v3 0.05%, Ethereum", hbar: "HBAR/USDC, SaucerSwap V2 0.15%, Hedera" };
+const SAMPLE = { testLargest: 30, testRandom: 30, train: 30 };
+const PER_CALL = 8; // windows per model call, split across both markets
+const LIVE_RESERVE = 4; // forecast calls a day kept free for live forecasts
+
+function months(from, to) {
+  const out = [];
+  for (let d = new Date(from * 1000); d < new Date(to * 1000); d.setUTCMonth(d.getUTCMonth() + 1, 1)) out.push(d.toISOString().slice(0, 7));
+  return out;
+}
+
+function loadBars(market) {
+  return months(SPLIT.start - 8 * 86400, SPLIT.end).flatMap((m) => readBars(market, m)).sort((a, b) => a.t - b.t);
+}
+
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[s.length >> 1];
+};
+const sym = (values) => {
+  // symmetric neutral zone: a third of training values fall inside (-q, q)
+  const q = [...values].map(Math.abs).sort((a, b) => a - b)[Math.floor(values.length / 3)];
+  return [-q, q];
+};
+
+// Stats-only cohorts: each persona acts on its historical averages in the current context.
+function statsOnly(personas, ctx) {
+  let pressure = 0, strong = 0;
+  for (const p of personas) {
+    const s = p.stats;
+    let pBuy = s.buyVolumeShare;
+    if (ctx.return1h !== null && ctx.return1h <= -0.01 && s.buyShareAfterDrop !== null) pBuy = s.buyShareAfterDrop;
+    if (ctx.return1h !== null && ctx.return1h >= 0.01 && s.sellShareAfterRise !== null) pBuy = 1 - s.sellShareAfterRise;
+    const lean = 2 * pBuy - 1;
+    pressure += lean * p.volumeShare;
+    if (Math.abs(lean) >= 0.6) strong += p.volumeShare;
+  }
+  return { pressure, strongShare: strong };
+}
+
+function prepare() {
+  mkdirSync(DIR, { recursive: true });
+  const out = { split: SPLIT, markets: {} };
+  for (const market of Object.keys(MARKETS)) {
+    const bars = loadBars(market);
+    const personas = JSON.parse(readFileSync(join(root, "data", market, "backtest-personas.json"), "utf8")).personas;
+    const windows = [];
+    for (let t = SPLIT.start; t < SPLIT.end; t += WINDOW) {
+      const o = outcome(bars, t);
+      if (!o.volumeUsd) continue;
+      const prev = outcome(bars, t - WINDOW);
+      const ctx = context(bars, t);
+      windows.push({ t, test: t >= SPLIT.test, ctx, outcome: o, prev: { flowShare: prev.flowShare, realizedVol: prev.realizedVol, return: prev.return }, stats: statsOnly(personas, ctx) });
+    }
+    const train = windows.filter((w) => !w.test);
+    const cal = {
+      actualDirection: sym(train.map((w) => w.outcome.flowShare)),
+      actualBand: terciles(train.map((w) => w.outcome.realizedVol)),
+      momentum: sym(train.map((w) => w.prev.return ?? 0)),
+      statsDirectionCenter: median(train.map((w) => w.stats.pressure)),
+      statsBand: terciles(train.map((w) => w.stats.strongShare)),
+    };
+    cal.statsDirection = sym(train.map((w) => w.stats.pressure - cal.statsDirectionCenter));
+    for (const w of windows) {
+      w.actual = { direction: classifyDirection(w.outcome.flowShare, cal.actualDirection), band: classifyBand(w.outcome.realizedVol, cal.actualBand) };
+      const persistBand = classifyBand(w.prev.realizedVol, cal.actualBand);
+      w.baselines = {
+        persistence: { direction: classifyDirection(w.prev.flowShare, cal.actualDirection), band: persistBand },
+        momentum: { direction: classifyDirection(w.prev.return ?? 0, cal.momentum), band: persistBand },
+        statsOnly: { direction: classifyDirection(w.stats.pressure - cal.statsDirectionCenter, cal.statsDirection), band: classifyBand(w.stats.strongShare, cal.statsBand) },
+      };
+    }
+    // Stratified sample: the 30 largest-move test windows, 30 random others, and 30 random training windows.
+    const rand = rng(market === "eth" ? 1 : 2);
+    const shuffle = (xs) => xs.map((x) => [rand(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const test = windows.filter((w) => w.test);
+    const largest = [...test].sort((a, b) => Math.abs(b.outcome.return) - Math.abs(a.outcome.return)).slice(0, SAMPLE.testLargest);
+    const largestSet = new Set(largest.map((w) => w.t));
+    const randomTest = shuffle(test.filter((w) => !largestSet.has(w.t))).slice(0, SAMPLE.testRandom);
+    const randomTrain = shuffle(train).slice(0, SAMPLE.train);
+    for (const w of largest) w.sample = "test-largest";
+    for (const w of randomTest) w.sample = "test-random";
+    for (const w of randomTrain) w.sample = "train";
+    out.markets[market] = { calibration: cal, windows };
+    console.log(`${market}: ${windows.length} windows (${train.length} training, ${test.length} test); sample ${largest.length + randomTest.length} test + ${randomTrain.length} training`);
+  }
+  writeFileSync(join(DIR, "windows.json"), JSON.stringify(out));
+}
+
+function answered() {
+  const done = new Map();
+  if (!existsSync(join(DIR, "answers"))) return done;
+  for (const f of readdirSync(join(DIR, "answers"))) {
+    const call = JSON.parse(readFileSync(join(DIR, "answers", f), "utf8"));
+    for (const q of call.questions) done.set(q.key, { answers: call.answers.filter((a) => a.question === q.key), model: call.modelVersion });
+  }
+  return done;
+}
+
+async function ask(maxCalls) {
+  const data = JSON.parse(readFileSync(join(DIR, "windows.json"), "utf8"));
+  const crowds = Object.fromEntries(
+    Object.keys(MARKETS).map((m) => [m, { name: MARKETS[m], personas: JSON.parse(readFileSync(join(root, "data", m, "backtest-personas.json"), "utf8")).personas }]),
+  );
+  const done = answered();
+  // Order: training first (the calibrator needs it), then the test sample; alternate markets.
+  const pending = Object.fromEntries(
+    Object.keys(MARKETS).map((m) => [
+      m,
+      data.markets[m].windows
+        .filter((w) => w.sample && !done.has(`${m}-${w.t}`))
+        .sort((a, b) => (a.sample === "train") - (b.sample === "train") || a.t - b.t)
+        .reverse()
+        .map((w) => ({ key: `${m}-${w.t}`, market: m, ctx: w.ctx })),
+    ]),
+  );
+  mkdirSync(join(DIR, "answers"), { recursive: true });
+  const cap = readUsage().dailyCap;
+  for (let c = 0; c < maxCalls; c++) {
+    const used = usedToday(MODELS.forecast);
+    const liveReserve = Date.now() / 1000 >= Date.parse("2026-12-05T05:00:00Z") / 1000 ? LIVE_RESERVE : 0; // live starts Sat 06:00 Lagos
+    if (used >= cap - liveReserve) {
+      console.log(`stopping: ${used} of ${cap} used today on ${MODELS.forecast} (${liveReserve} kept for live)`);
+      break;
+    }
+    const batch = [...pending.eth.splice(0, PER_CALL / 2), ...pending.hbar.splice(0, PER_CALL / 2)];
+    if (!batch.length) break;
+    const text = prompt(crowds, batch, { withReasons: false });
+    const { json, modelVersion, usage } = await generateJson(MODELS.forecast, text, answerSchema(false), { temperature: 0 });
+    const file = join(DIR, "answers", `${Date.now()}.json`);
+    writeFileSync(file, JSON.stringify({ model: MODELS.forecast, modelVersion, usage, questions: batch.map((q) => ({ key: q.key })), answers: json }) + "\n");
+    console.log(`call ${c + 1}: ${batch.length} windows, ${json.length} answers, ${usage?.totalTokenCount} tokens`);
+  }
+}
+
+function report() {
+  const data = JSON.parse(readFileSync(join(DIR, "windows.json"), "utf8"));
+  const done = answered();
+  const lines = ["# Results", "", "All numbers below are labelled BACKTEST. Generated by `node backtest/run.mjs report` from data/backtest; nothing here is written by hand.", ""];
+  for (const market of Object.keys(MARKETS)) {
+    const { windows, calibration } = data.markets[market];
+    const personas = JSON.parse(readFileSync(join(root, "data", market, "backtest-personas.json"), "utf8")).personas;
+    for (const w of windows) {
+      const d = done.get(`${market}-${w.t}`);
+      if (d) w.twinRaw = aggregate(personas, d.answers);
+    }
+    const trainTwin = windows.filter((w) => w.sample === "train" && w.twinRaw);
+    let twinCal = null;
+    if (trainTwin.length >= 10) {
+      const center = median(trainTwin.map((w) => w.twinRaw.pressure));
+      twinCal = { center, direction: sym(trainTwin.map((w) => w.twinRaw.pressure - center)), band: terciles(trainTwin.map((w) => w.twinRaw.strongShare)) };
+      for (const w of windows) if (w.twinRaw) w.twin = { direction: classifyDirection(w.twinRaw.pressure - center, twinCal.direction), band: classifyBand(w.twinRaw.strongShare, twinCal.band) };
+    }
+    const rate = (ws, f, k) => {
+      const n = ws.filter((w) => f(w)).length;
+      const hits = ws.filter((w) => f(w) && f(w)[k] === w.actual[k]).length;
+      return n ? `${((100 * hits) / n).toFixed(1)}% (${hits}/${n})` : "n/a";
+    };
+    const methods = [
+      ["Morado's twin", (w) => w.twin],
+      ["Persistence", (w) => w.baselines.persistence],
+      ["Momentum", (w) => w.baselines.momentum],
+      ["Statistics-only cohorts", (w) => w.baselines.statsOnly],
+    ];
+    const allTest = windows.filter((w) => w.test);
+    const sampled = allTest.filter((w) => w.sample);
+    lines.push(`## ${MARKETS[market]}`, "");
+    lines.push(`Test windows: ${allTest.length}. Sampled for the twin: ${sampled.length} (${sampled.filter((w) => w.sample === "test-largest").length} largest moves, ${sampled.filter((w) => w.sample === "test-random").length} random). Twin answers received: ${sampled.filter((w) => w.twin).length} test, ${trainTwin.length} training.`, "");
+    lines.push("| Method | Direction, sampled test windows | Band, sampled test windows | Direction, largest moves | Direction, random | Direction, all test windows | Band, all test windows |", "|---|---|---|---|---|---|---|");
+    for (const [name, f] of methods) {
+      const big = sampled.filter((w) => w.sample === "test-largest");
+      const rnd = sampled.filter((w) => w.sample === "test-random");
+      lines.push(`| ${name} | ${rate(sampled, f, "direction")} | ${rate(sampled, f, "band")} | ${rate(big, f, "direction")} | ${rate(rnd, f, "direction")} | ${name === "Morado's twin" ? "not run" : rate(allTest, f, "direction")} | ${name === "Morado's twin" ? "not run" : rate(allTest, f, "band")} |`);
+    }
+    lines.push("", "Three classes each (direction: buy, sell, neutral; band: low, normal, high), so chance is about 33%. Thresholds come from training windows only.", "");
+    lines.push("```json", JSON.stringify({ calibration, twinCalibration: twinCal }), "```", "");
+  }
+  writeFileSync(join(root, "docs", "RESULTS.md"), lines.join("\n"));
+  console.log(lines.join("\n"));
+}
+
+const [cmd, ...args] = process.argv.slice(2);
+if (cmd === "prepare") prepare();
+else if (cmd === "ask") await ask(Number(args.includes("--max-calls") ? args[args.indexOf("--max-calls") + 1] : 1));
+else if (cmd === "report") report();
+else console.log("usage: node backtest/run.mjs prepare|ask|report");
