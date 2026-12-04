@@ -1435,3 +1435,6 @@ code {
   margin-top: 6px;
   max-width: 62ch;
 }
+.ask-public .num {
+  font-family: var(--font-geist-mono), monospace;
+}
