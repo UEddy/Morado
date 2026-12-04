@@ -128,3 +128,24 @@ Each section is composed to stand alone as a screenshot (OG quality).
 - [ ] 375, 768, 1024, 1440 px and Galaxy S24 Chrome checked with screenshots; no horizontal scroll.
 - [ ] Empty, loading, error and stale states designed.
 - [ ] No em or en dashes; no banned words.
+
+## 13. Brand
+
+The mark is symbol 1 above symbol 3: a star on the horizon line, lit with Morado light. It stands for the whole product (a forecast rising above the horizon) and is drawn only from the four symbols. Approved by Eddy (option B of three); the proof sheet is `brand/candidates/proof.png`.
+
+| Asset | File | Notes |
+|---|---|---|
+| Mark, full colour | `brand/mark.svg` | Star `morado`, horizon `starlight`, on `night` only |
+| Mark, one colour | `brand/mark-mono.svg` | `currentColor`; for print, embossing, single-ink use |
+| Logo (mark + wordmark) | `brand/logo.svg`, `brand/logo-mono.svg` | Wordmark is "Morado" in Fraunces (weight 380, `opsz` 144, `SOFT` 50), outlined to paths so it needs no font |
+| App icon | `brand/icon.svg`, `site/app/apple-icon.png` (180), `site/public/icon-192.png`, `icon-512.png` | Mark at 80% on a `night` square |
+| Favicon | `site/app/icon.svg`, `site/app/favicon.ico` (16, 32, 48) | Mark filling the square, 10/64 corner radius |
+| Open Graph and Twitter image | `site/app/opengraph-image.png`, `twitter-image.png` (1200x630) | The lockup, the real ETH sky and the horizon, the promise and the seal |
+| ENS avatar | `brand/avatar.svg`, as a data URI on `morado.eth`, `eth.morado.eth`, `hbar.morado.eth` | Set by `contracts/script/ens/EnsFleet.s.sol` |
+
+Rules:
+- Geometry on a 64 unit grid: horizon from x 5.5 to 58.5 at y 47, stroke 7, round caps; star centre (32, 24), radius 13. Never redraw by hand; regenerate with `node scripts/brand/build.mjs` then `node scripts/brand/render.cjs`.
+- Clear space: half the mark's height on every side. Minimum size: 16 px for the mark, 20 px tall for the logo.
+- The mark's star is the one place Morado light appears outside symbol 4's three uses; it is still never a wash, gradient or glow.
+- Never recolour the star, add a second colour, outline it, put it on a light or photographic ground, rotate it, or set the wordmark in another face.
+- One mark per screen: the site header carries the logo at 28 px tall, linking home.

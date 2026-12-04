@@ -56,11 +56,14 @@ a:hover {
   padding: 24px 0;
 }
 .mark {
-  font-family: var(--serif);
-  font-size: 22px;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  font-variation-settings: "SOFT" 50, "opsz" 72;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.mark img {
+  display: block;
+  height: 28px;
+  width: auto;
 }
 .nav {
   display: flex;

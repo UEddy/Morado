@@ -45,7 +45,9 @@ export default async function Home() {
     <main>
       <div className="wrap">
         <header className="bar">
-          <span className="mark">Morado</span>
+          <a href="/" className="mark" aria-label="Morado home">
+            <img src="/logo.svg" alt="Morado" width={92} height={28} />
+          </a>
           <nav className="nav">
             <a href="#problem">Why</a>
             <a href="/record">Record</a>
