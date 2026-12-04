@@ -8,7 +8,29 @@ import { BAND, DIRECTION, hhmm } from "../lib/format";
 const MAX = 240;
 const pct = (x) => `${(x * 100).toFixed(x >= 0.1 ? 1 : 2)}%`;
 
-export default function AskTwin({ markets, presets, coming = [], initialMarket = "eth", focus = null }) {
+const UNSEALED = {
+  cap: "Not sealed on Hedera: today's sealed answers are used up.",
+  balance: "Not sealed on Hedera: the Ask account is low on testnet HBAR.",
+  timeout: "Not sealed on Hedera: the network did not confirm in time.",
+  error: "Not sealed on Hedera: the write failed.",
+  offline: "Not sealed on Hedera.",
+};
+
+function Seal({ seal, topic }) {
+  if (!topic) return null;
+  if (seal?.sealed)
+    return (
+      <a className="seal seal-ask" href={seal.url} target="_blank" rel="noreferrer">
+        <i aria-hidden="true" />
+        <span>
+          Sealed on Hedera, message <span className="num">{seal.seq}</span>
+        </span>
+      </a>
+    );
+  return <div className="seal-sub">{UNSEALED[seal?.reason] ?? UNSEALED.offline}</div>;
+}
+
+export default function AskTwin({ markets, presets, coming = [], initialMarket = "eth", focus = null, askTopic = null }) {
   const [market, setMarket] = useState(initialMarket);
   const [result, setResult] = useState(() => presets.find((p) => p.market === initialMarket));
   const [text, setText] = useState("");
@@ -91,6 +113,11 @@ export default function AskTwin({ markets, presets, coming = [], initialMarket =
           <span className="state num">
             {text.length} / {MAX}
           </span>
+          {askTopic && (
+            <p className="state ask-public">
+              Questions are public. Your question and the crowd&apos;s answer are written to Hedera topic <span className="num">{askTopic}</span>, where anyone can read them. Leave out anything private.
+            </p>
+          )}
         </form>
         {focused && (
           <p className="state">
@@ -121,8 +148,9 @@ export default function AskTwin({ markets, presets, coming = [], initialMarket =
               <span className={result.direction === "buy" ? "act buy" : ""}>{DIRECTION[result.direction]}</span>
               <span className="band">{BAND[result.band]}</span>
             </div>
+            <Seal seal={result.seal} topic={askTopic} />
             <div className="seal-sub">
-              A scenario, not a forecast: nothing here is sealed on Hedera. Asked against the market at <span className="num">{hhmm(result.asOf)}</span> UTC (HCS message <span className="num">{result.contextSeq}</span>), {result.source === "live" ? "answered live" : "precomputed"} by <span className="num">{result.model}</span>.
+              A scenario, not a forecast. Asked against the market at <span className="num">{hhmm(result.asOf)}</span> UTC (forecast record message <span className="num">{result.contextSeq}</span>), {result.source === "live" ? "answered live" : "precomputed"} by <span className="num">{result.model}</span>.
             </div>
           </div>
         )}

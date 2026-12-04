@@ -7,6 +7,18 @@ import { fleet } from "../../lib/ens";
 import { hook, feePct } from "../../lib/hook";
 import { hbarUsd } from "../../lib/hbar";
 import { ago, dayTime, hhmm, nextRun } from "../../lib/format";
+import { ASK, FREE_PER_DAY, MIN_BALANCE_TINYBAR, balanceTinybar, freeSealsSince, hashscanAsk, pacificDayStart, readAsk } from "../../../ledger/ask.mjs";
+
+// The Ask topic: sealed answers, today's free-text seals against the cap, and the paying account's balance.
+async function askRecord() {
+  if (!ASK.topic) return { setup: false };
+  try {
+    const [rec, today, balance] = await Promise.all([readAsk(), freeSealsSince(pacificDayStart()), balanceTinybar(ASK.account)]);
+    return { setup: true, ok: true, free: rec.filter((m) => m.kind === "free").length, presets: rec.filter((m) => m.kind === "preset").length, last: rec.at(-1), today, balance };
+  } catch (e) {
+    return { setup: true, ok: false, error: "The mirror node did not answer." };
+  }
+}
 
 export const revalidate = 60;
 export const metadata = { title: "Status, Morado" };
@@ -26,7 +38,7 @@ function Row({ name, ok, state, children }) {
 
 export default async function Status() {
   const now = Date.now() / 1000;
-  const [rec, ens, hk, price] = await Promise.all([full(), fleet(), hook(), hbarUsd()]);
+  const [rec, ens, hk, price, ask] = await Promise.all([full(), fleet(), hook(), hbarUsd(), askRecord()]);
   const latestF = (m) => (rec.ok ? rec.forecasts.find((f) => f.market === m) : null);
   const overdue = rec.ok ? rec.forecasts.filter((f) => !f.score && f.end + 3600 < now) : [];
   const lastScore = rec.ok ? rec.forecasts.filter((f) => f.score).sort((a, b) => b.score.at - a.score.at)[0] : null;
@@ -84,6 +96,22 @@ export default async function Status() {
                 </>
               ) : (
                 rec.error
+              )}
+            </Row>
+            <Row name="Ask topic" ok={ask.ok && ask.balance >= MIN_BALANCE_TINYBAR} state={!ask.setup ? "not set up yet" : !ask.ok ? "did not answer" : ask.balance < MIN_BALANCE_TINYBAR ? "low balance, sealing paused" : ask.today >= FREE_PER_DAY ? "today's seals used" : "sealing"}>
+              {!ask.setup ? (
+                "Ask the twin answers without sealing until its own topic exists."
+              ) : ask.ok ? (
+                <>
+                  <a className="num" href={hashscanAsk()}>
+                    {ASK.topic}
+                  </a>
+                  : <span className="num">{ask.free}</span> questions and <span className="num">{ask.presets}</span> presets sealed
+                  {ask.last ? `, last ${ago(Number(String(ask.last.consensusTimestamp).split(".")[0]), now)}` : ""}; <span className="num">{ask.today}</span> of{" "}
+                  <span className="num">{FREE_PER_DAY}</span> today; <span className="num">{(ask.balance / 1e8).toFixed(2)}</span> testnet HBAR left
+                </>
+              ) : (
+                ask.error
               )}
             </Row>
             <Row name="Agent" ok={rec.ok && (!hbar || rec.agent.some((a) => a.forecast === hbar.seq))} state={!rec.ok ? "unknown" : hbar && rec.agent.some((a) => a.forecast === hbar.seq) ? "decided" : "waiting"}>

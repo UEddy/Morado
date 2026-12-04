@@ -1421,3 +1421,17 @@ code {
     grid-column: 1 / -1;
   }
 }
+
+/* Ask seals: a scenario is not a forecast, so its seal is starlight, not purple. */
+.seal.seal-ask {
+  color: var(--starlight);
+  text-decoration-color: color-mix(in srgb, var(--starlight) 50%, transparent);
+}
+.seal.seal-ask i {
+  background: var(--starlight);
+  box-shadow: 0 0 10px var(--starlight);
+}
+.ask-public {
+  margin-top: 6px;
+  max-width: 62ch;
+}
