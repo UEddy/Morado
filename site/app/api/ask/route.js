@@ -2,15 +2,20 @@
 // project, so public questions can never touch the forecast quota (Google counts limits per project).
 // Presets never reach this route's model call: they are precomputed in presets.json.
 // Limits, per server instance and in memory: answers cached by question, a few new questions an hour per
-// visitor, and a pause after Google answers 429. Every failure returns state "resting", never an error page.
+// visitor, at most FREE_PER_DAY a Pacific day, and a pause after Google answers 429. Every failure returns state
+// "resting", never an error page. Each new model answer is sealed on the Ask topic (site/lib/ask-seal.js); a
+// cached repeat returns the first answer's seal and writes nothing.
 import crowd from "../../crowd.json";
 import presets from "../../ask/presets.json";
 import calibration from "../../../../data/calibration.json";
 import { ASK_MODEL, askPrompt, askSchema, cacheKey, cleanScenario, finish } from "../../../../twin/ask.mjs";
 import { latest } from "../../../lib/record";
+import { sealFree } from "../../../lib/ask-seal";
+import { FREE_PER_DAY, pacificDayStart } from "../../../../ledger/ask.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
 const CACHE_MAX = 200;
@@ -23,6 +28,7 @@ const cache = new Map(); // cacheKey -> live result, oldest evicted first
 const visitors = new Map(); // ip -> [timestamps]
 let recent = []; // timestamps of model calls
 let restingUntil = 0;
+let today = { day: 0, n: 0 }; // model calls this Pacific day
 
 for (const p of presets.presets) presetAnswers.set(cacheKey(p.market, p.scenario), { ...p, source: "preset" });
 
@@ -51,6 +57,9 @@ export async function POST(req) {
   if (!apiKey) return resting("offline");
   recent = recent.filter((t) => now - t < 3600_000);
   if (recent.length >= NEW_PER_HOUR) return resting("rate");
+  const day = pacificDayStart(now);
+  if (today.day !== day) today = { day, n: 0 };
+  if (today.n >= FREE_PER_DAY) return resting("rate");
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
   const mine = (visitors.get(ip) ?? []).filter((t) => now - t < 3600_000);
   if (mine.length >= PER_VISITOR_HOUR) return resting("visitor");
@@ -60,6 +69,7 @@ export async function POST(req) {
   if (!sealed?.context) return resting("context");
 
   recent.push(now);
+  today.n++;
   visitors.set(ip, [...mine, now]);
   if (visitors.size > 5000) visitors.clear();
   const personas = crowd.markets[market].personas;
@@ -83,7 +93,8 @@ export async function POST(req) {
     const text = out.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
     const r = finish(personas, JSON.parse(text), qkey, calibration.markets[market]);
     if (r.coverage < 0.95) return resting("model");
-    const result = { market, scenario, asOf: sealed.asOf, contextSeq: sealed.seq, model: ASK_MODEL, modelVersion: out.modelVersion, ...r, source: "live" };
+    const answer = { market, scenario, asOf: sealed.asOf, contextSeq: sealed.seq, model: ASK_MODEL, modelVersion: out.modelVersion, ...r, source: "live" };
+    const result = { ...answer, seal: await sealFree(answer) };
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
     cache.set(key, result);
     return json({ state: "answered", cached: false, ...result });
