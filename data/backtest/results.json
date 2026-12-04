@@ -1,0 +1,328 @@
+{
+ "generatedAt": 1796396994,
+ "split": {
+  "start": 1764806400,
+  "test": 1785801600,
+  "end": 1796342400
+ },
+ "markets": {
+  "eth": {
+   "name": "ETH/USDC, Uniswap v3 0.05%, Ethereum",
+   "testWindows": 488,
+   "sampled": 60,
+   "sampledLargest": 30,
+   "twinAnsweredTest": 2,
+   "twinAnsweredTraining": 30,
+   "trainingSample": 30,
+   "complete": false,
+   "methods": [
+    {
+     "name": "Morado's twin",
+     "sameWindows": {
+      "direction": {
+       "n": 2,
+       "hits": 0
+      },
+      "band": {
+       "n": 2,
+       "hits": 1
+      }
+     },
+     "sampled": {
+      "direction": {
+       "n": 2,
+       "hits": 0
+      },
+      "band": {
+       "n": 2,
+       "hits": 1
+      }
+     },
+     "largest": {
+      "direction": {
+       "n": 2,
+       "hits": 0
+      }
+     },
+     "allTest": null
+    },
+    {
+     "name": "Persistence",
+     "sameWindows": {
+      "direction": {
+       "n": 2,
+       "hits": 1
+      },
+      "band": {
+       "n": 2,
+       "hits": 2
+      }
+     },
+     "sampled": {
+      "direction": {
+       "n": 60,
+       "hits": 23
+      },
+      "band": {
+       "n": 60,
+       "hits": 23
+      }
+     },
+     "largest": {
+      "direction": {
+       "n": 30,
+       "hits": 15
+      }
+     },
+     "allTest": {
+      "direction": {
+       "n": 488,
+       "hits": 168
+      },
+      "band": {
+       "n": 488,
+       "hits": 238
+      }
+     }
+    },
+    {
+     "name": "Momentum",
+     "sameWindows": {
+      "direction": {
+       "n": 2,
+       "hits": 0
+      },
+      "band": {
+       "n": 2,
+       "hits": 2
+      }
+     },
+     "sampled": {
+      "direction": {
+       "n": 60,
+       "hits": 16
+      },
+      "band": {
+       "n": 60,
+       "hits": 23
+      }
+     },
+     "largest": {
+      "direction": {
+       "n": 30,
+       "hits": 12
+      }
+     },
+     "allTest": {
+      "direction": {
+       "n": 488,
+       "hits": 143
+      },
+      "band": {
+       "n": 488,
+       "hits": 238
+      }
+     }
+    },
+    {
+     "name": "Statistics-only cohorts",
+     "sameWindows": {
+      "direction": {
+       "n": 2,
+       "hits": 1
+      },
+      "band": {
+       "n": 2,
+       "hits": 1
+      }
+     },
+     "sampled": {
+      "direction": {
+       "n": 60,
+       "hits": 16
+      },
+      "band": {
+       "n": 60,
+       "hits": 10
+      }
+     },
+     "largest": {
+      "direction": {
+       "n": 30,
+       "hits": 3
+      }
+     },
+     "allTest": {
+      "direction": {
+       "n": 488,
+       "hits": 165
+      },
+      "band": {
+       "n": 488,
+       "hits": 170
+      }
+     }
+    }
+   ]
+  },
+  "hbar": {
+   "name": "HBAR/USDC, SaucerSwap V2 0.15%, Hedera",
+   "testWindows": 488,
+   "sampled": 60,
+   "sampledLargest": 30,
+   "twinAnsweredTest": 2,
+   "twinAnsweredTraining": 30,
+   "trainingSample": 30,
+   "complete": false,
+   "methods": [
+    {
+     "name": "Morado's twin",
+     "sameWindows": {
+      "direction": {
+       "n": 2,
+       "hits": 0
+      },
+      "band": {
+       "n": 2,
+       "hits": 1
+      }
+     },
+     "sampled": {
+      "direction": {
+       "n": 2,
+       "hits": 0
+      },
+      "band": {
+       "n": 2,
+       "hits": 1
+      }
+     },
+     "largest": {
+      "direction": {
+       "n": 1,
+       "hits": 0
+      }
+     },
+     "allTest": null
+    },
+    {
+     "name": "Persistence",
+     "sameWindows": {
+      "direction": {
+       "n": 2,
+       "hits": 1
+      },
+      "band": {
+       "n": 2,
+       "hits": 2
+      }
+     },
+     "sampled": {
+      "direction": {
+       "n": 60,
+       "hits": 18
+      },
+      "band": {
+       "n": 60,
+       "hits": 38
+      }
+     },
+     "largest": {
+      "direction": {
+       "n": 30,
+       "hits": 12
+      }
+     },
+     "allTest": {
+      "direction": {
+       "n": 488,
+       "hits": 147
+      },
+      "band": {
+       "n": 488,
+       "hits": 277
+      }
+     }
+    },
+    {
+     "name": "Momentum",
+     "sameWindows": {
+      "direction": {
+       "n": 2,
+       "hits": 1
+      },
+      "band": {
+       "n": 2,
+       "hits": 2
+      }
+     },
+     "sampled": {
+      "direction": {
+       "n": 60,
+       "hits": 15
+      },
+      "band": {
+       "n": 60,
+       "hits": 38
+      }
+     },
+     "largest": {
+      "direction": {
+       "n": 30,
+       "hits": 9
+      }
+     },
+     "allTest": {
+      "direction": {
+       "n": 488,
+       "hits": 134
+      },
+      "band": {
+       "n": 488,
+       "hits": 277
+      }
+     }
+    },
+    {
+     "name": "Statistics-only cohorts",
+     "sameWindows": {
+      "direction": {
+       "n": 2,
+       "hits": 0
+      },
+      "band": {
+       "n": 2,
+       "hits": 1
+      }
+     },
+     "sampled": {
+      "direction": {
+       "n": 60,
+       "hits": 15
+      },
+      "band": {
+       "n": 60,
+       "hits": 18
+      }
+     },
+     "largest": {
+      "direction": {
+       "n": 30,
+       "hits": 3
+      }
+     },
+     "allTest": {
+      "direction": {
+       "n": 488,
+       "hits": 154
+      },
+      "band": {
+       "n": 488,
+       "hits": 177
+      }
+     }
+    }
+   ]
+  }
+ }
+}
