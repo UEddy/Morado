@@ -74,3 +74,32 @@ test("the agent's book is valued at mainnet prices, against holding", async () =
   assert.equal(b.skipped, 1);
   assert.ok(Math.abs(b.pnlUsd - (8 + 1037.94 * 0.06 - (10 + 1000 * 0.06))) < 1e-9);
 });
+
+test("confidence gating: below the training base rate is low, with the HCS reason text", async () => {
+  const { confidenceOf, lowConfidenceReason } = await import("../lib/confidence.mjs");
+  const { confidenceTable } = await import("../scripts/confidence.mjs");
+  const t = confidenceTable(["buy", "sell", "neutral"], [{ called: "buy", actual: "buy" }, { called: "buy", actual: "sell" }, { called: "sell", actual: "buy" }], ["buy", "sell", "neutral", "buy"]);
+  assert.equal(t.buy.base, 0.5);
+  assert.equal(t.buy.confidence, Math.round(((1 + 3 * 0.5) / (2 + 3)) * 10000) / 10000);
+  assert.equal(t.sell.confidence, Math.round(((0 + 3 * 0.25) / (1 + 3)) * 10000) / 10000);
+  assert.equal(t.neutral.calls, 0);
+  assert.equal(t.neutral.confidence, t.neutral.base);
+  const cal = { confidence: { markets: { hbar: { direction: t } } } };
+  const low = confidenceOf(cal, "hbar", "direction", "sell");
+  assert.equal(low.low, true);
+  assert.equal(lowConfidenceReason(low), "low confidence: 0.19 vs 0.25");
+  assert.equal(confidenceOf(cal, "hbar", "direction", "neutral").low, false);
+  assert.equal(confidenceOf(cal, "eth", "band", "high"), null);
+});
+
+test("the shipped confidence table comes from training windows only and leaves the calibration version alone", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { createHash } = await import("node:crypto");
+  const cal = JSON.parse(readFileSync(new URL("../data/calibration.json", import.meta.url), "utf8"));
+  assert.equal(createHash("sha256").update(JSON.stringify(cal.markets)).digest("hex").slice(0, 12), cal.version);
+  for (const m of ["eth", "hbar"]) {
+    const c = cal.confidence.markets[m];
+    assert.equal(c.twinTrainingWindows, 30);
+    for (const part of ["direction", "band"]) for (const v of Object.values(c[part])) assert.ok(v.confidence > 0 && v.confidence < 1 && v.base > 0);
+  }
+});

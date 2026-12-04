@@ -44,7 +44,7 @@ Something hacky: the testnet SaucerSwap pool prices HBAR near $2.19, so the agen
 - Live demo: https://trymorado.vercel.app
 - Repository: https://github.com/UEddy/Morado
 - For judges: https://github.com/UEddy/Morado/blob/main/JUDGES.md
-- HCS topic: https://hashscan.io/testnet/topic/0.0.11734017 (from Dec 5; earlier forecasts https://hashscan.io/testnet/topic/0.0.11726504)
+- HCS topic: https://hashscan.io/testnet/topic/0.0.11734017 (from the Dec 5, 06:00 UTC window; earlier forecasts https://hashscan.io/testnet/topic/0.0.11726504)
 - Ask the twin topic: https://hashscan.io/testnet/topic/0.0.11733977
 - Hook: https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080
 - ENS: https://sepolia.app.ens.domains/morado.eth

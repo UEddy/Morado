@@ -2,6 +2,7 @@
 // happened, the baselines on the same window, and (HBAR) the agent's decision on it.
 import { ACTION, BAND, DIRECTION, day, duration, hhmm, short } from "../lib/format";
 import { hashscanTopic, mirrorMessage } from "../lib/record";
+import { Confidence } from "./Confidence";
 
 const word = (hit) => (hit ? "hit" : "miss");
 
@@ -27,6 +28,7 @@ export function ForecastList({ forecasts, now, showMarket }) {
             <div className="fl-call">
               <span className={f.direction === "buy" ? "act buy" : ""}>{DIRECTION[f.direction]}</span>
               <span className="muted">{BAND[f.band]}</span>
+              <Confidence forecast={f} />
             </div>
             <div className="fl-out">
               {s ? (

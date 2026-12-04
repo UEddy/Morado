@@ -11,7 +11,7 @@
 - **Live site:** https://trymorado.vercel.app
 - **Ask the twin** (no wallet, no signup): https://trymorado.vercel.app/ask. Every question and the crowd's answer are sealed on their own Hedera topic.
 - **The live track record**, read from Hedera as the page loads: https://trymorado.vercel.app/record
-- **The forecast record itself:** Hedera testnet topic [`0.0.11734017`](https://hashscan.io/testnet/topic/0.0.11734017), where each of the 32 personas signs its own answer from its own Hedera account before the forecast; forecasts before Dec 5 are on [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504)
+- **The forecast record itself:** Hedera testnet topic [`0.0.11734017`](https://hashscan.io/testnet/topic/0.0.11734017), where each of the 32 personas signs its own answer from its own Hedera account before the forecast; forecasts before the Dec 5, 06:00 UTC window are on [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504)
 - **For judges:** [JUDGES.md](JUDGES.md), a two-minute path with every claim checkable
 
 I built Morado solo for ETHGlobal Agentic Markets.
@@ -35,6 +35,7 @@ How Morado decides, in [`agent/rule.mjs`](agent/rule.mjs) and [`agent/run.mjs`](
 - At most 6 trades a day, at most 1% slippage from the SaucerSwap quote.
 - It **skips** a trade whose expected network fee is above 2% of its size, both at mainnet prices. Gas is sized from the mirror node's estimate plus 20%.
 - It runs on Hedera Agent Kit v4: its four guardrails are kit policies checked before any swap is built, its HCS messages go out through the core consensus plugin, and the SaucerSwap V2 swap is a custom kit plugin ([`agent/kit.mjs`](agent/kit.mjs)).
+- Confidence gate: each forecast carries a calibrated confidence from training windows only. Below the training base rate the agent holds ("low confidence: <value> vs <threshold>" on HCS) and the hook keeps its fee ([`lib/confidence.mjs`](lib/confidence.mjs)).
 - Every swap's memo is `morado forecast <HCS sequence>`. Every decision, including holds and skips with their reasons, is written to the HCS topic with the forecast it followed.
 
 It runs on Hedera testnet, so no real funds are at risk. The testnet SaucerSwap pool prices HBAR far from the market (it filled near $2.19 per HBAR), so I value every trade and the profit and loss at the **mainnet** SaucerSwap V2 WHBAR/USDC price. Everywhere it says: executed on testnet, measured at mainnet prices. Its first trade bought $2.87 of HBAR at $0.0483 and paid $0.126 in fees, 4.4% of the trade. That is why the fee rule exists: under it, that trade would have been skipped. The site shows the live book against simply holding.
@@ -120,7 +121,7 @@ Baselines on all 488 test windows, direction: ETH persistence 34.4%, momentum 29
 
 | What | Where |
 |---|---|
-| Forecast record (HCS topics) | Hedera testnet [`0.0.11734017`](https://hashscan.io/testnet/topic/0.0.11734017) from Dec 5, 00:00 UTC (submit key 1 of the agent and 32 persona accounts); [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504) before |
+| Forecast record (HCS topics) | Hedera testnet [`0.0.11734017`](https://hashscan.io/testnet/topic/0.0.11734017) from the Dec 5, 06:00 UTC window (submit key 1 of the agent and 32 persona accounts); [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504) before |
 | Persona accounts | 32 Hedera testnet accounts, `0.0.11733976` to `0.0.11734016`, listed in [`data/persona-accounts.json`](data/persona-accounts.json) and on [/personas](https://trymorado.vercel.app/personas) |
 | Ask the twin record (HCS topic) | Hedera testnet, [`0.0.11733977`](https://hashscan.io/testnet/topic/0.0.11733977) |
 | Agent account | Hedera testnet [`0.0.11724667`](https://hashscan.io/testnet/account/0.0.11724667) |

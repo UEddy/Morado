@@ -21,9 +21,12 @@ import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
 import { SAUCER, estimateGas, gasPriceTinybar, idToAddress, mainnetHbarUsd, path, quoteExactInput, routerAbi } from "../scripts/lib/saucerswap.mjs";
 import { decide, minOut, memo } from "./rule.mjs";
 import { agentKit } from "./kit.mjs";
+import { confidenceOf, lowConfidenceReason } from "../lib/confidence.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const deployments = JSON.parse(readFileSync(`${root}data/sepolia.json`, "utf8"));
+// Training-only confidence per forecast class (lib/confidence.mjs): below the base rate, no fee change and no trade.
+const calibration = JSON.parse(readFileSync(`${root}data/calibration.json`, "utf8"));
 const HOOK_ABI = parseAbi(["function setFee(uint24 newFee, uint64 hcsSequence)", "function fee() view returns (uint24)", "function lastHcsSequence() view returns (uint64)", "function lastUpdate() view returns (uint64)"]);
 // ENSv2 PermissionedResolver: writes take the DNS-encoded name; reads go through the Universal Resolver (ensjs),
 // since the resolver does not answer the old text(bytes32,string) call directly.
@@ -75,7 +78,9 @@ async function fee({ dryRun }) {
     const want = feeForBand(eth.band);
     const [cur, lastSeq, lastUpdate] = await Promise.all(["fee", "lastHcsSequence", "lastUpdate"].map((f) => pub.readContract({ address: hook, abi: HOOK_ABI, functionName: f })));
     const sealedAt = Number(String(eth.consensusTimestamp).split(".")[0]);
+    const conf = confidenceOf(calibration, "eth", "band", eth.band);
     if (Number(lastSeq) === eth.seq && Number(lastUpdate) >= sealedAt) console.log(`hook already follows forecast ${eth.seq} (fee ${cur})`);
+    else if (conf?.low) console.log(`fee unchanged at ${cur} for forecast ${eth.seq} (band ${eth.band}): ${lowConfidenceReason(conf)}`);
     else if (Number(lastUpdate) && Date.now() / 1000 < Number(lastUpdate) + 3600) console.log("hook updated less than an hour ago; skipping");
     else if (dryRun) console.log(`would set fee ${cur} -> ${want} (band ${eth.band}, forecast ${eth.seq})`);
     else console.log(`hook fee ${cur} -> ${want} for forecast ${eth.seq}: ${await send({ address: hook, abi: HOOK_ABI, functionName: "setFee", args: [want, BigInt(eth.seq)] })}`);
@@ -158,7 +163,10 @@ async function trade({ dryRun }) {
   const priceUsd = await mainnetHbarUsd();
   const tradable = tinybar > HBAR_RESERVE ? tinybar - HBAR_RESERVE : 0n;
   // HBAR is wrapped to WHBAR by the router, so the agent's HBAR (above the fee reserve) is its WHBAR side.
-  const d = decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday);
+  const conf = confidenceOf(calibration, "hbar", "direction", f.direction);
+  const d = conf?.low
+    ? { action: "hold", reason: lowConfidenceReason(conf) }
+    : decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday);
   console.log(JSON.stringify({ forecast: { seq: f.seq, direction: f.direction, band: f.band }, tradesToday, balances, priceUsd, decision: d }));
   if (d.action === "hold") return write(agentMessage({ forecastSeq: f.seq, action: "hold", reason: d.reason, priceUsd, balances }));
 

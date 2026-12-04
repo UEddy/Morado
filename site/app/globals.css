@@ -1235,6 +1235,17 @@ footer {
 .fl-call .muted {
   font-size: 17px;
 }
+.fl-call .conf,
+.fc .conf {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 6px;
+}
+.fc .conf {
+  display: block;
+  margin: 0 0 8px;
+}
 .fl-out b {
   font-weight: 500;
 }

@@ -11,7 +11,7 @@ On the homepage the price line breaks into the crowd: every star is a persona, s
 
 ## 2. Verify it on Hedera (15 to 45 s)
 
-Click "Sealed on Hedera, message N". HashScan opens the message on topic `0.0.11734017` (forecasts before Dec 5: `0.0.11726504`). Check that its consensus time is before the window's `start`, which is in the message (Unix seconds).
+Click "Sealed on Hedera, message N". HashScan opens the message on topic `0.0.11734017` (forecasts before the Dec 5, 06:00 UTC window: `0.0.11726504`). Check that its consensus time is before the window's `start`, which is in the message (Unix seconds).
 
 - The forecast's `answers` field is a SHA-256 hash and `answersSeq` names the message holding every persona's answer, reason and market context. It is linked as "persona answers" on the [record page](https://trymorado.vercel.app/record).
 - Raw JSON from the mirror node: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11734017/messages (and 0.0.11726504 for earlier forecasts)

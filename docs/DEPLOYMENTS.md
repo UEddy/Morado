@@ -300,7 +300,24 @@ Every free-text answer from Ask the twin, and each preset once, is sealed on its
 - From the window after the switch, each persona submits its own answer (`{"type":"answer",...}`) signed and paid by its own account, then the agent submits the full answers message and the forecast, which carries their hash and `answerSeqs`, the persona answers' sequence numbers. A persona that fails to submit is listed as null; the forecast still goes out. No extra model call: the answers are the ones the forecast already uses.
 - Every reader joins by topic and sequence ([`ledger/topics.mjs`](../ledger/topics.mjs)); a forecast's score and the agent's decision go to the forecast's own topic. The hook's `setFee` takes the sequence number without a monotonic check, so restarting sequences on the new topic is safe; the agent also compares the hook's last update time with the forecast's.
 - ENS: the forecaster may write only `latest-forecast` on the two market names, so it cannot add a persona's Hedera account to its ENS name. The accounts are listed in `data/persona-accounts.json` and on /personas. Adding them as `hedera-account` text records needs the owner key: `scripts/m6/persona-hedera-ens.mjs` prints the 32 `cast send` commands to run Local.
-- Done Dec 4, run [47413959137](https://github.com/UEddy/Morado/actions/runs/47413959137): 32 accounts created (`0.0.11733976` to `0.0.11734016`, listed in `data/persona-accounts.json`), each with 2 testnet HBAR and its persona's name as memo, and topic `0.0.11734017` (submit key a threshold 1 KeyList of 33 keys, no admin key, auto-renew paid by the agent), checked on the mirror node. Forecasts move to it from the 2026-12-05 00:00 UTC window (`ledger/topics.mjs`); earlier forecasts, their scores and decisions stay on `0.0.11726504`.
+- Done Dec 4, run [47413959137](https://github.com/UEddy/Morado/actions/runs/47413959137): 32 accounts created (`0.0.11733976` to `0.0.11734016`, listed in `data/persona-accounts.json`), each with 2 testnet HBAR and its persona's name as memo, and topic `0.0.11734017` (submit key a threshold 1 KeyList of 33 keys, no admin key, auto-renew paid by the agent), checked on the mirror node. Forecasts move to it from the 2026-12-05 06:00 UTC window (`ledger/topics.mjs`): GitHub fired the 17:25 schedule late, at 19:48 UTC, and that run sealed the 00:00 window on the first topic before the switch was on main; earlier forecasts, their scores and decisions stay on `0.0.11726504`.
+
+## 15. Confidence gating
+
+Each forecast class gets a calibrated confidence from training windows only (`scripts/confidence.mjs`, written into `data/calibration.json` under `confidence`; no model calls, no test windows): the twin's hit rate for that call on its 30 answered training windows, shrunk toward the class's training base rate with 3 pseudo-windows, `(hits + 3 base) / (calls + 3)`. The threshold is that base rate, from all 972 ETH and 972 HBAR training windows. The calibration's own version (`28c139fce226`) is unchanged, so the twin, its prompts and the backtest are untouched.
+
+- Agent: when the HBAR direction call's confidence is below its base rate, it holds and the HCS decision says `low confidence: <value> vs <threshold>` (two decimals).
+- Hook: when the ETH band call's confidence is below its base rate, the fee is left unchanged (logged in the run). `latest-forecast` on ENS still updates.
+- The homepage and /market pages show both confidences beside each forecast.
+
+| Call | Confidence vs base rate (hits of calls, training) |
+|---|---|
+| ETH direction | buy 45% vs 33% (4 of 8), sell 43% vs 33% (5 of 11), neutral 29% vs 33% (3 of 11) |
+| ETH band | low 38% vs 33% (4 of 10), normal 36% vs 33% (4 of 11), high 17% vs 33% (1 of 9) |
+| HBAR direction | buy 33% vs 30% (4 of 12), sell 41% vs 36% (3 of 7), neutral 29% vs 33% (3 of 11) |
+| HBAR band | low 25% vs 33% (2 of 9), normal 18% vs 33% (2 of 14), high 30% vs 33% (2 of 7) |
+
+With 30 training windows per market these are rough: only ETH buy and sell, ETH low and normal, and HBAR buy and sell clear their base rates.
 
 ## Packages (npm, Dec 4)
 
