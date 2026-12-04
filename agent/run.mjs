@@ -19,7 +19,7 @@ import { key, readAll } from "../ledger/topics.mjs";
 import { feeForBand } from "../lib/fees.mjs";
 import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
 import { SAUCER, estimateGas, gasPriceTinybar, idToAddress, mainnetHbarUsd, path, quoteExactInput, routerAbi } from "../scripts/lib/saucerswap.mjs";
-import { decide, minOut, memo } from "./rule.mjs";
+import { decide, minOut, memo, sizeShare } from "./rule.mjs";
 import { agentKit } from "./kit.mjs";
 import { confidenceOf, lowConfidenceReason } from "../lib/confidence.mjs";
 
@@ -166,7 +166,7 @@ async function trade({ dryRun }) {
   const conf = confidenceOf(calibration, "hbar", "direction", f.direction);
   const d = conf?.low
     ? { action: "hold", reason: lowConfidenceReason(conf) }
-    : decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday);
+    : decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday, undefined, sizeShare(conf));
   console.log(JSON.stringify({ forecast: { seq: f.seq, direction: f.direction, band: f.band }, tradesToday, balances, priceUsd, decision: d }));
   if (d.action === "hold") return write(agentMessage({ forecastSeq: f.seq, action: "hold", reason: d.reason, priceUsd, balances }));
 
@@ -205,7 +205,7 @@ async function trade({ dryRun }) {
   const feeHbar = ((est ?? FALLBACK_GAS) * gasPrice) / 1e8 + (tokenIn === "USDC" ? await approveFeeHbar(mirror) : 0);
   const feeUsd = feeHbar * priceUsd;
   console.log(JSON.stringify({ gasEstimate: est, gasLimit, gasPrice, feeHbar, feeUsd, tradeUsd }));
-  const base = { forecastSeq: f.seq, priceUsd, balances, amountIn: Number(amountIn) / (tokenIn === "USDC" ? 1e6 : 1e8), tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit };
+  const base = { forecastSeq: f.seq, sizeReason: d.sizeReason, priceUsd, balances, amountIn: Number(amountIn) / (tokenIn === "USDC" ? 1e6 : 1e8), tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit };
   // The swap tool, under the kit's policies: 25% of the balance, 6 trades a day, 1% slippage, 2% fee share.
   const out = await kit.swap({
     action: d.action,

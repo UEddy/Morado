@@ -62,7 +62,7 @@ export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outc
 
 // The agent's decision for one forecast, written once per HBAR forecast window: a trade (with its Hedera
 // transaction ID), a hold, or a skip with its reason. Executed on testnet; valued at the mainnet pool price.
-export function agentMessage({ forecastSeq, action, reason, priceUsd, balances, amountIn, tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit, tx, note }) {
+export function agentMessage({ forecastSeq, action, reason, priceUsd, balances, amountIn, tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit, tx, note, sizeReason }) {
   return encode({
     v: SCHEMA,
     type: "agent",
@@ -70,6 +70,7 @@ export function agentMessage({ forecastSeq, action, reason, priceUsd, balances, 
     forecast: forecastSeq,
     action,
     ...(reason ? { reason } : {}),
+    ...(sizeReason ? { sizeReason } : {}),
     priceUsd: Number(priceUsd.toFixed(6)),
     pricedAt: "mainnet SaucerSwap V2 WHBAR/USDC 0.15%",
     balances,
@@ -79,6 +80,12 @@ export function agentMessage({ forecastSeq, action, reason, priceUsd, balances, 
     ...(tx ? { tx } : {}),
     ...(note ? { note } : {}),
   });
+}
+
+// The input hashes (lib/input-hashes.mjs) with the commit they were computed from: one message, posted once.
+export function inputsMessage({ commit, repo, hashes }) {
+  if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error("commit must be a full 40 character SHA-1");
+  return encode({ v: SCHEMA, type: "inputs", repo, commit, swaps: hashes.swaps, cards: hashes.cards });
 }
 
 // Joins the chunks of one HCS message (mirror rows carry chunk_info) and parses Morado's JSON.

@@ -11,6 +11,57 @@ import { feePct, HOOK } from "../lib/hook";
 
 const HOOK_ADDRESS = HOOK.address;
 
+// The agent's book beside simply holding, at mainnet prices, for the /record side-by-side with the twin's live scores.
+export function AgentBook({ book, price }) {
+  return (
+    <div className="rt">
+      <div className="rt-head">
+        <span className="tag tag-live">LIVE</span>
+        <b>The agent against holding</b>
+        {book && (
+          <span className="num muted">
+            {book.decisions} decisions
+          </span>
+        )}
+      </div>
+      {!book || price === null ? (
+        <p className="state">No agent decision is recorded yet, or the mainnet price did not answer, so no figure is shown rather than an old one.</p>
+      ) : (
+        <>
+          <table>
+            <thead>
+              <tr>
+                <th>At mainnet price {usd(price, 4)}</th>
+                <th>HBAR</th>
+                <th>USDC</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="twin">
+                <th>The agent</th>
+                <td className="num">{book.book.hbar.toFixed(2)}</td>
+                <td className="num">{book.book.usdc.toFixed(2)}</td>
+                <td className="num">{usd(book.valueUsd)}</td>
+              </tr>
+              <tr>
+                <th>Simply holding</th>
+                <td className="num">{book.start.hbar.toFixed(2)}</td>
+                <td className="num">{book.start.usdc.toFixed(2)}</td>
+                <td className="num">{usd(book.holdValueUsd)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="state">
+            Against holding: <b className="num">{usd(book.pnlUsd)}</b>, after <span className="num">{usd(book.feesUsd)}</span> in network fees.{" "}
+            {book.traded} traded, {book.held} held, {book.skipped} skipped. Executed on testnet, measured at mainnet prices (SaucerSwap V2 WHBAR/USDC 0.15%).
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AgentPanel({ decisions, book, limit = 4, compact }) {
   const rows = [...decisions].reverse().slice(0, limit);
   return (
@@ -57,6 +108,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                     </>
                   )}
                   {d.reason && <span className="muted">{d.reason} </span>}
+                  {d.sizeReason && !compact && <span className="muted">{d.sizeReason}. </span>}
                   <a href={hashscanTopic(d.forecast, d.topic)} target="_blank" rel="noreferrer">
                     forecast <span className="num">{d.forecast}</span>
                   </a>

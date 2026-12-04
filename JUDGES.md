@@ -52,6 +52,16 @@ Homepage, "Every trader has a name", or https://trymorado.vercel.app/personas. T
 - `eth.morado.eth` and `hbar.morado.eth` hold `latest-forecast`, which the forecaster key rewrites after each forecast. It is the only record that key may set: `node scripts/m6/ens-permissions.mjs` simulates writes from its address and shows every other record refused with `EACUnauthorizedAccountRoles`.
 - Every name and record: `SITE_URL=https://trymorado.vercel.app node scripts/m4/verify-fleet.mjs`
 
+## 7. Verify the inputs (optional)
+
+The twin's inputs are pinned on Hedera: one `inputs` message on the forecast topic has the SHA-256 of the ETH and HBAR swap datasets, of each persona cards file, and the commit they came from. Recompute them:
+
+```sh
+git clone https://github.com/UEddy/Morado && cd Morado && git checkout <commit in the message>
+node scripts/verify-inputs.mjs        # prints "match" for each hash, exits 1 on a mismatch
+(cd data/eth/swaps && sha256sum *.csv.gz | sha256sum)    # the same ETH hash by hand
+```
+
 ## If something looks off
 
 https://trymorado.vercel.app/status reads every source live: the latest forecast per market, scoring, the topic, the agent, the Ask topic and its balance, the hook, the ENS records, the mainnet price and the backtest's progress. A source that does not answer is shown as not answering, never as old data.

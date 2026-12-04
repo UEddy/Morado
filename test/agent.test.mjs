@@ -103,3 +103,21 @@ test("the shipped confidence table comes from training windows only and leaves t
     for (const part of ["direction", "band"]) for (const v of Object.values(c[part])) assert.ok(v.confidence > 0 && v.confidence < 1 && v.base > 0);
   }
 });
+
+test("confidence-weighted sizing: floor 10%, cap 25%, by how far confidence exceeds the base rate", async () => {
+  const { sizeShare, SIZING } = await import("../agent/rule.mjs");
+  const near = sizeShare({ value: 0.31, threshold: 0.3 });
+  assert.ok(Math.abs(near.share - (0.1 + 0.15 * 0.05)) < 1e-9);
+  assert.equal(sizeShare({ value: 0.3, threshold: 0.3 }).share, SIZING.floorShare);
+  assert.equal(sizeShare({ value: 0.9, threshold: 0.3 }).share, 0.25);
+  assert.equal(sizeShare({ value: 0.5, threshold: 0.3 }).share, 0.25);
+  assert.ok(Math.abs(sizeShare({ value: 0.4, threshold: 0.3 }).share - (0.1 + 0.15 * 0.5)) < 1e-9);
+  assert.match(sizeShare({ value: 0.409, threshold: 0.3632 }).reason, /^size \d+\.\d% of the balance .*confidence 0\.41 is 0\.05 above the 0\.36 base rate$/);
+  assert.equal(sizeShare(null).share, 0.25);
+  const d = decide({ seq: 1, direction: "buy", strong: true, band: "normal" }, { usdc: 100, whbar: 0 }, 0, undefined, sizeShare({ value: 0.4, threshold: 0.3 }));
+  assert.equal(d.action, "buy_whbar");
+  assert.ok(Math.abs(d.spendUsdc - 100 * 0.175) < 1e-9);
+  assert.ok(d.sizeReason);
+  // sizing can only lower the cap, never raise it
+  assert.equal(decide({ seq: 1, direction: "buy", strong: true, band: "normal" }, { usdc: 100, whbar: 0 }, 0, undefined, { share: 0.9 }).spendUsdc, 25);
+});

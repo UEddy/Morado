@@ -5,6 +5,9 @@ import { full, hashscanTopic, MIRROR, TOPICS } from "../../lib/record";
 import { LiveTable, BacktestTable } from "../../components/Results";
 import { ForecastList } from "../../components/Record";
 import { hook } from "../../lib/hook";
+import { hbarUsd } from "../../lib/hbar";
+import { AgentBook } from "../../components/Powers";
+import { agentBook } from "../../../lib/agent-pnl.mjs";
 import { day, hhmm, nextRun } from "../../lib/format";
 
 export const revalidate = 60;
@@ -12,7 +15,8 @@ export const metadata = { title: "The record, Morado" };
 
 export default async function RecordPage() {
   const now = Date.now() / 1000;
-  const [rec, hk] = await Promise.all([full(), hook()]);
+  const [rec, hk, price] = await Promise.all([full(), hook(), hbarUsd()]);
+  const book = rec.ok && price ? agentBook(rec.agent, price) : null;
   const firstOpen = rec.ok ? rec.forecasts.filter((f) => !f.score).map((f) => f.end).sort()[0] : null;
   const firstScoreAt = firstOpen ? hhmm(firstOpen + 35 * 60) : hhmm(nextRun(now));
   const complete = Object.values(results.markets).every((m) => m.complete);
@@ -45,6 +49,21 @@ export default async function RecordPage() {
               Object.entries(crowd.markets).map(([k, m]) => <LiveTable key={k} name={m.name} t={rec.tally[k]} firstScoreAt={firstScoreAt} />)
             ) : (
               <p className="state">The Hedera mirror node did not answer ({rec.error}), so the live record is not shown rather than shown stale.</p>
+            )}
+          </div>
+        </section>
+
+        <section className="block first">
+          <span className="kicker">HBAR, side by side</span>
+          <h2 className="h2">The call, and what the agent did with it.</h2>
+          <div className="tables">
+            {rec.ok ? (
+              <>
+                <LiveTable name={crowd.markets.hbar.name} t={rec.tally.hbar} firstScoreAt={firstScoreAt} />
+                <AgentBook book={book} price={price} />
+              </>
+            ) : (
+              <p className="state">The Hedera mirror node did not answer, so neither is shown rather than shown stale.</p>
             )}
           </div>
         </section>

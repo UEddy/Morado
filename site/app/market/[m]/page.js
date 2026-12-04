@@ -11,6 +11,7 @@ import { agentBook } from "../../../../lib/agent-pnl.mjs";
 import { AgentPanel, HookPanel } from "../../../components/Powers";
 import { ForecastList } from "../../../components/Record";
 import { ensApp } from "../../../components/Ens";
+import { BotsStat } from "../../../components/BotsStat";
 import { BAND, DIRECTION, duration, hhmm, hhmmss, nextRun, pct, windowText } from "../../../lib/format";
 import { hashscanTopic } from "../../../lib/record";
 
@@ -63,6 +64,9 @@ export default async function Market({ params }) {
         <section className="page-head">
           <span className="kicker">Market</span>
           <h1 className="h2">{mk.name}</h1>
+          {m === "hbar" && mk.personas.find((p) => p.label === "automated-traders") && (
+            <BotsStat bots={mk.personas.find((p) => p.label === "automated-traders")} wallets={mk.summary.wallets} days={mk.summary.days} />
+          )}
           <p className="lead-p">
             <span className="num">{fmt(mk.summary.swaps)}</span> swaps by <span className="num">{fmt(mk.summary.wallets)}</span> wallets over{" "}
             <span className="num">{mk.summary.days}</span> days, grouped into <span className="num">{mk.personas.length}</span> personas. The largest,{" "}

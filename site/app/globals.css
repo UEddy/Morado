@@ -1453,3 +1453,30 @@ code {
   display: block;
   font-size: 11px;
 }
+
+.bots-stat {
+  margin: 4px 0 22px;
+  display: grid;
+  gap: 6px;
+  max-width: none;
+  padding-left: 16px;
+  border-left: 2px solid var(--starlight);
+}
+.bots-big {
+  font-family: var(--serif);
+  font-weight: 340;
+  font-size: clamp(26px, 3.1vw, 38px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.bots-big .num {
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+.bots-sub {
+  color: var(--muted);
+  font-size: 14px;
+}
+.page-head .bots-stat {
+  margin: 20px 0 0;
+}

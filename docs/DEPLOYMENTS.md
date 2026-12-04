@@ -321,6 +321,12 @@ Each forecast class gets a calibrated confidence from training windows only (`sc
 
 With 30 training windows per market these are rough: only ETH buy and sell, ETH low and normal, and HBAR buy and sell clear their base rates.
 
+## 16. Sizing, the side-by-side, and the input hashes
+
+- **Sizing** (`agent/rule.mjs`, `sizeShare`): share = 10% + 15% x min(1, (confidence - base rate) / 0.20), from `data/calibration.json` (training windows only). On today's table: HBAR buy 33% vs 30% sizes at 11.9% of the balance, HBAR sell 41% vs 36% at 13.4%; a call 0.20 or more above its base rate would use the 25% cap. A call below its base rate is held by the gate and never sized. The reason goes on the HCS `agent` message as `sizeReason`. The kit's "Max share per trade" policy still checks 25%. A smaller trade makes the fixed network fee a larger share of it, so the 2% fee rule can skip trades the cap would have allowed.
+- **/record side by side:** the HBAR twin's live hit rates against persistence and momentum, beside the agent's book against simply holding, valued at the mainnet SaucerSwap V2 price (the same `agentBook` as /market/hbar).
+- **Input hashes:** `inputs.yml` (dispatch, on main) runs `scripts/inputs/publish.mjs`, which posts one `inputs` message on the current forecast topic: `sha256` of each market's swap listing (`sha256sum *.csv.gz | sha256sum`, 120 daily files, 2026-06-05 to 2026-12-03), of the four persona card files, and the commit. It posts nothing if the same hashes are already on the record. `scripts/verify-inputs.mjs` recomputes and compares. Status: pending the dispatch after this change reaches main.
+
 ## Packages (npm, Dec 4)
 
 | Package | Version |

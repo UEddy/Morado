@@ -35,6 +35,7 @@ How Morado decides, in [`agent/rule.mjs`](agent/rule.mjs) and [`agent/run.mjs`](
 - At most 6 trades a day, at most 1% slippage from the SaucerSwap quote.
 - It **skips** a trade whose expected network fee is above 2% of its size, both at mainnet prices. Gas is sized from the mirror node's estimate plus 20%.
 - It runs on Hedera Agent Kit v4: its four guardrails are kit policies checked before any swap is built, its HCS messages go out through the core consensus plugin, and the SaucerSwap V2 swap is a custom kit plugin ([`agent/kit.mjs`](agent/kit.mjs)).
+- Sizing: when the gate passes, the trade is sized between 10% and the 25% cap of the balance by how far the calibrated confidence exceeds the base rate (training windows only), and the HCS message says why ("size 13.4% of the balance ... confidence 0.41 is 0.05 above the 0.36 base rate"). The fee rule can still skip a small trade.
 - Confidence gate: each forecast carries a calibrated confidence from training windows only. Below the training base rate the agent holds ("low confidence: <value> vs <threshold>" on HCS) and the hook keeps its fee ([`lib/confidence.mjs`](lib/confidence.mjs)).
 - Every swap's memo is `morado forecast <HCS sequence>`. Every decision, including holds and skips with their reasons, is written to the HCS topic with the forecast it followed.
 
@@ -106,6 +107,18 @@ Baselines on all 488 test windows, direction: ETH persistence 34.4%, momentum 29
 <!-- backtest:end -->
 
 **LIVE.** Every forecast is sealed on HCS before its window and scored after it, with persistence and momentum scored on the same window. The live tally is on the [record page](https://trymorado.vercel.app/record), read from the mirror node, never typed in here. I publish the result whether or not the twin wins.
+
+### Verify the inputs
+
+One HCS message (type `inputs`) holds the SHA-256 of the ETH and HBAR swap datasets (the daily `data/<market>/swaps/*.csv.gz` files, hashed as a `sha256sum` listing), the SHA-256 of each persona cards file (`personas.json` and `persona-text.json`, per market), and the commit they came from. Recompute them and compare with the record:
+
+```sh
+git checkout <commit named in the message>
+node scripts/verify-inputs.mjs        # reads the message from the mirror node; exits 1 on any mismatch
+# or by hand, for each market:
+(cd data/eth/swaps && sha256sum *.csv.gz | sha256sum)
+sha256sum data/eth/personas.json data/hbar/personas.json data/eth/persona-text.json data/hbar/persona-text.json
+```
 
 ## Limitations, plainly
 

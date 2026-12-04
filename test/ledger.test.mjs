@@ -57,3 +57,29 @@ test("score message carries the live baselines and still fits one chunk", async 
   assert.ok(Buffer.byteLength(s) <= 1024);
   assert.deepEqual(JSON.parse(s).baselines, { persistence: ["sell", "high"], momentum: ["buy", "high"] });
 });
+
+test("input hashes: a dataset hash is the sha256 of its sha256sum listing, and the message fits one HCS message", async () => {
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { createHash } = await import("node:crypto");
+  const { datasetHash, inputHashes } = await import("../lib/input-hashes.mjs");
+  const { inputsMessage } = await import("../ledger/messages.mjs");
+  const dir = mkdtempSync(`${tmpdir()}/swaps-`);
+  writeFileSync(`${dir}/2026-01-02.csv.gz`, "b");
+  writeFileSync(`${dir}/2026-01-01.csv.gz`, "a");
+  writeFileSync(`${dir}/notes.txt`, "ignored");
+  const h = (x) => createHash("sha256").update(x).digest("hex");
+  const d = datasetHash(dir);
+  assert.equal(d.files, 2);
+  assert.equal(d.from, "2026-01-01");
+  assert.equal(d.to, "2026-01-02");
+  assert.equal(d.sha256, h(`${h("a")}  2026-01-01.csv.gz\n${h("b")}  2026-01-02.csv.gz\n`));
+  const root = new URL("../", import.meta.url).pathname;
+  const hashes = inputHashes(root);
+  assert.equal(hashes.swaps.eth.files, 120);
+  assert.equal(Object.keys(hashes.cards).length, 4);
+  const msg = inputsMessage({ commit: "a".repeat(40), repo: "UEddy/Morado", hashes });
+  assert.ok(Buffer.byteLength(msg) <= 1024);
+  assert.equal(JSON.parse(msg).type, "inputs");
+  assert.throws(() => inputsMessage({ commit: "abc", repo: "x", hashes }));
+});

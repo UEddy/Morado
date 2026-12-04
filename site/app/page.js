@@ -13,6 +13,7 @@ import { LiveTable, BacktestTable } from "../components/Results";
 import { AgentPanel, HookPanel } from "../components/Powers";
 import { EnsTree } from "../components/Ens";
 import { Faq } from "../components/Faq";
+import { BotsStat } from "../components/BotsStat";
 import { ethHourly } from "../lib/prices";
 import { family } from "../lib/sky";
 import { BAND, DIRECTION, duration, hhmm, hhmmss, nextRun, pct, windowText } from "../lib/format";
@@ -67,6 +68,7 @@ export default async function Home() {
         <section className="hero">
           <p className="kicker-line">Trading bots look at the exact same chart, yet not a single one knows who’s taking the other side of the trade.</p>
           <h1 className="lede">Ask the crowd before the market moves.</h1>
+          <BotsStat bots={bots} wallets={hbar.summary.wallets} days={hbar.summary.days} />
           <p className="sub">
             Morado turns <span className="num">{fmt(eth.summary.wallets + hbar.summary.wallets)}</span> real wallets from two pools into{" "}
             <span className="num">{groups}</span> trader groups, asks them about the next <span className="num">6</span> hours, and seals the answer on Hedera before the
