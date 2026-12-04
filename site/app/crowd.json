@@ -1,0 +1,679 @@
+{
+ "generatedFrom": "data/<market>/personas.json, persona-text.json, persona-text.overrides.json",
+ "markets": {
+  "eth": {
+   "name": "ETH/USDC",
+   "venue": "Uniswap v3 0.05%, Ethereum",
+   "asset": "ETH",
+   "summary": {
+    "swaps": 368781,
+    "wallets": 51082,
+    "activeWallets": 12144,
+    "occasionalWallets": 38938,
+    "moveEvents": 721,
+    "from": "2026-10-05T00:00:23.000Z",
+    "to": "2026-12-03T23:59:59.000Z",
+    "days": 60
+   },
+   "personas": [
+    {
+     "id": "p01",
+     "kind": "cluster",
+     "label": "high-volume-traders",
+     "description": "These wallets generate 71.2% of total trading volume with a median swap size of $4,630. They buy on 60.8% of trades following a one percent price drop and are active in a median of 23 distinct hours of the day.",
+     "wallets": 473,
+     "trades": 160819,
+     "volumeShare": 0.7118357801635623,
+     "stats": {
+      "medianTrades": 91,
+      "medianSizeUsd": 4625.454481,
+      "buyVolumeShare": 0.5120479008584503,
+      "buyShareAfterDrop": 0.6084863075534156,
+      "tradesAfterDrop": 16615,
+      "sellShareAfterRise": 0.5061228725612287,
+      "tradesAfterRise": 9636,
+      "medianReactionMinutes": 106.48333333333333,
+      "medianActiveHours": 23
+     }
+    },
+    {
+     "id": "p02",
+     "kind": "cluster",
+     "label": "rally-sellers",
+     "description": "This group accounts for 7.1% of volume and leans toward selling after prices rise. Their sell share reaches 73.8% of trades after a price increase, with a median trade size of $6,120.",
+     "wallets": 575,
+     "trades": 13327,
+     "volumeShare": 0.07124599667328156,
+     "stats": {
+      "medianTrades": 20,
+      "medianSizeUsd": 6116.8352935,
+      "buyVolumeShare": 0.3213632188429854,
+      "buyShareAfterDrop": 0.3300613496932515,
+      "tradesAfterDrop": 2445,
+      "sellShareAfterRise": 0.7375444839857651,
+      "tradesAfterRise": 1124,
+      "medianReactionMinutes": 134.88333333333333,
+      "medianActiveHours": 12
+     }
+    },
+    {
+     "id": "p03",
+     "kind": "occasional",
+     "label": "occasional-traders",
+     "description": "Comprising 38,938 wallets, this pooled group trades only once or twice over two months. Their median trade size is $744, contributing 5.6% of the market volume.",
+     "wallets": 38938,
+     "trades": 46064,
+     "volumeShare": 0.05646512951230851,
+     "stats": {
+      "medianTrades": 1,
+      "medianSizeUsd": 744.1751495000001,
+      "buyVolumeShare": 0.3937496665962799,
+      "buyShareAfterDrop": 0.5015590200445434,
+      "tradesAfterDrop": 4490,
+      "sellShareAfterRise": 0.5788690476190477,
+      "tradesAfterRise": 2688,
+      "medianReactionMinutes": 166.13333333333333,
+      "medianActiveHours": 1
+     }
+    },
+    {
+     "id": "p04",
+     "kind": "cluster",
+     "label": "dip-accumulators",
+     "description": "These traders focus mostly on buying, with 70.3% of their total volume going into purchases. Following a price dip, 80.3% of their trades are buys, with a median order size of $3,040.",
+     "wallets": 630,
+     "trades": 13460,
+     "volumeShare": 0.04029406328098965,
+     "stats": {
+      "medianTrades": 18,
+      "medianSizeUsd": 3043.375534,
+      "buyVolumeShare": 0.7032584546840841,
+      "buyShareAfterDrop": 0.8025601241272304,
+      "tradesAfterDrop": 2578,
+      "sellShareAfterRise": 0.22188449848024316,
+      "tradesAfterRise": 987,
+      "medianReactionMinutes": 135.23333333333335,
+      "medianActiveHours": 11
+     }
+    },
+    {
+     "id": "p05",
+     "kind": "cluster",
+     "label": "frequent-micro-buyers",
+     "description": "These participants trade frequently with a median of 64 transactions but keep trade sizes tiny at $2.08. They buy heavily into downturns, with 87.3% of trades after price drops being buys.",
+     "wallets": 259,
+     "trades": 28766,
+     "volumeShare": 0.024702154717035296,
+     "stats": {
+      "medianTrades": 64,
+      "medianSizeUsd": 2.0750965,
+      "buyVolumeShare": 0.5850717088848337,
+      "buyShareAfterDrop": 0.8732177263969172,
+      "tradesAfterDrop": 2595,
+      "sellShareAfterRise": 0.21794019933554817,
+      "tradesAfterRise": 1505,
+      "medianReactionMinutes": 131.68333333333334,
+      "medianActiveHours": 22
+     }
+    },
+    {
+     "id": "p06",
+     "kind": "cluster",
+     "label": "balanced-large-traders",
+     "description": "This cluster executes larger orders with a median size of $5,380 and is active in a median of only 4 distinct hours of the day. They maintain a balanced pattern, buying 45.7% of the time after drops and selling 56.5% after price increases.",
+     "wallets": 1052,
+     "trades": 5543,
+     "volumeShare": 0.022787733652496842,
+     "stats": {
+      "medianTrades": 5,
+      "medianSizeUsd": 5381.715902,
+      "buyVolumeShare": 0.4298021214427701,
+      "buyShareAfterDrop": 0.4567901234567901,
+      "tradesAfterDrop": 972,
+      "sellShareAfterRise": 0.5651260504201681,
+      "tradesAfterRise": 476,
+      "medianReactionMinutes": 145.08333333333331,
+      "medianActiveHours": 4
+     }
+    },
+    {
+     "id": "p07",
+     "kind": "cluster",
+     "label": "large-rally-sellers",
+     "description": "These wallets trade infrequently but move large sizes, with a median of $7,200 per transaction. They almost exclusively sell into strength, with 98.5% of trades being sells after a one percent price rise.",
+     "wallets": 895,
+     "trades": 4735,
+     "volumeShare": 0.021982256977365056,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 7203.461888,
+      "buyVolumeShare": 0.04232260192143382,
+      "buyShareAfterDrop": 0.023668639053254437,
+      "tradesAfterDrop": 1014,
+      "sellShareAfterRise": 0.9854014598540146,
+      "tradesAfterRise": 411,
+      "medianReactionMinutes": 110.98333333333332,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p08",
+     "kind": "cluster",
+     "label": "large-dip-buyers",
+     "description": "Wallets in this group trade large sizes around $9,060 and commit 90.4% of their volume to buying. Following a market dip, 94.9% of their trades are purchase orders.",
+     "wallets": 736,
+     "trades": 3806,
+     "volumeShare": 0.021389025611971514,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 9057.521677,
+      "buyVolumeShare": 0.9038514286763732,
+      "buyShareAfterDrop": 0.9488320355951056,
+      "tradesAfterDrop": 899,
+      "sellShareAfterRise": 0.07738095238095238,
+      "tradesAfterRise": 336,
+      "medianReactionMinutes": 110.48333333333333,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p09",
+     "kind": "cluster",
+     "label": "patient-rally-sellers",
+     "description": "These traders wait a median of over four hours after price moves to execute large trades with a median size of $4,750. Every one of their 87 trades following a price rise was a sell.",
+     "wallets": 557,
+     "trades": 2801,
+     "volumeShare": 0.010347258736868177,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 4746.8981165000005,
+      "buyVolumeShare": 0.03988259340598261,
+      "buyShareAfterDrop": 0.030534351145038167,
+      "tradesAfterDrop": 131,
+      "sellShareAfterRise": 1,
+      "tradesAfterRise": 87,
+      "medianReactionMinutes": 250.68333333333334,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p10",
+     "kind": "cluster",
+     "label": "active-small-rally-sellers",
+     "description": "This cohort trades regularly, logging a median of 66 swaps of around $190 across 19 hours of the day. They lean toward exiting during uptrends, selling 75.6% of the time after a rise.",
+     "wallets": 363,
+     "trades": 37519,
+     "volumeShare": 0.006387258385105989,
+     "stats": {
+      "medianTrades": 66,
+      "medianSizeUsd": 189.614103,
+      "buyVolumeShare": 0.32194049437435285,
+      "buyShareAfterDrop": 0.44237050863275784,
+      "tradesAfterDrop": 2143,
+      "sellShareAfterRise": 0.755685510071475,
+      "tradesAfterRise": 1539,
+      "medianReactionMinutes": 129.68333333333334,
+      "medianActiveHours": 19
+     }
+    },
+    {
+     "id": "p11",
+     "kind": "cluster",
+     "label": "patient-dip-buyers",
+     "description": "These wallets take a median of 243 minutes to react to market moves and focus almost entirely on buying. A dominant 95.0% of their trades following a price drop are buy orders.",
+     "wallets": 473,
+     "trades": 2376,
+     "volumeShare": 0.0050896704001383184,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 3101.387523,
+      "buyVolumeShare": 0.9237532925401437,
+      "buyShareAfterDrop": 0.95,
+      "tradesAfterDrop": 180,
+      "sellShareAfterRise": 0.021505376344086023,
+      "tradesAfterRise": 93,
+      "medianReactionMinutes": 242.98333333333332,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p12",
+     "kind": "cluster",
+     "label": "micro-dip-buyers",
+     "description": "Trading tiny amounts with a median size of $1.89, this group directs 71.0% of its total volume toward buying. When the price dips, 91.3% of their trades are purchases.",
+     "wallets": 347,
+     "trades": 4055,
+     "volumeShare": 0.004139429219288132,
+     "stats": {
+      "medianTrades": 10,
+      "medianSizeUsd": 1.887896,
+      "buyVolumeShare": 0.7096485172943898,
+      "buyShareAfterDrop": 0.9125475285171103,
+      "tradesAfterDrop": 526,
+      "sellShareAfterRise": 0.26519337016574585,
+      "tradesAfterRise": 181,
+      "medianReactionMinutes": 158.98333333333332,
+      "medianActiveHours": 8
+     }
+    },
+    {
+     "id": "p13",
+     "kind": "cluster",
+     "label": "balanced-small-traders",
+     "description": "These wallets execute around 18 transactions each with a median size of $149. They show moderate responses to both moves, buying on 56.8% of trades after dips and selling on 69.5% after rises.",
+     "wallets": 897,
+     "trades": 18548,
+     "volumeShare": 0.0016801257419983638,
+     "stats": {
+      "medianTrades": 18,
+      "medianSizeUsd": 148.5,
+      "buyVolumeShare": 0.44664456465583285,
+      "buyShareAfterDrop": 0.5681818181818182,
+      "tradesAfterDrop": 880,
+      "sellShareAfterRise": 0.6952054794520548,
+      "tradesAfterRise": 584,
+      "medianReactionMinutes": 162.48333333333335,
+      "medianActiveHours": 9
+     }
+    },
+    {
+     "id": "p14",
+     "kind": "cluster",
+     "label": "small-dip-accumulators",
+     "description": "This group swaps modest amounts with a median size of $222, a median of four times per wallet over sixty days. They buy into price drops, with 96.2% of post-dip transactions being buys.",
+     "wallets": 740,
+     "trades": 3495,
+     "volumeShare": 0.00045734860925819543,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 222.40427025,
+      "buyVolumeShare": 0.720443226435443,
+      "buyShareAfterDrop": 0.9616204690831557,
+      "tradesAfterDrop": 469,
+      "sellShareAfterRise": 0.10833333333333334,
+      "tradesAfterRise": 240,
+      "medianReactionMinutes": 132.43333333333334,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p15",
+     "kind": "cluster",
+     "label": "small-rally-sellers",
+     "description": "With a median transaction size of $124, these wallets trade selectively across three hours of the day. They prefer selling into strength, as 76.4% of trades after a price increase are sells.",
+     "wallets": 1020,
+     "trades": 5849,
+     "volumeShare": 0.00038066177588648307,
+     "stats": {
+      "medianTrades": 5,
+      "medianSizeUsd": 123.82448775,
+      "buyVolumeShare": 0.3208017763042143,
+      "buyShareAfterDrop": 0.42857142857142855,
+      "tradesAfterDrop": 385,
+      "sellShareAfterRise": 0.7644628099173554,
+      "tradesAfterRise": 242,
+      "medianReactionMinutes": 119.33333333333334,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p16",
+     "kind": "cluster",
+     "label": "slow-small-dip-buyers",
+     "description": "These participants react slowly, with a median wait of over 280 minutes after a market move before trading. When they do trade after price drops, 67.2% of their small $139 orders are buys.",
+     "wallets": 979,
+     "trades": 5796,
+     "volumeShare": 0.00034462059756493126,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 138.777085,
+      "buyVolumeShare": 0.5660779554954761,
+      "buyShareAfterDrop": 0.6721311475409836,
+      "tradesAfterDrop": 61,
+      "sellShareAfterRise": 0.3333333333333333,
+      "tradesAfterRise": 24,
+      "medianReactionMinutes": 280.78333333333336,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p17",
+     "kind": "cluster",
+     "label": "slow-small-sellers",
+     "description": "Wallets here wait nearly five hours after price shifts to execute small $127 transactions. They focus on exiting during rallies, with 90.2% of trades after a rise being sells.",
+     "wallets": 950,
+     "trades": 4905,
+     "volumeShare": 0.00026914884582127595,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 127.26513975,
+      "buyVolumeShare": 0.3321860869997497,
+      "buyShareAfterDrop": 0.25,
+      "tradesAfterDrop": 28,
+      "sellShareAfterRise": 0.9019607843137255,
+      "tradesAfterRise": 51,
+      "medianReactionMinutes": 287.2833333333333,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p18",
+     "kind": "cluster",
+     "label": "small-pure-sellers",
+     "description": "These traders rarely buy, with purchases accounting for only 3.4% of their volume at a median size of $100. Following a price rise, 100.0% of their trades are sales.",
+     "wallets": 597,
+     "trades": 3210,
+     "volumeShare": 0.00019207386612351038,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 100.0426105,
+      "buyVolumeShare": 0.03418356158124819,
+      "buyShareAfterDrop": 0.004291845493562232,
+      "tradesAfterDrop": 233,
+      "sellShareAfterRise": 1,
+      "tradesAfterRise": 166,
+      "medianReactionMinutes": 142.38333333333333,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p19",
+     "kind": "cluster",
+     "label": "micro-rally-sellers",
+     "description": "Trading minute amounts with a median size of $2.53, these wallets participate very infrequently over sixty days. When prices increase, they sell almost exclusively, recording 94.9% sell trades after a rise.",
+     "wallets": 283,
+     "trades": 1831,
+     "volumeShare": 0.000005177843698864936,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 2.529783,
+      "buyVolumeShare": 0.508742676161294,
+      "buyShareAfterDrop": 0.125,
+      "tradesAfterDrop": 32,
+      "sellShareAfterRise": 0.9487179487179487,
+      "tradesAfterRise": 39,
+      "medianReactionMinutes": 237.38333333333333,
+      "medianActiveHours": 2
+     }
+    },
+    {
+     "id": "p20",
+     "kind": "cluster",
+     "label": "dollar-dip-buyers",
+     "description": "This cluster executes very low value orders with a median size of $1.08 across just a few distinct hours of the day. Their trades after price drops are 96.4% buys, committing 78.1% of their volume to purchases.",
+     "wallets": 318,
+     "trades": 1876,
+     "volumeShare": 0.000005085389262405993,
+     "stats": {
+      "medianTrades": 4,
+      "medianSizeUsd": 1.0762435,
+      "buyVolumeShare": 0.780868926271199,
+      "buyShareAfterDrop": 0.9642857142857143,
+      "tradesAfterDrop": 140,
+      "sellShareAfterRise": 0.12222222222222222,
+      "tradesAfterRise": 90,
+      "medianReactionMinutes": 175.38333333333333,
+      "medianActiveHours": 3.5
+     }
+    }
+   ]
+  },
+  "hbar": {
+   "name": "HBAR/USDC",
+   "venue": "SaucerSwap V2 0.15%, Hedera",
+   "asset": "HBAR",
+   "summary": {
+    "swaps": 237374,
+    "wallets": 1451,
+    "activeWallets": 503,
+    "occasionalWallets": 948,
+    "moveEvents": 545,
+    "from": "2026-10-05T00:01:23.485Z",
+    "to": "2026-12-03T23:59:59.322Z",
+    "days": 60
+   },
+   "personas": [
+    {
+     "id": "p01",
+     "kind": "cluster",
+     "label": "automated-traders",
+     "description": "These 18 automated wallets execute a median of 2,340 trades each, with a median reaction time under 10 minutes. Operating across all 24 hours of the day, they account for 90.7% of the market's total volume.",
+     "wallets": 18,
+     "trades": 224760,
+     "volumeShare": 0.9073652465069701,
+     "stats": {
+      "medianTrades": 2337.5,
+      "medianSizeUsd": 172.868386,
+      "buyVolumeShare": 0.4918394285775232,
+      "buyShareAfterDrop": 0.5337301587301587,
+      "tradesAfterDrop": 28224,
+      "sellShareAfterRise": 0.4429500873956108,
+      "tradesAfterRise": 20596,
+      "medianReactionMinutes": 9.788696507612865,
+      "medianActiveHours": 24
+     }
+    },
+    {
+     "id": "p02",
+     "kind": "cluster",
+     "label": "active-trend-followers",
+     "description": "This group makes a median of 90 trades over two months with a median trade size of $500. They avoid buying dips, recording only 10.1% buys after a price drop.",
+     "wallets": 23,
+     "trades": 3247,
+     "volumeShare": 0.03696481434224201,
+     "stats": {
+      "medianTrades": 90,
+      "medianSizeUsd": 499.5,
+      "buyVolumeShare": 0.4054181503045817,
+      "buyShareAfterDrop": 0.10128388017118402,
+      "tradesAfterDrop": 701,
+      "sellShareAfterRise": 0.14096916299559473,
+      "tradesAfterRise": 454,
+      "medianReactionMinutes": 93.7754695892334,
+      "medianActiveHours": 17
+     }
+    },
+    {
+     "id": "p03",
+     "kind": "cluster",
+     "label": "casual-large-sellers",
+     "description": "These wallets trade a median of five times in sixty days but place larger orders with a median size of $1,080. They tilt toward selling overall, with buys making up just 38.1% of their total volume.",
+     "wallets": 70,
+     "trades": 469,
+     "volumeShare": 0.018073424862887308,
+     "stats": {
+      "medianTrades": 5,
+      "medianSizeUsd": 1084.5576955,
+      "buyVolumeShare": 0.3808717477825179,
+      "buyShareAfterDrop": 0.15517241379310345,
+      "tradesAfterDrop": 58,
+      "sellShareAfterRise": 0.38095238095238093,
+      "tradesAfterRise": 42,
+      "medianReactionMinutes": 144.5044626235962,
+      "medianActiveHours": 4
+     }
+    },
+    {
+     "id": "p04",
+     "kind": "occasional",
+     "label": "occasional-traders",
+     "description": "This pooled collection of 948 wallets trades fewer than three times each over sixty days, with a median trade size of $102. They primarily buy, with buy orders generating 73.4% of their total trading volume.",
+     "wallets": 948,
+     "trades": 1201,
+     "volumeShare": 0.015936383499816024,
+     "stats": {
+      "medianTrades": 1,
+      "medianSizeUsd": 101.921739,
+      "buyVolumeShare": 0.7343457579845722,
+      "buyShareAfterDrop": 0.74,
+      "tradesAfterDrop": 100,
+      "sellShareAfterRise": 0.5897435897435898,
+      "tradesAfterRise": 78,
+      "medianReactionMinutes": 172.92278069853782,
+      "medianActiveHours": 1
+     }
+    },
+    {
+     "id": "p05",
+     "kind": "cluster",
+     "label": "dip-buyers",
+     "description": "Holding a median trade size of $533, these wallets dedicate 77.9% of their volume to buying. Following a price decline, 94.5% of their transactions are purchase orders.",
+     "wallets": 85,
+     "trades": 686,
+     "volumeShare": 0.012420876548501438,
+     "stats": {
+      "medianTrades": 5,
+      "medianSizeUsd": 533.220957,
+      "buyVolumeShare": 0.7790176580628542,
+      "buyShareAfterDrop": 0.945054945054945,
+      "tradesAfterDrop": 91,
+      "sellShareAfterRise": 0.08888888888888889,
+      "tradesAfterRise": 45,
+      "medianReactionMinutes": 159.13122069239617,
+      "medianActiveHours": 4
+     }
+    },
+    {
+     "id": "p06",
+     "kind": "cluster",
+     "label": "frequent-contrarians",
+     "description": "These wallets trade actively with a median of 92 swaps each, though typical order sizes remain modest at $14.40. They buy 84.6% of the time after drops and sell 82.9% of the time after price rises.",
+     "wallets": 30,
+     "trades": 4888,
+     "volumeShare": 0.004086790546692869,
+     "stats": {
+      "medianTrades": 92,
+      "medianSizeUsd": 14.4316395,
+      "buyVolumeShare": 0.5895573809611934,
+      "buyShareAfterDrop": 0.846045197740113,
+      "tradesAfterDrop": 708,
+      "sellShareAfterRise": 0.8289473684210527,
+      "tradesAfterRise": 304,
+      "medianReactionMinutes": 135.68388130962848,
+      "medianActiveHours": 18.5
+     }
+    },
+    {
+     "id": "p07",
+     "kind": "cluster",
+     "label": "rally-sellers",
+     "description": "Wallets in this group trade infrequently, placing roughly five orders with a median value of $394. After an upward price move, 94.7% of their transactions are sells.",
+     "wallets": 40,
+     "trades": 281,
+     "volumeShare": 0.003185179477605193,
+     "stats": {
+      "medianTrades": 5,
+      "medianSizeUsd": 393.87771875,
+      "buyVolumeShare": 0.13004091027875198,
+      "buyShareAfterDrop": 0,
+      "tradesAfterDrop": 10,
+      "sellShareAfterRise": 0.9473684210526315,
+      "tradesAfterRise": 19,
+      "medianReactionMinutes": 237.0645486831665,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p08",
+     "kind": "cluster",
+     "label": "patient-dip-accumulators",
+     "description": "Reacting a median of more than four hours after price moves, these traders focus heavily on buying with a median size of $181. Their transactions are 95.0% buys following market price drops, across 20 such trades.",
+     "wallets": 55,
+     "trades": 251,
+     "volumeShare": 0.001412810617338914,
+     "stats": {
+      "medianTrades": 3,
+      "medianSizeUsd": 181.2429395,
+      "buyVolumeShare": 0.8203211908943503,
+      "buyShareAfterDrop": 0.95,
+      "tradesAfterDrop": 20,
+      "sellShareAfterRise": 0.2222222222222222,
+      "tradesAfterRise": 9,
+      "medianReactionMinutes": 251.47380605936053,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p09",
+     "kind": "cluster",
+     "label": "small-dip-accumulators",
+     "description": "This cluster trades small amounts with a median size of $16.30 while directing 66.0% of overall volume into buys. They react to falling prices by buying, which makes up 93.6% of their post-dip trades.",
+     "wallets": 80,
+     "trades": 728,
+     "volumeShare": 0.0003028092004216559,
+     "stats": {
+      "medianTrades": 5,
+      "medianSizeUsd": 16.27431725,
+      "buyVolumeShare": 0.6596368427577781,
+      "buyShareAfterDrop": 0.9363636363636364,
+      "tradesAfterDrop": 110,
+      "sellShareAfterRise": 0.4444444444444444,
+      "tradesAfterRise": 27,
+      "medianReactionMinutes": 139.25988226532937,
+      "medianActiveHours": 4
+     }
+    },
+    {
+     "id": "p10",
+     "kind": "cluster",
+     "label": "small-rally-sellers",
+     "description": "Trading about five times each with small sizes around $15.50, these wallets focus heavily on exiting. An overwhelming 98.2% of their trades after a price increase are sell orders.",
+     "wallets": 63,
+     "trades": 532,
+     "volumeShare": 0.0002387640052629914,
+     "stats": {
+      "medianTrades": 5,
+      "medianSizeUsd": 15.540934,
+      "buyVolumeShare": 0.276186885300357,
+      "buyShareAfterDrop": 0.17857142857142858,
+      "tradesAfterDrop": 28,
+      "sellShareAfterRise": 0.9824561403508771,
+      "tradesAfterRise": 57,
+      "medianReactionMinutes": 132.88579222162565,
+      "medianActiveHours": 4
+     }
+    },
+    {
+     "id": "p11",
+     "kind": "cluster",
+     "label": "micro-pure-sellers",
+     "description": "These participants execute tiny trades near $1.32 across only three distinct hours. After an upward price shift, every single recorded trade from this group was a sell.",
+     "wallets": 32,
+     "trades": 266,
+     "volumeShare": 0.000012873189354718429,
+     "stats": {
+      "medianTrades": 5,
+      "medianSizeUsd": 1.3180855,
+      "buyVolumeShare": 0.2435475340527382,
+      "buyShareAfterDrop": 0.25,
+      "tradesAfterDrop": 4,
+      "sellShareAfterRise": 1,
+      "tradesAfterRise": 10,
+      "medianReactionMinutes": 261.1011466652155,
+      "medianActiveHours": 3
+     }
+    },
+    {
+     "id": "p12",
+     "kind": "cluster",
+     "label": "micro-penny-buyers",
+     "description": "This small set of seven wallets trades very small amounts, with a median size of about $0.02. Both of their two recorded trades following a price decline were purchases.",
+     "wallets": 7,
+     "trades": 65,
+     "volumeShare": 2.720290461450844e-8,
+     "stats": {
+      "medianTrades": 8,
+      "medianSizeUsd": 0.0167205,
+      "buyVolumeShare": 0.6870329879788792,
+      "buyShareAfterDrop": 1,
+      "tradesAfterDrop": 2,
+      "sellShareAfterRise": 0.4,
+      "tradesAfterRise": 5,
+      "medianReactionMinutes": 227.9158642898003,
+      "medianActiveHours": 4
+     }
+    }
+   ]
+  }
+ }
+}
