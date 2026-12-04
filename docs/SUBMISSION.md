@@ -8,13 +8,17 @@ Morado
 
 ## Short description (one line)
 
-A digital twin of a market's real traders: it asks them what they will do next and seals the forecast on Hedera first.
+Morado clones a market's crowd from 52,533 real wallets, asks it what happens next, and seals the answer on Hedera before the market moves.
 
 ## Description
 
-Every trading agent reads the same price chart. None of them can ask the people on the other side of the trade what they are about to do.
+**Before.** Trading bots read the same chart and get blindsided by the crowd. On SaucerSwap, 18 bots make 91% of HBAR volume, and no chart says what they will do next.
 
-Morado turns real swap history into a crowd of trader agents. It pulled 606,155 swaps by 52,533 wallets from two mainnet pools (Uniswap v3 ETH/USDC on Ethereum and SaucerSwap V2 WHBAR/USDC on Hedera) and grouped the wallets by how they actually trade into 32 personas, such as dip accumulators, rally sellers, trend followers, occasional traders and, in HBAR, 18 automated wallets that make 90.7% of the volume. Every 6 hours each persona sees the latest market and answers buy, sell or hold, how hard and why. Weighted by real volume, the answers become a forecast for the next 6 hours: net pressure and a volatility band.
+**The shift.** Morado clones the crowd from 52,533 real wallets, asks it what happens next, and seals the answer on Hedera before the market moves.
+
+**After.** The agent trades or refuses with a reason, the pool reprices its fee before the move, and the public record is scored against baselines.
+
+How it works: Morado turns real swap history into a crowd of trader agents. It pulled 606,155 swaps by 52,533 wallets from two mainnet pools (Uniswap v3 ETH/USDC on Ethereum and SaucerSwap V2 WHBAR/USDC on Hedera) and grouped the wallets by how they actually trade into 32 personas, such as dip accumulators, rally sellers, trend followers, occasional traders and, in HBAR, 18 automated wallets that make 90.7% of the volume. Every 6 hours each persona sees the latest market and answers buy, sell or hold, how hard and why. Weighted by real volume, the answers become a forecast for the next 6 hours: net pressure and a volatility band.
 
 Each forecast is committed to a Hedera Consensus Service topic before its window opens, with the hash of every persona answer behind it, then scored after the window against what the pool actually did, beside persistence and momentum baselines on the same window. Nobody, including me, can edit the record. A 12-month backtest against three baselines (including the same personas with no model) is published whatever it shows.
 

@@ -1,8 +1,10 @@
 # Morado
 
-**Morado is a digital twin of a market's traders: it turns real swap history into a crowd of trader agents, asks them how they will react, and publishes the forecast on Hedera before the market moves.**
+**Before.** Trading bots read the same chart and get blindsided by the crowd. On SaucerSwap, 18 bots make 91% of HBAR volume, and no chart says what they will do next.
 
-A chart can tell you what the market did. Morado asks the market's own traders what they will do next, and proves on Hedera that it said so before it happened.
+**The shift.** Morado clones the crowd from 52,533 real wallets, asks it what happens next, and seals the answer on Hedera before the market moves.
+
+**After.** The agent trades or refuses with a reason, the pool reprices its fee before the move, and the public record is scored against baselines.
 
 ![The ETH/USDC crowd: 51,082 wallets in 20 personas, each a star sized by its share of volume, with the sealed forecast beyond the horizon](brand/submission/screenshot-1-hero.png)
 
@@ -13,10 +15,6 @@ A chart can tell you what the market did. Morado asks the market's own traders w
 - **For judges:** [JUDGES.md](JUDGES.md), a two-minute path with every claim checkable
 
 I built Morado solo for ETHGlobal Agentic Markets.
-
-## The problem
-
-Every trading agent reads the same price chart. None of them can ask the people on the other side of the trade what they are about to do. In 60 days, 368,781 swaps moved ETH/USDC on Uniswap; a chart folds them into one line. Liquidity providers have the same blind spot: a pool sets one fee and gets run over when the crowd moves.
 
 ## How it works
 

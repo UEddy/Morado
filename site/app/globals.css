@@ -443,15 +443,15 @@ section.block {
 }
 .problem-cols {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 48px;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 40px;
   margin-top: 32px;
   color: var(--muted);
   font-size: 17px;
   max-width: 980px;
 }
 .problem-cols p {
-  margin: 0;
+  margin: 8px 0 0;
 }
 
 footer {

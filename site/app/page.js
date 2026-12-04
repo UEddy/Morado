@@ -104,15 +104,26 @@ export default async function Home() {
             One line hides <span className="num">{fmt(eth.summary.wallets)}</span> traders.
           </h2>
           <div className="problem-cols">
-            <p>
-              In <span className="num">{eth.summary.days}</span> days, <span className="num">{fmt(eth.summary.swaps)}</span> swaps moved ETH/USDC on Uniswap. A chart folds
-              them into one price, and every agent reading it sees the same thing.
-            </p>
-            <p>
-              It cannot show that <span className="num">{eth.personas.filter((p) => family(p) === "dip").length}</span> groups buy after a <span className="num">1%</span>{" "}
-              drop, or that <span className="num">{bots.wallets}</span> automated wallets make <span className="num">{(bots.volumeShare * 100).toFixed(1)}%</span> of HBAR volume on
-              SaucerSwap. Morado asks those traders directly.
-            </p>
+            <div>
+              <span className="kicker">Before</span>
+              <p>
+                Trading bots read the same chart and get blindsided by the crowd. On SaucerSwap, <span className="num">{bots.wallets}</span> bots make{" "}
+                <span className="num">{Math.round(bots.volumeShare * 100)}%</span> of HBAR volume, and no chart says what they will do next.
+              </p>
+            </div>
+            <div>
+              <span className="kicker">The shift</span>
+              <p>
+                Morado clones the crowd from <span className="num">{fmt(eth.summary.wallets + hbar.summary.wallets)}</span> real wallets, asks it what happens next, and seals
+                the answer on Hedera before the market moves.
+              </p>
+            </div>
+            <div>
+              <span className="kicker">After</span>
+              <p>
+                The agent trades or refuses with a reason. The pool reprices its fee before the move. The public record is scored against baselines.
+              </p>
+            </div>
           </div>
         </section>
 
