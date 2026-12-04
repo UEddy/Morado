@@ -2,11 +2,13 @@
 // at all. Asked against the latest sealed answers on HCS, the same context /api/ask uses. The model is
 // gemini-3.8-flash; PRESET_MODEL=forecast uses gemini-3.6-flash instead, when 3.8 is unavailable and the
 // Pacific day's 3.6 budget (forecast runs included) still fits.
-// Usage: GEMINI_API_KEY=... [PRESET_MODEL=forecast] node twin/presets.mjs   (writes site/app/ask/presets.json)
+// Usage: GEMINI_API_KEY=... [PRESET_MODEL=forecast] [ASK_HEDERA_PRIVATE_KEY=...] node twin/presets.mjs
+// (writes site/app/ask/presets.json, and seals the presets on the Ask topic when the Ask key is set)
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { MODELS, generateJson } from "../lib/gemini.mjs";
 import { readRecord } from "../ledger/messages.mjs";
 import { ASK_MODEL, askPrompt, askSchema, finish } from "./ask.mjs";
+import { sealPresets } from "../scripts/ask/seal-presets.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const TOPIC = process.env.HEDERA_TOPIC_ID ?? "0.0.11726504";
@@ -43,4 +45,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   mkdirSync(`${root}site/app/ask`, { recursive: true });
   writeFileSync(`${root}site/app/ask/presets.json`, JSON.stringify(out, null, 1) + "\n");
   for (const p of out.presets) console.log(p.id, p.direction, p.band, p.pressure, `${p.answers.length} answers`);
+  // Sealed once, as they are generated, when the Ask key is available here; otherwise by scripts/ask/seal-presets.mjs.
+  if (process.env.ASK_HEDERA_PRIVATE_KEY) await sealPresets(out);
+  else console.log("presets not sealed here (no ASK_HEDERA_PRIVATE_KEY): run scripts/ask/seal-presets.mjs where the Ask key is");
 }

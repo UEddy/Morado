@@ -1,0 +1,57 @@
+name: ask
+
+# Ask the twin's Hedera record, run by hand. No model calls in any action.
+#   setup:        create the Ask account (the given public key, funded from the agent) and the Ask topic
+#   seal-presets: seal the current presets on the Ask topic once (already sealed ones are skipped)
+#   selftest:     seal one answer through the site's code on a throwaway topic and account, then delete both
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [selftest, setup, seal-presets]
+        default: selftest
+      public_key:
+        description: "setup only: the Ask account's public key (DER), from scripts/ask/new-key.mjs"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ask
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Site dependencies (the self-test runs the site's own seal code)
+        if: ${{ inputs.action == 'selftest' }}
+        run: npm ci
+        working-directory: site
+      - name: Self-test
+        if: ${{ inputs.action == 'selftest' }}
+        env:
+          HEDERA_AGENT_ACCOUNT_ID: ${{ secrets.HEDERA_AGENT_ACCOUNT_ID }}
+          HEDERA_AGENT_PRIVATE_KEY: ${{ secrets.HEDERA_AGENT_PRIVATE_KEY }}
+        run: node scripts/ask/selftest.mjs
+      - name: Set up the Ask account and topic
+        if: ${{ inputs.action == 'setup' }}
+        env:
+          HEDERA_AGENT_ACCOUNT_ID: ${{ secrets.HEDERA_AGENT_ACCOUNT_ID }}
+          HEDERA_AGENT_PRIVATE_KEY: ${{ secrets.HEDERA_AGENT_PRIVATE_KEY }}
+          PUBLIC_KEY: ${{ inputs.public_key }}
+        run: node scripts/ask/setup.mjs "$PUBLIC_KEY"
+      - name: Seal the presets
+        if: ${{ inputs.action == 'seal-presets' }}
+        env:
+          ASK_HEDERA_PRIVATE_KEY: ${{ secrets.ASK_HEDERA_PRIVATE_KEY }}
+        run: node scripts/ask/seal-presets.mjs
