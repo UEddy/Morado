@@ -20,7 +20,7 @@ test("forecast must be written before its window", () => {
 test("score message fits one HCS chunk", () => {
   const s = scoreMessage({
     market: "hbar", forecastSeq: 12, windowStart: future, windowEnd: future + 21600,
-    outcome: { netFlowUsd: -1234.5, volumeUsd: 99999.4, realizedVol: 0.0123456789 },
+    outcome: { netFlowUsd: -1234.6, volumeUsd: 99999.4, realizedVol: 0.0123456789 },
     actualDirection: "sell", actualBand: "normal", directionHit: true, bandHit: false,
   });
   assert.ok(Buffer.byteLength(s) <= 1024);

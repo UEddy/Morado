@@ -11,6 +11,6 @@
     "viem": "2.58.8"
   },
   "scripts": {
-    "test": "node --test "test/*.test.mjs""
+    "test": "node --test \"test/*.test.mjs\""
   }
 }
