@@ -18,6 +18,9 @@
     "root": "morado.eth",
     "rootResolver": "0x2979170f16fDf389D076bFe16682c3391c25E6b9",
     "marketResolver": "0xDA100218f2318507EB69ef252CFa3348126D9035",
-    "personaResolver": "0xA622956390cC7DA4dF2233E24d09Bd790eE6F7B4"
+    "personaResolver": "0xA622956390cC7DA4dF2233E24d09Bd790eE6F7B4",
+    "registries": { "eth": "0x606459C1B7A92204c2b1381d70d57378F48c8911", "hbar": "0x95dcE99E316693Df4D6F749d9Ab02e5090353642" },
+    "owner": "0x4Bad19d2FaE49b2af516D060A2de704FbE94F727",
+    "site": "https://trymorado.vercel.app"
   }
 }

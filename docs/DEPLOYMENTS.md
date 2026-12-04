@@ -161,6 +161,23 @@ The test swap's PoolManager `Swap` event charged fee 3000, the stored fee. `fee(
 
 Gas on Sepolia: the first hook attempt (`0xca17002e58c1fbcc5188998bbcf9372f716c0d52cf8f69f1da3c0e1ef0fe7239`, block 12269495) ran out of gas at Foundry's 2x limit of 2,013,338: Foundry's local EVM puts the create at 947,454, the node's `eth_estimateGas` at 6,612,798. Sepolia now charges far more for new state than Foundry 1.5.1 models. Rule from here: Foundry scripts run with `--gas-estimate-multiplier 1000`; `agent/run.mjs` sends every write with the node's own estimate times 1.5 as an explicit limit.
 
+## 9. M4: the morado.eth fleet on Sepolia
+
+Run by Eddy (Local, owner key) on Dec 4 with `contracts/script/ens/EnsFleet.s.sol`, `SITE_URL=https://trymorado.vercel.app`, `FORECASTER=0x3E728958856aA41C01B4fac483a5253a6673ed52`, `--slow --gas-estimate-multiplier 1000`; resumed twice after the RPC's nonce lagged, with no failed transactions. Rehearsed first on a Sepolia fork in the cloud (same 179 transactions, same addresses).
+
+| Item | Address |
+|---|---|
+| Market resolver (eth, hbar) | `0xDA100218f2318507EB69ef252CFa3348126D9035` |
+| Persona resolver (32 personas) | `0xA622956390cC7DA4dF2233E24d09Bd790eE6F7B4` |
+| eth.morado.eth registry | `0x606459C1B7A92204c2b1381d70d57378F48c8911` |
+| hbar.morado.eth registry | `0x95dcE99E316693Df4D6F749d9Ab02e5090353642` |
+
+Checked from the cloud (`node scripts/m4/owner-txs.mjs`, blocks 12269530 to 12269953): the owner sent exactly 179 transactions, nonces 9 to 187 with no gap (0 to 8 are M0), first `0xf42d25aac389a61ac233d2bb9826e4e704d0a3a59f6957b2837d72de8cf2b264` (block 12269715), last `0x6ebb9de3dcbe32b184345f84e529f58239efb9333c32dc70ddbbfc8f61ed8bb9` (block 12269953), every receipt status 1, 111,388,225 gas in all, at most 1,924,745 in one. By target: VerifiableFactory 4 (two resolvers, two registries), morado.eth resolver 1 (avatar), morado.eth registry 2 (the market names), market resolver 12 (per market: agent-context, agent-endpoint[web], url, latest-forecast, avatar, the forecaster's grant), eth registry 20 and hbar registry 12 (one per persona), persona resolver 128 (per persona: description, volume-share, stats, agent-endpoint[web]). That is the script's exact plan.
+
+ensjs 5.4.0 through the Universal Resolver (`node scripts/m4/verify-fleet.mjs`): 35 names resolve (morado.eth, 2 markets, 32 personas), every record equal to the repo's data, 0 failures. `latest-forecast`: eth seq 5, hbar seq 8.
+
+Delegation, simulated with `cast call --from` the forecaster: `setText(<market>.morado.eth, "latest-forecast", ...)` succeeds on both market names; `url` and `avatar` on the market resolver, any key on the persona resolver, and `avatar` on morado.eth all revert. The forecaster can write its one record and nothing else.
+
 ## Packages (npm, Dec 4)
 
 | Package | Version |

@@ -8,6 +8,11 @@ on:
     - cron: "25 5,11,17,23 * * *"
     - cron: "35 0,6,12,18 * * *"
   workflow_dispatch:
+    inputs:
+      forecast:
+        description: "Also forecast the next window (one model call)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -38,7 +43,7 @@ jobs:
       - name: Score finished windows
         run: node twin/live.mjs score
       - name: Forecast the next window
-        if: ${{ !cancelled() && github.event.schedule != '35 0,6,12,18 * * *' }}
+        if: ${{ !cancelled() && github.event.schedule != '35 0,6,12,18 * * *' && (github.event_name != 'workflow_dispatch' || inputs.forecast) }}
         run: node twin/live.mjs forecast
       # For the window open now (both no-ops if already done): the hook's fee and the ENS records on Sepolia,
       # then at most one SaucerSwap trade on Hedera testnet. No model calls.
