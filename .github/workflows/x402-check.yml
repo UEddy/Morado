@@ -1,0 +1,15 @@
+name: x402-check
+
+# Reads the x402.org facilitator's /supported from a GitHub runner (the build container cannot reach it).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  supported:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -sS -m 30 -w '\nHTTP %{http_code}\n' https://x402.org/facilitator/supported
