@@ -3,9 +3,9 @@
  "reviewedAt": "2026-12-04",
  "eth": {
   "p01": {
-   "label": "high-frequency-traders",
+   "label": "high-volume-traders",
    "description": "These wallets generate 71.2% of total trading volume with a median swap size of $4,630. They buy on 60.8% of trades following a one percent price drop and are active in a median of 23 distinct hours of the day.",
-   "reason": "Label: dip buying is mild (60.8% after drops, 51.2% buy volume) and does not define the group. Description: 'almost all hours' made precise."
+   "reason": "Label: dip buying is mild (60.8% after drops, 51.2% buy volume) and the median wallet trades 91 times in 60 days with a median reaction of 106 minutes, so neither dip buying nor high frequency fits; the group stands out by volume. Description: 'almost all hours' made precise."
   },
   "p02": {
    "description": "This group accounts for 7.1% of volume and leans toward selling after prices rise. Their sell share reaches 73.8% of trades after a price increase, with a median trade size of $6,120.",
@@ -13,7 +13,8 @@
   },
   "p06": {
    "description": "This cluster executes larger orders with a median size of $5,380 and is active in a median of only 4 distinct hours of the day. They maintain a balanced pattern, buying 45.7% of the time after drops and selling 56.5% after price increases.",
-   "reason": "Active hours are distinct hours of the day over 60 days, not hours per day."
+   "reason": "Label: 'swing' describes holding periods, which are not measured. Description: active hours are distinct hours of the day over 60 days, not hours per day.",
+   "label": "balanced-large-traders"
   },
   "p07": {
    "label": "large-rally-sellers",
