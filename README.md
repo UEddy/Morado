@@ -46,7 +46,7 @@ It runs on Hedera testnet, so no real funds are at risk. The testnet SaucerSwap 
 - beforeSwap is the only permission ([line 48](contracts/src/MoradoFeeHook.sol#L48)); it returns the stored fee with the override flag ([line 67](contracts/src/MoradoFeeHook.sol#L67)).
 - `setFee` ([line 55](contracts/src/MoradoFeeHook.sol#L55)): only the updater, within bounds fixed at deploy, at most once an hour, and it emits the HCS sequence number of the forecast it followed.
 - Tests in [`contracts/test/MoradoFeeHook.t.sol`](contracts/test/MoradoFeeHook.t.sol): only the updater can set; bounds hold; the rate limit holds; swaps pay exactly the stored fee; no other permission is set.
-- Deployed on Sepolia at [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) on a pool I seeded. Its first change set the fee to 1.00% after ETH forecast 5 (high volatility). Feedback for Uniswap: [FEEDBACK.md](FEEDBACK.md).
+- Deployed on Sepolia at [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) on a pool I seeded, with its source [verified on Sourcify](https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) (exact match). Its first change set the fee to 1.00% after ETH forecast 5 (high volatility). Feedback for Uniswap: [FEEDBACK.md](FEEDBACK.md).
 
 ### Every persona has a name (ENS)
 
@@ -124,7 +124,8 @@ Baselines on all 488 test windows, direction: ETH persistence 34.4%, momentum 29
 | Persona accounts | 32 Hedera testnet accounts, `0.0.11733976` to `0.0.11734016`, listed in [`data/persona-accounts.json`](data/persona-accounts.json) and on [/personas](https://trymorado.vercel.app/personas) |
 | Ask the twin record (HCS topic) | Hedera testnet, [`0.0.11733977`](https://hashscan.io/testnet/topic/0.0.11733977) |
 | Agent account | Hedera testnet [`0.0.11724667`](https://hashscan.io/testnet/account/0.0.11724667) |
-| MoradoFeeHook | Sepolia [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) |
+| MoradoFeeHook | Sepolia [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080), source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) (exact match) |
+| mETH, mUSD (test tokens) | Sepolia [`0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF`](https://sepolia.etherscan.io/address/0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF), [`0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f`](https://sepolia.etherscan.io/address/0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f), source verified on Sourcify ([mETH](https://repo.sourcify.dev/11155111/0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF), [mUSD](https://repo.sourcify.dev/11155111/0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f), exact match) |
 | Hook pool | Sepolia v4 PoolManager `0xE03A1074c86CFeDd5C142C4F04F1a1536e203543`, pool id `0xb826da08c4a80e52b8e9546279fb367fc8f14de789082606f284738cadf39602` |
 | ENS root | [`morado.eth`](https://sepolia.app.ens.domains/morado.eth) on Sepolia ENSv2 |
 | Market resolver | `0xDA100218f2318507EB69ef252CFa3348126D9035` |

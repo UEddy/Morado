@@ -239,7 +239,15 @@ From commit `2c74154` (on main at 15:22 UTC Dec 4, before the first window close
 
 Etherscan and Sourcify are not reachable from the cloud container (egress proxy, 403), and Etherscan needs Eddy's API key, so both run Local. Checked from the cloud first: `forge build` (Foundry 1.5.1, solc 0.8.26, via-IR, 44,444,444 runs, `bytecode_hash = "none"`) reproduces the on-chain creation code exactly. The hook's CREATE2 input (`0x36131f4c...`) equals salt + creation code + constructor arguments `(0xE03A1074c86CFeDd5C142C4F04F1a1536e203543, 0x3E728958856aA41C01B4fac483a5253a6673ed52, 500, 10000, 3000)`, and mETH's creation input equals creation code + `("Morado Test ETH", "mETH", 1e27)`.
 
-Result: pending Eddy's Local run.
+Result (Local, Eddy, Dec 4): Sourcify verification, exact match for all three contracts.
+
+| Contract | Address | Sourcify |
+|---|---|---|
+| MoradoFeeHook | `0x090544eF8afF7FA529b20CAF4760d6d7384c0080` | exact match, [https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080](https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) |
+| mETH | `0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF` | exact match, [https://repo.sourcify.dev/11155111/0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF](https://repo.sourcify.dev/11155111/0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF) |
+| mUSD | `0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f` | exact match, [https://repo.sourcify.dev/11155111/0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f](https://repo.sourcify.dev/11155111/0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f) |
+
+Sourcify is not reachable from the cloud container, so these were not opened from there.
 
 ### Scheduled runs
 
