@@ -48,7 +48,7 @@ export default async function Home() {
         <Header recordOk={record.ok} />
 
         <section className="hero">
-          <p className="kicker-line">Every trading agent reads the same chart. None of them can ask who is on the other side.</p>
+          <p className="kicker-line">Trading bots look at the exact same chart, yet not a single one knows who’s taking the other side of the trade.</p>
           <h1 className="lede">Ask the crowd before the market moves.</h1>
           <p className="sub">
             Morado turns <span className="num">{fmt(eth.summary.wallets + hbar.summary.wallets)}</span> real wallets from two pools into{" "}
