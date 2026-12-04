@@ -54,7 +54,7 @@ Homepage, "Every trader has a name", or https://trymorado.vercel.app/personas. T
 
 ## 7. Verify the inputs (optional)
 
-The twin's inputs are pinned on Hedera: one `inputs` message on the forecast topic has the SHA-256 of the ETH and HBAR swap datasets, of each persona cards file, and the commit they came from. Recompute them:
+The twin's inputs are pinned on Hedera: one `inputs` message on the forecast topic ([message 1](https://hashscan.io/testnet/topic/0.0.11734017/message/1), commit `b38c839`) has the SHA-256 of the ETH and HBAR swap datasets, of each persona cards file, and the commit they came from. Recompute them:
 
 ```sh
 git clone https://github.com/UEddy/Morado && cd Morado && git checkout <commit in the message>

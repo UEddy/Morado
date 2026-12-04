@@ -110,7 +110,7 @@ Baselines on all 488 test windows, direction: ETH persistence 34.4%, momentum 29
 
 ### Verify the inputs
 
-One HCS message (type `inputs`) holds the SHA-256 of the ETH and HBAR swap datasets (the daily `data/<market>/swaps/*.csv.gz` files, hashed as a `sha256sum` listing), the SHA-256 of each persona cards file (`personas.json` and `persona-text.json`, per market), and the commit they came from. Recompute them and compare with the record:
+One HCS message (type `inputs`, [message 1 on topic 0.0.11734017](https://hashscan.io/testnet/topic/0.0.11734017/message/1), commit `b38c839`) holds the SHA-256 of the ETH and HBAR swap datasets (the daily `data/<market>/swaps/*.csv.gz` files, hashed as a `sha256sum` listing), the SHA-256 of each persona cards file (`personas.json` and `persona-text.json`, per market), and the commit they came from. Recompute them and compare with the record:
 
 ```sh
 git checkout <commit named in the message>
