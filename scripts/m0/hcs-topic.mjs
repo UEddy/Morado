@@ -1,10 +1,10 @@
-// M0 check 5: create the public forecast topic (only the forecaster key may submit),
+// M0 check 5: create the public forecast topic (only this account's key may submit),
 // submit one message, and read it back through the mirror node.
-// Usage: HEDERA_FORECASTER_ID=0.0.x HEDERA_FORECASTER_KEY=... node scripts/m0/hcs-topic.mjs [existingTopicId]
+// Usage: HEDERA_AGENT_ACCOUNT_ID=0.0.x HEDERA_AGENT_PRIVATE_KEY=... node scripts/m0/hcs-topic.mjs [existingTopicId]
 import { TopicCreateTransaction, TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
 import { clientFromEnv, mirrorUrl } from "../lib/hedera.mjs";
 
-const { client, key, network } = clientFromEnv("HEDERA_FORECASTER_ID", "HEDERA_FORECASTER_KEY");
+const { client, key, network } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
 let topicId = process.argv[2];
 if (!topicId) {
   const tx = await new TopicCreateTransaction()

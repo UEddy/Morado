@@ -1,9 +1,9 @@
 // M0 check 1 (Uniswap): pick the ETH/USDC pool with the most volume (v3 0.05% or v4) and pull
 // recent swaps from it through The Graph, confirming each has wallet, direction, size, price and time.
 // Subgraph IDs: developers.uniswap.org/docs/ecosystem/subgraphs/overview (checked at M0).
-// Usage: GRAPH_API_KEY=... node scripts/m0/uniswap-swaps.mjs [count]
-const key = process.env.GRAPH_API_KEY;
-if (!key) throw new Error("GRAPH_API_KEY is not set");
+// Usage: THEGRAPH_API_KEY=... node scripts/m0/uniswap-swaps.mjs [count]
+const key = process.env.THEGRAPH_API_KEY;
+if (!key) throw new Error("THEGRAPH_API_KEY is not set");
 const SUBGRAPH = {
   v3: "5zvR82QoaXYFyDEKLZ9t6v9adgnptxYpKpSbxtgVENFV",
   v4: "DiYPVdygkfjDWhbxGSqAQxwBKmfKnkWQojqeM2rkLb3G",
@@ -33,7 +33,14 @@ const poolQuery = `query($a: String!, $b: String!, $since: Int!) {
 }`;
 // Token order is by address: USDC < WETH in v3; native ETH (0x0) < USDC in v4.
 const v3 = (await gql("v3", poolQuery, { a: USDC, b: WETH, since })).pools;
-const v4 = (await gql("v4", poolQuery, { a: ETH, b: USDC, since })).pools;
+// The v4 subgraph can be unqueryable (indexing errors, no indexer attestation); record that and go on with v3.
+let v4 = [];
+let v4Error = null;
+try {
+  v4 = (await gql("v4", poolQuery, { a: ETH, b: USDC, since })).pools;
+} catch (e) {
+  v4Error = String(e.message).slice(0, 300);
+}
 const week = (p) => p.poolDayData.reduce((s, d) => s + Number(d.volumeUSD), 0);
 const candidates = [
   ...v3.map((p) => ({ version: "v3", ...p, week: week(p) })),
@@ -74,6 +81,7 @@ console.log(
   JSON.stringify(
     {
       candidates: candidates.map((c) => ({ version: c.version, id: c.id, feeTier: c.feeTier, volume7dUsd: Math.round(c.week) })),
+      v4Error,
       chosen: { version: best.version, id: best.id, feeTier: best.feeTier },
       pulled: rows.length,
       complete: complete.length,

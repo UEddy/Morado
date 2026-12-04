@@ -1,6 +1,6 @@
 // M0 check 6: one small HBAR -> test USDC swap on SaucerSwap V2 (Hedera testnet, D6) from the agent
 // account, with the memo "morado forecast <HCS sequence number>".
-// Usage: HEDERA_AGENT_ID=0.0.x HEDERA_AGENT_KEY=... node scripts/m0/saucer-swap.mjs <hcsSequenceNumber> [hbar]
+// Usage: HEDERA_AGENT_ACCOUNT_ID=0.0.x HEDERA_AGENT_PRIVATE_KEY=... node scripts/m0/saucer-swap.mjs <hcsSequenceNumber> [hbar]
 import {
   ContractExecuteTransaction,
   ContractId,
@@ -16,7 +16,7 @@ import { SAUCER, idToAddress, path, quoteExactInput, routerAbi } from "../lib/sa
 const seq = process.argv[2];
 if (!seq) throw new Error("pass the HCS sequence number of the forecast this trade follows");
 const hbarIn = BigInt(process.argv[3] ?? "5");
-const { client, accountId, network } = clientFromEnv("HEDERA_AGENT_ID", "HEDERA_AGENT_KEY");
+const { client, accountId, network } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
 if (network !== "testnet") throw new Error("M0 swap runs on testnet only (D6)");
 const s = SAUCER.testnet;
 const mirror = mirrorUrl(network);
