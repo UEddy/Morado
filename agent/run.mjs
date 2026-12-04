@@ -4,19 +4,22 @@
 //                              latest-forecast text record on its ENS name (the forecaster's one delegated key).
 //   node agent/run.mjs trade   Hedera testnet: one decision per HBAR forecast by agent/rule.mjs (trade, hold, or skip
 //                              when the fee is too large), recorded on HCS; trades carry memo "morado forecast <seq>".
+//                              Runs on Hedera Agent Kit v4 (agent/kit.mjs): the swap is a custom plugin, the HCS
+//                              messages go through the core consensus plugin, and the guardrails are kit policies.
 // Add --dry-run to print the decision without sending. Keys come only from the environment.
 import { readFileSync } from "node:fs";
-import { createPublicClient, createWalletClient, http, parseAbi, encodeFunctionData, hexToBytes, toHex } from "viem";
+import { createPublicClient, createWalletClient, http, parseAbi, encodeFunctionData, toHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
-import { AccountAllowanceApproveTransaction, ContractExecuteTransaction, ContractId, Hbar, HbarUnit, TokenId, TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
+import { Client } from "@hiero-ledger/sdk";
 import { addEnsContracts } from "@ensdomains/ensjs";
 import { getTextRecord } from "@ensdomains/ensjs/public";
 import { agentMessage, readRecord } from "../ledger/messages.mjs";
 import { feeForBand } from "../lib/fees.mjs";
 import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
 import { SAUCER, estimateGas, gasPriceTinybar, idToAddress, mainnetHbarUsd, path, quoteExactInput, routerAbi } from "../scripts/lib/saucerswap.mjs";
-import { decide, feeCheck, minOut, memo } from "./rule.mjs";
+import { decide, minOut, memo } from "./rule.mjs";
+import { agentKit } from "./kit.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const deployments = JSON.parse(readFileSync(`${root}data/sepolia.json`, "utf8"));
@@ -120,18 +123,22 @@ async function trade({ dryRun }) {
   const tinybar = BigInt(acct.balance.balance);
   const usdcUnits = BigInt(acct.balance.tokens.find((t) => t.token_id === s.usdc)?.balance ?? 0);
   const balances = { hbar: Number(tinybar) / 1e8, usdc: Number(usdcUnits) / 1e6 };
+  // The agent on Hedera Agent Kit: a dry run builds and checks everything but returns bytes instead of executing.
+  const client = dryRun ? Client.forTestnet() : clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY").client;
+  const kit = agentKit(client, accountId, { dryRun });
   const write = async (msg) => {
     console.log(msg);
     if (dryRun) return;
-    const { client } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
-    try {
-      const r = await (await new TopicMessageSubmitTransaction().setTopicId(topicId).setMessage(msg).execute(client)).getReceipt(client);
-      console.log(`agent decision for forecast ${f.seq} recorded as sequence ${r.topicSequenceNumber}`);
-    } finally {
-      client.close();
-    }
+    const out = await kit.submit(topicId, msg);
+    console.log(`agent decision for forecast ${f.seq} recorded on ${topicId} by the consensus plugin: ${out.raw.transactionId}`);
   };
+  try {
+    await decideAndAct();
+  } finally {
+    client.close();
+  }
 
+  async function decideAndAct() {
   if (done) {
     // Traded before decisions were recorded: write the record from the chain, priced at the trade's own time.
     const ts = Number(done.consensus_timestamp.split(".")[0]);
@@ -158,19 +165,22 @@ async function trade({ dryRun }) {
   const recipient = acct.evm_address ?? idToAddress(accountId);
   const router = idToAddress(s.swapRouter);
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 300);
-  let calls, payable = 0n, amountIn, tradeUsd, tokenIn;
+  let calls, payable = 0n, amountIn, tradeUsd, tokenIn, quoted, outMin;
   if (d.action === "sell_whbar") {
     amountIn = BigInt(Math.floor(d.spendWhbar * 1e8));
     const p = path(s.whbar, s.fee, s.usdc);
-    const out = minOut(await quoteExactInput(mirror, s.quoterV2, p, amountIn));
-    calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient, deadline, amountIn, amountOutMinimum: out }] }), encodeFunctionData({ abi: routerAbi, functionName: "refundETH" })];
+    quoted = await quoteExactInput(mirror, s.quoterV2, p, amountIn);
+    outMin = minOut(quoted);
+    calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient, deadline, amountIn, amountOutMinimum: outMin }] }), encodeFunctionData({ abi: routerAbi, functionName: "refundETH" })];
     payable = amountIn;
     tokenIn = "HBAR";
     tradeUsd = (Number(amountIn) / 1e8) * priceUsd;
   } else {
     amountIn = BigInt(Math.floor(d.spendUsdc * 1e6));
     const p = path(s.usdc, s.fee, s.whbar);
-    const out = minOut(await quoteExactInput(mirror, s.quoterV2, p, amountIn));
+    quoted = await quoteExactInput(mirror, s.quoterV2, p, amountIn);
+    outMin = minOut(quoted);
+    const out = outMin;
     // SaucerSwap "Swap tokens for HBAR (V2)": the router needs an allowance for the input token; the swap's
     // recipient is the router itself and unwrapWHBAR sends the HBAR on to the agent.
     calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient: router, deadline, amountIn, amountOutMinimum: out }] }), encodeFunctionData({ abi: routerAbi, functionName: "unwrapWHBAR", args: [out, recipient] })];
@@ -186,30 +196,34 @@ async function trade({ dryRun }) {
   const gasPrice = await gasPriceTinybar(mirror);
   const feeHbar = ((est ?? FALLBACK_GAS) * gasPrice) / 1e8 + (tokenIn === "USDC" ? await approveFeeHbar(mirror) : 0);
   const feeUsd = feeHbar * priceUsd;
-  const checked = feeCheck(d, { tradeUsd, feeUsd });
-  console.log(JSON.stringify({ gasEstimate: est, gasLimit, gasPrice, feeHbar, feeUsd, tradeUsd, checked }));
+  console.log(JSON.stringify({ gasEstimate: est, gasLimit, gasPrice, feeHbar, feeUsd, tradeUsd }));
   const base = { forecastSeq: f.seq, priceUsd, balances, amountIn: Number(amountIn) / (tokenIn === "USDC" ? 1e6 : 1e8), tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit };
-  if (checked.action === "skip") return write(agentMessage({ ...base, action: "skip", reason: checked.reason }));
-  if (dryRun) return console.log(`would ${d.action} ${base.amountIn} ${tokenIn}`);
-
-  const { client } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
-  let txId;
-  try {
-    if (tokenIn === "USDC") await (await new AccountAllowanceApproveTransaction().approveTokenAllowance(TokenId.fromString(s.usdc), accountId, ContractId.fromString(s.swapRouter).toString(), Number(amountIn)).execute(client)).getReceipt(client);
-    const tx = await new ContractExecuteTransaction()
-      .setContractId(ContractId.fromString(s.swapRouter))
-      .setGas(gasLimit)
-      .setPayableAmount(Hbar.from(payable, HbarUnit.Tinybar))
-      .setFunctionParameters(hexToBytes(data))
-      .setTransactionMemo(d.memo)
-      .execute(client);
-    const receipt = await tx.getReceipt(client);
-    txId = tx.transactionId.toString();
-    console.log(`${d.action} ${base.amountIn} ${tokenIn} for forecast ${f.seq}: ${receipt.status} ${txId}`);
-  } finally {
-    client.close();
+  // The swap tool, under the kit's policies: 25% of the balance, 6 trades a day, 1% slippage, 2% fee share.
+  const out = await kit.swap({
+    action: d.action,
+    router: s.swapRouter,
+    data,
+    amountIn: amountIn.toString(),
+    tokenIn,
+    usdcTokenId: s.usdc,
+    balanceIn: (tokenIn === "USDC" ? usdcUnits : tradable).toString(),
+    quotedOut: quoted.toString(),
+    amountOutMinimum: outMin.toString(),
+    gasLimit,
+    memo: d.memo,
+    tradesToday,
+    tradeUsd,
+    feeUsd,
+  });
+  if (out.blocked) {
+    console.log(`blocked by policy ${out.policy}: ${out.blocked}`);
+    return write(agentMessage({ ...base, action: "skip", reason: out.blocked }));
   }
+  if (dryRun) return console.log(`would ${d.action} ${base.amountIn} ${tokenIn}; the policies passed and the transactions were built, not sent`);
+  const txId = out.raw.transactionId;
+  console.log(`${d.action} ${base.amountIn} ${tokenIn} for forecast ${f.seq}: ${out.raw.status} ${txId}${out.allowance ? ` (allowance ${out.allowance.raw.transactionId})` : ""}`);
   await write(agentMessage({ ...base, action: d.action, tx: txId }));
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

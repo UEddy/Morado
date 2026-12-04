@@ -7,8 +7,10 @@
   },
   "dependencies": {
     "@ensdomains/ensjs": "5.4.0",
+    "@hashgraph/hedera-agent-kit": "4.2.0",
     "@hiero-ledger/sdk": "2.91.0",
-    "viem": "2.58.8"
+    "viem": "2.58.8",
+    "zod": "4.6.7"
   },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\""
