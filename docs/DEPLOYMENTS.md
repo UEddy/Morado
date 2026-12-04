@@ -182,10 +182,21 @@ Delegation, simulated with `cast call --from` the forecaster: `setText(<market>.
 
 `twin.yml` with the new Actions secrets `FORECASTER_PRIVATE_KEY` and `SEPOLIA_RPC_URL`, dispatched by hand with `forecast=false` (no model call):
 
-- Run 47351323067 (Dec 4, 14:11 UTC): `Agent trade` green. For the open HBAR window (forecast seq 8: buy pressure, normal volatility) the rule bought HBAR with 25% of the agent's test USDC: transaction `0.0.11724667@1796393507.131818041`, memo "morado forecast 8", SUCCESS. 2.867781 USDC in, 1.31113242 WHBAR out of the testnet pool and unwrapped to HBAR (the testnet pool's price, not the market's); network fee 1.585 HBAR, since Hedera charges most of the 1.3M gas limit. `Hook fee and ENS latest-forecast` failed before writing anything: reading the current record with `text(bytes32,string)` reverts on the ENSv2 PermissionedResolver. Fixed in `agent/run.mjs` by reading through the Universal Resolver with ensjs.
+- Run 47351323067 (Dec 4, 14:11 UTC): `Agent trade` green. For the open HBAR window (forecast seq 8: buy pressure, normal volatility) the rule spent 25% of the agent's test USDC: transaction `0.0.11724667@1796393507.131818041`, memo "morado forecast 8", SUCCESS. `Hook fee and ENS latest-forecast` failed before writing anything: reading the current record with `text(bytes32,string)` reverts on the ENSv2 PermissionedResolver. Fixed in `agent/run.mjs` by reading through the Universal Resolver with ensjs.
 - Run 47351721894 (14:21 UTC): all steps green and idempotent: "hook already follows forecast 5 (fee 10000)", "eth.morado.eth latest-forecast already 5", "hbar.morado.eth latest-forecast already 8", "forecast 8 already traded".
 
 The scheduled runs now set the fee and the ENS record and trade once per window with no further action from anyone.
+
+### Valuing the agent, and its fees
+
+Trades execute on Hedera testnet, but the testnet SaucerSwap pool prices HBAR far from the market (it filled this trade near $2.19 per HBAR). So every size, fee and PnL is measured at the mainnet SaucerSwap V2 WHBAR/USDC 0.15% price (pool `0.0.3964804`, `slot0` through the mainnet mirror node, at the block of the decision), less that pool's 0.15% fee (`lib/agent-pnl.mjs`). Labelled everywhere: executed on testnet, measured at mainnet prices.
+
+Gas, from the mirror node's contract result for the trade (HIP-859 fields): `gas_limit` 1,300,000, `gas_used` 910,701, `gas_consumed` 910,701. Hedera charged the gas used, not a minimum share of the limit (HIP-1249), at 176 tinybar per gas: 1.585 HBAR. The allowance before a USDC swap is its own transaction: 1.0268 HBAR (Hedera's $0.05 at the network rate). So the trade's fees were 2.611 HBAR, $0.126 at mainnet prices: 4.4% of a $2.87 trade.
+
+Changes in `agent/run.mjs` and `agent/rule.mjs`:
+- Gas limit = the mirror node's estimate (`/contracts/call` with `estimate: true`) plus 20%; 1.1M only if it cannot simulate (a USDC swap before its allowance). A sell of 246 HBAR estimates 355,924 gas: limit 427,109, fee 0.62 HBAR, 0.25% of the trade.
+- Fee rule: a trade whose expected fee (estimated gas at the network's gas price, plus the allowance for a USDC swap) is above 2% of its size, both at mainnet prices, is skipped. The seq 8 buy would have been skipped under it.
+- Every HBAR forecast gets exactly one `agent` message on HCS: the trade with its transaction ID, a hold with its reason, or a skip with its reason, plus the mainnet price, balances, size and fees. The seq 8 trade, made before this, was recorded from the chain as HCS sequence 9 (run 47354779215), priced at the mainnet block of the trade: $0.048267.
 
 ## Packages (npm, Dec 4)
 
