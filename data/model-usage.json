@@ -1,0 +1,12 @@
+{
+  "note": "Gemini requests per model per Pacific day (the free tier resets at midnight Pacific). Every attempt counts, including errors. Seeded conservatively from M0 calls.",
+  "dailyCap": 18,
+  "days": {
+    "2026-12-04": {
+      "gemini-3.6-flash": 3,
+      "gemini-3.8-flash": 2,
+      "gemini-3.7-flash": 1,
+      "gemini-3.5-flash": 1
+    }
+  }
+}

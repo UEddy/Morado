@@ -1,7 +1,10 @@
 // M0 check 3: confirm the Gemini model ID and that one batched call returns valid JSON for 40 personas.
 // The 40 persona cards here are synthetic M0 test inputs, not Morado personas (those come from wallets at M1).
+// Model requests go through lib/gemini.mjs, which counts them against the daily cap.
 // Usage: GEMINI_API_KEY=... node scripts/m0/gemini-batch.mjs            (lists flash models)
 //        GEMINI_API_KEY=... GEMINI_MODEL=<id> node scripts/m0/gemini-batch.mjs
+import { generateJson } from "../../lib/gemini.mjs";
+
 const key = process.env.GEMINI_API_KEY;
 if (!key) throw new Error("GEMINI_API_KEY is not set");
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
@@ -48,18 +51,8 @@ Return exactly one entry per persona id.
 Personas: ${JSON.stringify(personas)}`;
 
 const started = Date.now();
-const res = await fetch(`${BASE}/models/${model}:generateContent`, {
-  method: "POST",
-  headers,
-  body: JSON.stringify({
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: { responseMimeType: "application/json", responseSchema: schema, temperature: 0.2 },
-  }),
-});
-const body = await res.json();
-if (!res.ok) throw new Error(`${res.status} ${JSON.stringify(body.error ?? body)}`);
-const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") ?? "";
-const answers = JSON.parse(text);
+const { json: answers, modelVersion, usage } = await generateJson(model, prompt, schema);
+const body = { modelVersion, usageMetadata: usage };
 const ids = new Set(answers.map((a) => a.id));
 const valid =
   answers.length === 40 &&
