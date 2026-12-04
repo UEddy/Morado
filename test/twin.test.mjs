@@ -57,3 +57,13 @@ test("prompt only carries the requested markets", () => {
   const p = prompt(crowds, [{ key: "eth-1", market: "eth", ctx: { return1h: 0, return6h: 0, return24h: 0, volume24hVs7dAvg: 1, netFlow6hShareOfVolume: 0, largestTrades6hUsd: [] } }]);
   assert.ok(p.includes("Personas for eth") && !p.includes("Personas for hbar"));
 });
+
+test("live windows start on the next 6-hour boundary", async () => {
+  const { nextWindow, classify } = await import("../twin/live.mjs");
+  const t = Date.parse("2026-12-04T17:25:00Z") / 1000;
+  assert.equal(nextWindow(t).start, Date.parse("2026-12-04T18:00:00Z") / 1000);
+  assert.equal(nextWindow(Date.parse("2026-12-04T18:00:00Z") / 1000).start, Date.parse("2026-12-05T00:00:00Z") / 1000);
+  const cal = { twin: { center: 0.3, direction: [-0.05, 0.05], band: [0.1, 0.5] } };
+  assert.deepEqual(classify({ pressure: 0.4, strongShare: 0.6 }, cal), { direction: "buy", band: "high" });
+  assert.deepEqual(classify({ pressure: 0.3, strongShare: 0.2 }, cal), { direction: "neutral", band: "normal" });
+});

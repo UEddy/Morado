@@ -12,7 +12,7 @@ export const BAR = 300;
 const COLS = ["t", "close", "buy_usd", "sell_usd", "n", "max_trade_usd"];
 const root = new URL("..", import.meta.url).pathname;
 
-async function hbarDay(from) {
+export async function hbarDay(from) {
   const out = [];
   for await (const l of mirrorPages(
     MAINNET_MIRROR,
@@ -32,7 +32,7 @@ const ETH_SWAPS = `query($pool: String!, $from: BigInt!, $to: BigInt!) {
   }
 }`;
 
-async function ethDay(from) {
+export async function ethDay(from) {
   const seen = new Map();
   let cursor = from;
   for (;;) {
@@ -84,6 +84,15 @@ export function readBars(market, month) {
     const v = l.split(",").map(Number);
     return Object.fromEntries(COLS.map((c, i) => [c, v[i]]));
   });
+}
+
+// Live bars for [from, to) in seconds, fetched day by day (used by the forecast and scoring jobs).
+export async function liveBars(market, from, to) {
+  const fetchDay = { eth: ethDay, hbar: hbarDay }[market];
+  const days = [];
+  for (let d = Math.floor(from / 86400) * 86400; d < to; d += 86400) days.push(d);
+  const perDay = await pool(days, 4, async (d) => toBars(await fetchDay(d), Math.max(d, from), Math.min(d + 86400, to)));
+  return perDay.flat().sort((a, b) => a.t - b.t);
 }
 
 async function main() {

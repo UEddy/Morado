@@ -16,14 +16,20 @@ function encode(obj) {
   return s;
 }
 
+// Written before the window starts: every persona's answer with its reason and the context it saw.
+// May span several HCS chunks; the forecast message carries its hash and sequence number.
+export function answersMessage({ market, windowStart, asOf, context, model, modelVersion, answers }) {
+  return JSON.stringify({ v: SCHEMA, type: "answers", market, start: windowStart, asOf, context, model, modelVersion, answers: answers.map((a) => [a.id, a.action, a.intensity, a.reason]) });
+}
+
 // Written before the window starts.
-export function forecastMessage({ market, windowStart, windowEnd, pressure, direction, band, answersHash, model, calibration }) {
+export function forecastMessage({ market, windowStart, windowEnd, pressure, strongShare, direction, band, answersHash, answersSeq, model, calibration }) {
   if (!(windowStart > Date.now() / 1000)) throw new Error("a forecast must be committed before its window starts");
-  return encode({ v: SCHEMA, type: "forecast", market, start: windowStart, end: windowEnd, pressure, direction, band, answers: answersHash, model, calibration });
+  return encode({ v: SCHEMA, type: "forecast", market, start: windowStart, end: windowEnd, pressure, strong: strongShare, direction, band, answers: answersHash, answersSeq, model, calibration });
 }
 
 // Written after the window ends; `forecastSeq` is the sequence number of the forecast it scores.
-export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outcome, actualDirection, actualBand, directionHit, bandHit }) {
+export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outcome, actualDirection, actualBand, directionHit, bandHit, onTime }) {
   return encode({
     v: SCHEMA,
     type: "score",
@@ -38,27 +44,51 @@ export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outc
     band: actualBand,
     directionHit,
     bandHit,
+    onTime,
   });
+}
+
+// Joins the chunks of one HCS message (mirror rows carry chunk_info) and parses Morado's JSON.
+// A message's sequence number and consensus time are its first chunk's.
+export function assemble(rows) {
+  const out = [];
+  const parts = new Map();
+  for (let m of rows) {
+    const info = m.chunk_info;
+    let text;
+    if (info && info.total > 1) {
+      const id = JSON.stringify(info.initial_transaction_id);
+      const p = parts.get(id) ?? { chunks: [], first: null };
+      p.chunks[info.number - 1] = Buffer.from(m.message, "base64");
+      if (info.number === 1) p.first = m;
+      parts.set(id, p);
+      if (p.chunks.filter(Boolean).length < info.total || !p.first) continue;
+      parts.delete(id);
+      text = Buffer.concat(p.chunks).toString("utf8");
+      m = p.first;
+    } else text = Buffer.from(m.message, "base64").toString("utf8");
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      continue; // not a Morado message
+    }
+    if (!body || typeof body !== "object" || !body.type) continue;
+    out.push({ seq: m.sequence_number, consensusTimestamp: m.consensus_timestamp, ...body });
+  }
+  return out.sort((a, b) => a.seq - b.seq);
 }
 
 // Reads the whole record back from the mirror node (the only source the site and README use).
 export async function readRecord(mirror, topicId) {
-  const out = [];
+  const rows = [];
   let next = `/api/v1/topics/${topicId}/messages?limit=100&order=asc`;
   while (next) {
     const res = await fetch(mirror + next);
     if (!res.ok) throw new Error(`${res.status} reading ${topicId}`);
     const page = await res.json();
-    for (const m of page.messages) {
-      let body;
-      try {
-        body = JSON.parse(Buffer.from(m.message, "base64").toString("utf8"));
-      } catch {
-        continue; // not a Morado message
-      }
-      out.push({ seq: m.sequence_number, consensusTimestamp: m.consensus_timestamp, ...body });
-    }
+    rows.push(...page.messages);
     next = page.links?.next ?? null;
   }
-  return out;
+  return assemble(rows);
 }

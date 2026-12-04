@@ -1,0 +1,152 @@
+// Live jobs (plan 5.2, 5.3), run every 6 hours by .github/workflows/twin.yml.
+//   node twin/live.mjs forecast   one model call for both markets; commits answers and forecast to HCS before the window
+//   node twin/live.mjs score      scores every forecast whose window ended at least 30 minutes ago
+//   add --dry-run to either to print the messages instead of submitting them (forecast still calls the model)
+// Needs GEMINI_API_KEY, THEGRAPH_API_KEY, HEDERA_TOPIC_ID, HEDERA_AGENT_ACCOUNT_ID, HEDERA_AGENT_PRIVATE_KEY.
+import { readFileSync } from "node:fs";
+import { TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
+import { liveBars } from "../collector/bars.mjs";
+import { MODELS, generateJson } from "../lib/gemini.mjs";
+import { answersHash, answersMessage, forecastMessage, readRecord, scoreMessage } from "../ledger/messages.mjs";
+import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
+import { WINDOW, aggregate, answerSchema, classifyBand, classifyDirection, context, outcome, prompt } from "./core.mjs";
+
+const root = new URL("..", import.meta.url).pathname;
+export const MARKETS = { eth: "ETH/USDC, Uniswap v3 0.05%, Ethereum", hbar: "HBAR/USDC, SaucerSwap V2 0.15%, Hedera" };
+const MIN_LEAD = 5 * 60; // a forecast is only made if at least 5 minutes remain before its window
+const SCORE_DELAY = 30 * 60; // indexers get 30 minutes after a window ends before it is scored
+const CONTEXT_DAYS = 8; // 7-day volume average plus margin
+
+// The next 6-hour window (00, 06, 12, 18 UTC) that starts after now.
+export function nextWindow(now) {
+  const start = Math.floor(now / WINDOW) * WINDOW + WINDOW;
+  return { start, end: start + WINDOW };
+}
+
+// Raw twin output to the published classes, with the training-only calibration.
+export function classify(raw, cal) {
+  return { direction: classifyDirection(raw.pressure - cal.twin.center, cal.twin.direction), band: classifyBand(raw.strongShare, cal.twin.band) };
+}
+
+export function actual(o, cal) {
+  return { direction: classifyDirection(o.flowShare, cal.actualDirection), band: classifyBand(o.realizedVol, cal.actualBand) };
+}
+
+const consensusSeconds = (ts) => Number(String(ts).split(".")[0]);
+const round = (x, d = 4) => Number(x.toFixed(d));
+
+function setup({ dryRun } = {}) {
+  const topicId = process.env.HEDERA_TOPIC_ID;
+  if (!topicId && !dryRun) throw new Error("HEDERA_TOPIC_ID must be set");
+  const network = process.env.HEDERA_NETWORK ?? "testnet";
+  return { topicId, network, mirror: mirrorUrl(network), calibration: JSON.parse(readFileSync(`${root}data/calibration.json`, "utf8")) };
+}
+
+async function submit(client, topicId, text) {
+  const tx = await new TopicMessageSubmitTransaction().setTopicId(topicId).setMessage(text).execute(client);
+  return (await tx.getReceipt(client)).topicSequenceNumber.toString();
+}
+
+async function forecast({ dryRun }) {
+  const { topicId, mirror, calibration } = setup({ dryRun });
+  const now = Date.now() / 1000;
+  const { start, end } = nextWindow(now);
+  if (start - now < MIN_LEAD) throw new Error(`too late: window ${new Date(start * 1000).toISOString()} starts in ${Math.round(start - now)} s`);
+  // At most one model call per window: skip if this window already has a forecast on the record.
+  const record = topicId ? await readRecord(mirror, topicId) : [];
+  if (record.some((m) => m.type === "forecast" && m.start === start)) {
+    console.log(`window ${new Date(start * 1000).toISOString()} already forecast; nothing to do`);
+    return;
+  }
+  const asOf = Math.floor(now / 300) * 300;
+  const crowds = {};
+  const questions = [];
+  for (const market of Object.keys(MARKETS)) {
+    const personas = JSON.parse(readFileSync(`${root}data/${market}/personas.json`, "utf8")).personas;
+    crowds[market] = { name: MARKETS[market], personas };
+    const bars = await liveBars(market, asOf - CONTEXT_DAYS * 86400, asOf);
+    if (!bars.length) throw new Error(`${market}: no recent bars`);
+    questions.push({ key: `${market}-${start}`, market, ctx: context(bars, asOf) });
+  }
+  const { json, modelVersion } = await generateJson(MODELS.forecast, prompt(crowds, questions), answerSchema(true), { temperature: 0 });
+  const messages = [];
+  for (const q of questions) {
+    const personas = crowds[q.market].personas;
+    const ids = new Set(personas.map((p) => p.id));
+    const seen = new Set();
+    const answers = json
+      .filter((a) => a.question === q.key && ids.has(a.persona) && !seen.has(a.persona) && seen.add(a.persona))
+      .map((a) => ({ id: a.persona, action: a.action, intensity: round(Math.max(0, Math.min(1, a.intensity)), 2), reason: a.reason }));
+    const raw = aggregate(personas, answers.map((a) => ({ persona: a.id, action: a.action, intensity: a.intensity })));
+    if (raw.coverage < 0.99) throw new Error(`${q.market}: answers cover only ${(raw.coverage * 100).toFixed(1)}% of volume`);
+    const cal = calibration.markets[q.market];
+    const cls = classify(raw, cal);
+    const ctx = Object.fromEntries(Object.entries(q.ctx).map(([k, v]) => [k, typeof v === "number" ? round(v, 6) : v]));
+    messages.push({
+      market: q.market,
+      answers: answersMessage({ market: q.market, windowStart: start, asOf, context: ctx, model: MODELS.forecast, modelVersion, answers }),
+      forecast: (answersSeq) =>
+        forecastMessage({ market: q.market, windowStart: start, windowEnd: end, pressure: round(raw.pressure), strongShare: round(raw.strongShare), direction: cls.direction, band: cls.band, answersHash: answersHash(answers), answersSeq, model: modelVersion ?? MODELS.forecast, calibration: calibration.version }),
+    });
+  }
+  if (dryRun) {
+    for (const m of messages) console.log(m.answers, "\n", m.forecast(0));
+    return;
+  }
+  const { client } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
+  try {
+    for (const m of messages) {
+      const answersSeq = Number(await submit(client, topicId, m.answers));
+      const seq = await submit(client, topicId, m.forecast(answersSeq));
+      console.log(`${m.market}: forecast for ${new Date(start * 1000).toISOString()} committed as sequence ${seq} (answers ${answersSeq})`);
+    }
+  } finally {
+    client.close();
+  }
+}
+
+async function score({ dryRun }) {
+  const { topicId, mirror, calibration } = setup();
+  const now = Date.now() / 1000;
+  const record = await readRecord(mirror, topicId);
+  const scored = new Set(record.filter((m) => m.type === "score").map((m) => m.forecast));
+  const due = record.filter((m) => m.type === "forecast" && !scored.has(Number(m.seq)) && m.end + SCORE_DELAY <= now);
+  if (!due.length) {
+    console.log("nothing to score");
+    return;
+  }
+  const client = dryRun ? null : clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY").client;
+  try {
+    for (const f of due) {
+      const cal = calibration.markets[f.market];
+      if (f.calibration !== calibration.version) console.log(`note: forecast ${f.seq} used calibration ${f.calibration}, scoring with ${calibration.version}`);
+      const bars = await liveBars(f.market, f.start - 86400, f.end);
+      const o = outcome(bars, f.start);
+      const a = actual(o, cal);
+      const text = scoreMessage({
+        market: f.market,
+        forecastSeq: Number(f.seq),
+        windowStart: f.start,
+        windowEnd: f.end,
+        outcome: o,
+        actualDirection: a.direction,
+        actualBand: a.band,
+        directionHit: a.direction === f.direction,
+        bandHit: a.band === f.band,
+        onTime: consensusSeconds(f.consensusTimestamp) < f.start,
+      });
+      if (dryRun) console.log(text);
+      else console.log(`${f.market}: forecast ${f.seq} scored as sequence ${await submit(client, topicId, text)}`);
+    }
+  } finally {
+    client?.close();
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [cmd, ...args] = process.argv.slice(2);
+  const opts = { dryRun: args.includes("--dry-run") };
+  if (cmd === "forecast") await forecast(opts);
+  else if (cmd === "score") await score(opts);
+  else console.log("usage: node twin/live.mjs forecast|score [--dry-run]");
+}

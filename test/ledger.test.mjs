@@ -26,3 +26,20 @@ test("score message fits one HCS chunk", () => {
   assert.ok(Buffer.byteLength(s) <= 1024);
   assert.equal(JSON.parse(s).netFlowUsd, -1235);
 });
+
+test("chunked HCS messages are joined and non-Morado messages skipped", async () => {
+  const { assemble } = await import("../ledger/messages.mjs");
+  const text = JSON.stringify({ type: "answers", answers: "x".repeat(1500) });
+  const b = Buffer.from(text);
+  const id = { account_id: "0.0.1", nonce: 0, scheduled: false, transaction_valid_start: "1.1" };
+  const rows = [
+    { sequence_number: 1, consensus_timestamp: "10.0", message: Buffer.from(JSON.stringify({ type: "m0-test" })).toString("base64") },
+    { sequence_number: 2, consensus_timestamp: "11.0", message: Buffer.from("not json").toString("base64") },
+    { sequence_number: 3, consensus_timestamp: "12.0", message: b.subarray(0, 1024).toString("base64"), chunk_info: { initial_transaction_id: id, number: 1, total: 2 } },
+    { sequence_number: 4, consensus_timestamp: "13.0", message: b.subarray(1024).toString("base64"), chunk_info: { initial_transaction_id: id, number: 2, total: 2 } },
+  ];
+  const out = assemble(rows);
+  assert.deepEqual(out.map((m) => [m.seq, m.type]), [[1, "m0-test"], [3, "answers"]]);
+  assert.equal(out[1].answers.length, 1500);
+  assert.equal(out[1].consensusTimestamp, "12.0");
+});

@@ -3,12 +3,14 @@
 // (plus a random sample of training windows for its calibration), several windows per model call.
 // Usage: node backtest/run.mjs prepare            (no model calls; writes data/backtest/windows.json)
 //        node backtest/run.mjs ask --max-calls N  (model calls; resumable; stops at the daily cap)
+//        node backtest/run.mjs calibrate          (no model calls; writes data/calibration.json for the live jobs)
 //        node backtest/run.mjs report             (no model calls; writes docs/RESULTS.md)
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readBars } from "../collector/bars.mjs";
 import { rng } from "../personas/cluster.mjs";
 import { MODELS, generateJson, readUsage, usedToday } from "../lib/gemini.mjs";
+import { createHash } from "node:crypto";
 import { WINDOW, aggregate, answerSchema, classifyBand, classifyDirection, context, outcome, prompt, terciles } from "../twin/core.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -153,6 +155,32 @@ async function ask(maxCalls) {
   }
 }
 
+// Maps the twin's raw output to classes, from training windows only.
+function twinCalibration(trainTwin) {
+  if (trainTwin.length < 10) return null;
+  const center = median(trainTwin.map((w) => w.twinRaw.pressure));
+  return { center, direction: sym(trainTwin.map((w) => w.twinRaw.pressure - center)), band: terciles(trainTwin.map((w) => w.twinRaw.strongShare)), trainingWindows: trainTwin.length };
+}
+
+// Writes data/calibration.json for the live jobs: the outcome thresholds and the twin's thresholds,
+// all from training windows only. The version is a hash of the content, recorded in every forecast.
+function calibrate() {
+  const data = JSON.parse(readFileSync(join(DIR, "windows.json"), "utf8"));
+  const done = answered();
+  const markets = {};
+  for (const market of Object.keys(MARKETS)) {
+    const { windows, calibration } = data.markets[market];
+    const personas = JSON.parse(readFileSync(join(root, "data", market, "backtest-personas.json"), "utf8")).personas;
+    const trainTwin = windows.filter((w) => w.sample === "train" && done.has(`${market}-${w.t}`)).map((w) => ({ twinRaw: aggregate(personas, done.get(`${market}-${w.t}`).answers) }));
+    const twin = twinCalibration(trainTwin);
+    if (!twin) throw new Error(`${market}: fewer than 10 training windows answered`);
+    markets[market] = { actualDirection: calibration.actualDirection, actualBand: calibration.actualBand, twin };
+  }
+  const version = createHash("sha256").update(JSON.stringify(markets)).digest("hex").slice(0, 12);
+  writeFileSync(join(root, "data", "calibration.json"), JSON.stringify({ version, trainingPeriod: { from: SPLIT.start, to: SPLIT.test }, markets }, null, 1) + "\n");
+  console.log(`calibration ${version}`);
+}
+
 function report() {
   const data = JSON.parse(readFileSync(join(DIR, "windows.json"), "utf8"));
   const done = answered();
@@ -165,12 +193,8 @@ function report() {
       if (d) w.twinRaw = aggregate(personas, d.answers);
     }
     const trainTwin = windows.filter((w) => w.sample === "train" && w.twinRaw);
-    let twinCal = null;
-    if (trainTwin.length >= 10) {
-      const center = median(trainTwin.map((w) => w.twinRaw.pressure));
-      twinCal = { center, direction: sym(trainTwin.map((w) => w.twinRaw.pressure - center)), band: terciles(trainTwin.map((w) => w.twinRaw.strongShare)) };
-      for (const w of windows) if (w.twinRaw) w.twin = { direction: classifyDirection(w.twinRaw.pressure - center, twinCal.direction), band: classifyBand(w.twinRaw.strongShare, twinCal.band) };
-    }
+    const twinCal = twinCalibration(trainTwin);
+    if (twinCal) for (const w of windows) if (w.twinRaw) w.twin = { direction: classifyDirection(w.twinRaw.pressure - twinCal.center, twinCal.direction), band: classifyBand(w.twinRaw.strongShare, twinCal.band) };
     const rate = (ws, f, k) => {
       const n = ws.filter((w) => f(w)).length;
       const hits = ws.filter((w) => f(w) && f(w)[k] === w.actual[k]).length;
@@ -201,6 +225,7 @@ function report() {
 
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === "prepare") prepare();
+else if (cmd === "calibrate") calibrate();
 else if (cmd === "ask") await ask(Number(args.includes("--max-calls") ? args[args.indexOf("--max-calls") + 1] : 1));
 else if (cmd === "report") report();
-else console.log("usage: node backtest/run.mjs prepare|ask|report");
+else console.log("usage: node backtest/run.mjs prepare|calibrate|ask|report");

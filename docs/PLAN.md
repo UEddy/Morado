@@ -130,7 +130,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 
 ### 5.3 Ledger and scoring
 
-- Forecast message on HCS: market, window start and end, pressure, band, persona answers hash, model ID, calibration version.
+- Forecast message on HCS: market, window start and end, pressure, band, persona answers hash, model ID, calibration version. The persona answers themselves (with reasons and the context they saw) go on the same topic just before it, so anyone can check the hash.
 - Score message after the window: actual net flow and realized volatility from the pool's own swaps, hit or miss for direction and band.
 - Site and README read the track record only from the mirror node.
 

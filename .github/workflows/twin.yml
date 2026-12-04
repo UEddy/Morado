@@ -1,0 +1,38 @@
+name: twin
+
+# Every 6 hours, 35 minutes before each window (00, 06, 12, 18 UTC): score finished windows,
+# then commit the next window's forecast for both markets to HCS (one model call).
+on:
+  schedule:
+    - cron: "25 5,11,17,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twin
+  cancel-in-progress: false
+
+jobs:
+  twin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      THEGRAPH_API_KEY: ${{ secrets.THEGRAPH_API_KEY }}
+      HEDERA_AGENT_ACCOUNT_ID: ${{ secrets.HEDERA_AGENT_ACCOUNT_ID }}
+      HEDERA_AGENT_PRIVATE_KEY: ${{ secrets.HEDERA_AGENT_PRIVATE_KEY }}
+      HEDERA_TOPIC_ID: ${{ vars.HEDERA_TOPIC_ID }}
+      HEDERA_NETWORK: ${{ vars.HEDERA_NETWORK }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Score finished windows
+        run: node twin/live.mjs score
+      - name: Forecast the next window
+        if: ${{ !cancelled() }}
+        run: node twin/live.mjs forecast
