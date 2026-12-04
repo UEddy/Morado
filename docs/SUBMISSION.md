@@ -1,0 +1,61 @@
+# Submission text (ETHGlobal Agentic Markets)
+
+Paste each block into the matching field. Numbers marked BACKTEST are updated from docs/RESULTS.md after the Sunday batch; read the live tally from https://trymorado.vercel.app/record on the day.
+
+## Project name
+
+Morado
+
+## Short description (one line)
+
+A digital twin of a market's real traders: it asks them what they will do next and seals the forecast on Hedera first.
+
+## Description
+
+Every trading agent reads the same price chart. None of them can ask the people on the other side of the trade what they are about to do.
+
+Morado turns real swap history into a crowd of trader agents. It pulled 606,155 swaps by 52,533 wallets from two mainnet pools (Uniswap v3 ETH/USDC on Ethereum and SaucerSwap V2 WHBAR/USDC on Hedera) and grouped the wallets by how they actually trade into 32 personas, such as dip accumulators, rally sellers, trend followers, occasional traders and, in HBAR, 18 automated wallets that make 90.7% of the volume. Every 6 hours each persona sees the latest market and answers buy, sell or hold, how hard and why. Weighted by real volume, the answers become a forecast for the next 6 hours: net pressure and a volatility band.
+
+Each forecast is committed to a Hedera Consensus Service topic before its window opens, with the hash of every persona answer behind it, then scored after the window against what the pool actually did, beside persistence and momentum baselines on the same window. Nobody, including me, can edit the record. A 12-month backtest against three baselines (including the same personas with no model) is published whatever it shows.
+
+The forecast drives three live uses. A Hedera agent trades HBAR and USDC on SaucerSwap within fixed limits, skips trades whose fee would eat them, and records every decision on HCS. A Uniswap v4 hook sets its pool's swap fee from the volatility forecast. And every persona is an ENS name under morado.eth, so anyone, human or agent, can find and question the market's traders by name; the site itself discovers the crowd from ENS.
+
+Anyone can ask the twin a scenario in plain words at https://trymorado.vercel.app/ask, with no wallet.
+
+## How it's made
+
+- **Data:** swaps from The Graph's Uniswap v3 subgraph and the Hedera mirror node (SaucerSwap V2 contract logs), stored as files and 5-minute bars.
+- **Personas:** wallet features over 60 days (trade count, median size, buy share after a 1-hour drop of 1% or more, sell share after a rise, reaction time, active hours), k-means with a fixed seed, and k chosen per market by one elbow rule capped at one persona per 10 active wallets (20 for ETH, 12 for HBAR).
+- **Twin:** both markets in one batched gemini-3.6-flash call every 6 hours with a JSON schema; volume-weighted aggregation; thresholds calibrated on training windows only. Free tier, capped at 18 calls a day per model and tracked in the repo.
+- **Ledger:** answers, forecasts, scores and agent decisions as JSON messages on HCS topic 0.0.11726504 (Hiero SDK), read back only from the mirror node. GitHub Actions runs every 6 hours.
+- **Agent:** SaucerSwap V2 router on Hedera testnet through the Hiero SDK. Gas comes from the mirror node's estimate plus 20%, a fee rule skips trades whose fee is above 2% of their size, and memos name the forecast. Trades are valued at the mainnet SaucerSwap price read from `slot0` through the mainnet mirror node.
+- **Hook:** Solidity 0.8.26 and Foundry; a beforeSwap-only v4 hook with the dynamic-fee override, deployed through CREATE2 with HookMiner on Sepolia, on a pool I seeded.
+- **ENS:** ENSv2 on Sepolia: a UserRegistry per market, separate PermissionedResolvers for markets and personas, and `grantSetterRoles` giving the forecaster one text key. The site enumerates labels from the registries' `LabelRegistered` events and resolves records with ensjs through the Universal Resolver.
+- **Site:** Next.js 16 on Vercel, server-rendered from live sources (the mirror node, Sepolia, the mainnet price), with a canvas night sky in which every star is a persona, and light and dark themes.
+
+Something hacky: the testnet SaucerSwap pool prices HBAR near $2.19, so the agent's results would be meaningless at its own fills. Every decision records the mainnet price at the block it was made, and the book is re-priced at mainnet.
+
+## Links
+
+- Live demo: https://trymorado.vercel.app
+- Repository: https://github.com/UEddy/Morado
+- For judges: https://github.com/UEddy/Morado/blob/main/JUDGES.md
+- HCS topic: https://hashscan.io/testnet/topic/0.0.11726504
+- Hook: https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080
+- ENS: https://sepolia.app.ens.domains/morado.eth
+
+## Hedera: Smartest DeFi Agent
+
+The Morado agent decides and executes a DeFi action on Hedera from a forecast it did not write itself: a crowd of 12 HBAR trader personas built from real SaucerSwap mainnet wallets, committed on HCS before the window opens. Its rule is in `agent/rule.mjs`. On a strong buy call with volatility not high it buys WHBAR with up to 25% of its USDC; on a strong sell call it sells up to 25% of its WHBAR; otherwise it holds. It makes at most 6 trades a day with 1% maximum slippage, and it skips any trade whose expected network fee (gas estimate plus 20%, plus the token allowance) is above 2% of the trade, at mainnet prices. Every swap's memo names the HCS forecast it followed, and every decision, including holds and skips with their reasons, is its own HCS message, so the full audit trail lives on Hedera. It trades on SaucerSwap testnet and is valued at mainnet prices. README section "The agent trades on it" explains the decision-making.
+
+## Uniswap Foundation
+
+MoradoFeeHook (`contracts/src/MoradoFeeHook.sol`) is a beforeSwap-only Uniswap v4 hook on a dynamic-fee pool. It returns the stored fee with the override flag (line 67). `setFee` (line 55) can be called only by the updater, within bounds fixed at deploy (0.05% to 1.00%), at most once an hour, and emits the HCS sequence number of the forecast it followed. The fee follows the ETH twin's volatility forecast: 0.05% calm, 0.30% normal, 1.00% before the crowd is expected to move hard, so LPs are paid for risk before it arrives. The ETH twin itself is built from Uniswap v3 ETH/USDC swap data. Foundry tests cover the updater, bounds, rate limit, exact fee charged and permissions. Deployed on Sepolia at 0x090544eF8afF7FA529b20CAF4760d6d7384c0080. Feedback: FEEDBACK.md.
+
+## ENS: Best Integration of AI Agents with ENSv2
+
+Morado's crowd of trader agents is published as an ENSv2 subtree on Sepolia: morado.eth, eth.morado.eth and hbar.morado.eth, and 32 persona names such as dip-buyers.hbar.morado.eth. Each persona's records hold its description, its volume share, its statistics as JSON and `agent-endpoint[web]`, where it can be questioned. Each market's `latest-forecast` record points to the newest forecast on Hedera. Nothing is hard-coded: the site discovers every market and persona from ENS alone, starting at ENSv2's .eth registry and reading each subregistry's `LabelRegistered` events, then resolves every record through the Universal Resolver with ensjs (`site/lib/ens.js`). Markets and personas use separate PermissionedResolvers, so a `grantSetterRoles` grant lets the forecaster key set `latest-forecast` on the market names and nothing else; `scripts/m6/ens-permissions.mjs` shows every other write refused with EACUnauthorizedAccountRoles. ENS turns an opaque model into a fleet of named, discoverable agents that any human or agent can look up.
+
+## AI usage disclosure
+
+Gemini (gemini-3.6-flash and gemini-3.8-flash) is part of the product: it answers for the personas and wrote each persona's description once. I built Morado with Claude Code as a coding assistant; the plan, the decisions and every key are mine.

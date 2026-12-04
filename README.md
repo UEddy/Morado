@@ -1,0 +1,153 @@
+# Morado
+
+**Morado is a digital twin of a market's traders: it turns real swap history into a crowd of trader agents, asks them how they will react, and publishes the forecast on Hedera before the market moves.**
+
+A chart can tell you what the market did. Morado asks the market's own traders what they will do next, and proves on Hedera that it said so before it happened.
+
+![The ETH/USDC crowd: 51,082 wallets in 20 personas, each a star sized by its share of volume, with the sealed forecast beyond the horizon](brand/submission/screenshot-1-hero.png)
+
+- **Live site:** https://trymorado.vercel.app
+- **Ask the twin** (no wallet, no signup): https://trymorado.vercel.app/ask
+- **The live track record**, read from Hedera as the page loads: https://trymorado.vercel.app/record
+- **The forecast record itself:** Hedera testnet topic [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504)
+- **For judges:** [JUDGES.md](JUDGES.md), a two-minute path with every claim checkable
+
+I built Morado solo for ETHGlobal Agentic Markets.
+
+## The problem
+
+Every trading agent reads the same price chart. None of them can ask the people on the other side of the trade what they are about to do. In 60 days, 368,781 swaps moved ETH/USDC on Uniswap; a chart folds them into one line. Liquidity providers have the same blind spot: a pool sets one fee and gets run over when the crowd moves.
+
+## How it works
+
+1. **Read the crowd.** I pull real swaps from two mainnet pools: Uniswap v3 ETH/USDC 0.05% on Ethereum (The Graph) and SaucerSwap V2 WHBAR/USDC 0.15% on Hedera (mirror node). That is 606,155 swaps by 52,533 wallets over 60 days.
+2. **Build the twin.** I group the wallets by how they actually trade, with k-means on their real behaviour (how often, how big, what they did after a 1% move, how fast). k is chosen from the data by one rule for both markets: 20 personas for ETH, 12 for HBAR. Each persona keeps its real statistics.
+3. **Ask the twin.** Every 6 hours each persona sees the latest market and answers buy, sell or hold, how hard, and why. Weighted by each group's real share of volume, the answers become a forecast for the next 6 hours: net pressure and a volatility band.
+4. **Commit before the outcome.** The persona answers, then the forecast with their hash, go to a Hedera Consensus Service topic before the window opens. After it closes, Morado scores the forecast against what the pool actually did, beside two simple baselines on the same window, and writes the score to the same topic. Nobody, me included, can edit the record.
+
+One finding I did not expect: in the HBAR pool, 18 automated wallets make 90.7% of the volume. The twin weights by volume, so in HBAR it mostly asks what the bots will do. The site shows every crowd by volume and by wallet count side by side so this is plain to see.
+
+## Three uses, all live
+
+### The agent trades on it (Hedera)
+
+How Morado decides, in [`agent/rule.mjs`](agent/rule.mjs) and [`agent/run.mjs`](agent/run.mjs):
+
+- On a **strong buy** call with volatility not high, it buys WHBAR with up to 25% of its USDC. On a **strong sell** call it sells up to 25% of its WHBAR. Otherwise it **holds**.
+- At most 6 trades a day, at most 1% slippage from the SaucerSwap quote.
+- It **skips** a trade whose expected network fee is above 2% of its size, both at mainnet prices. Gas is sized from the mirror node's estimate plus 20%.
+- Every swap's memo is `morado forecast <HCS sequence>`. Every decision, including holds and skips with their reasons, is written to the HCS topic with the forecast it followed.
+
+It runs on Hedera testnet, so no real funds are at risk. The testnet SaucerSwap pool prices HBAR far from the market (it filled near $2.19 per HBAR), so I value every trade and the profit and loss at the **mainnet** SaucerSwap V2 WHBAR/USDC price. Everywhere it says: executed on testnet, measured at mainnet prices. Its first trade bought $2.87 of HBAR at $0.0483 and paid $0.126 in fees, 4.4% of the trade. That is why the fee rule exists: under it, that trade would have been skipped. The site shows the live book against simply holding.
+
+### A pool prices itself with it (Uniswap v4)
+
+[`MoradoFeeHook`](contracts/src/MoradoFeeHook.sol) sets a dynamic-fee pool's swap fee from the ETH twin's volatility band: 0.05% when calm, 0.30% normal, 1.00% before the crowd is expected to move hard. LPs get paid for risk before it arrives instead of after.
+
+- beforeSwap is the only permission ([line 48](contracts/src/MoradoFeeHook.sol#L48)); it returns the stored fee with the override flag ([line 67](contracts/src/MoradoFeeHook.sol#L67)).
+- `setFee` ([line 55](contracts/src/MoradoFeeHook.sol#L55)): only the updater, within bounds fixed at deploy, at most once an hour, and it emits the HCS sequence number of the forecast it followed.
+- Tests in [`contracts/test/MoradoFeeHook.t.sol`](contracts/test/MoradoFeeHook.t.sol): only the updater can set; bounds hold; the rate limit holds; swaps pay exactly the stored fee; no other permission is set.
+- Deployed on Sepolia at [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) on a pool I seeded. Its first change set the fee to 1.00% after ETH forecast 5 (high volatility). Feedback for Uniswap: [FEEDBACK.md](FEEDBACK.md).
+
+### Every persona has a name (ENS)
+
+The crowd is an agent fleet published as an ENSv2 subtree on Sepolia: `morado.eth`, a name per market (`eth.morado.eth`, `hbar.morado.eth`) and a name per persona, such as `dip-buyers.hbar.morado.eth`. Each persona's records hold its description, volume share, its statistics as JSON, and `agent-endpoint[web]`, a page where it can be questioned. Each market's `latest-forecast` record points to the newest forecast on HCS.
+
+- **No hard-coded crowd.** The site finds the personas from ENS alone ([`site/lib/ens.js`](site/lib/ens.js)). It starts at ENSv2's own `.eth` registry, finds morado.eth's subregistry, reads every label registered there and under each market, then resolves every name through the Universal Resolver with ensjs. Any ENS-aware tool returns the same data.
+- **One key, one record.** Markets and personas use separate resolvers, because a text-key grant covers that key on every name of a resolver. The forecaster key holds a grant for `latest-forecast` on the market resolver and nothing else. Anyone can check this without a key: `node scripts/m6/ens-permissions.mjs` simulates writes from the forecaster's address.
+
+```
+allowed  eth.morado.eth latest-forecast
+allowed  hbar.morado.eth latest-forecast
+refused  hbar.morado.eth url (EACUnauthorizedAccountRoles)
+refused  hbar.morado.eth agent-context (EACUnauthorizedAccountRoles)
+refused  eth.morado.eth avatar (EACUnauthorizedAccountRoles)
+refused  automated-traders.hbar.morado.eth description (EACUnauthorizedAccountRoles)
+refused  automated-traders.hbar.morado.eth latest-forecast (EACUnauthorizedAccountRoles)
+```
+
+## The measured result
+
+<!-- backtest:start -->
+**BACKTEST, PARTIAL.** 12 months of 6-hour windows per market (Dec 4 2025 to Dec 3 2026). The first 8 months train the thresholds and calibration; the last 4 (from Aug 4 2026) are test only. The twin answers a sample of 60 test windows per market (the 30 largest moves and 30 at random), several windows per call within the free model quota. The baselines run on every test window. As of Friday the twin has answered 2 of the 60 test windows per market; the Saturday and Sunday batches answer the rest. Two windows are too few to judge, so I show the counts as they are:
+
+| ETH/USDC, sampled test windows the twin has answered | Direction | Band |
+|---|---|---|
+| Morado's twin | 0 of 2 | 1 of 2 |
+| Persistence | 1 of 2 | 2 of 2 |
+| Momentum | 0 of 2 | 2 of 2 |
+| Statistics-only cohorts (the same groups, no model) | 1 of 2 | 1 of 2 |
+
+| HBAR/USDC, sampled test windows the twin has answered | Direction | Band |
+|---|---|---|
+| Morado's twin | 0 of 2 | 1 of 2 |
+| Persistence | 1 of 2 | 2 of 2 |
+| Momentum | 1 of 2 | 2 of 2 |
+| Statistics-only cohorts | 0 of 2 | 1 of 2 |
+
+Baselines on all 488 test windows, direction: ETH persistence 34.4%, momentum 29.3%, statistics-only 33.8%; HBAR persistence 30.1%, momentum 27.5%. Three classes each, so chance is about 33%. Full tables: [docs/RESULTS.md](docs/RESULTS.md), generated by `node backtest/run.mjs report`.
+<!-- backtest:end -->
+
+**LIVE.** Every forecast is sealed on HCS before its window and scored after it, with persistence and momentum scored on the same window. The live tally is on the [record page](https://trymorado.vercel.app/record), read from the mirror node, never typed in here. I publish the result whether or not the twin wins.
+
+## Limitations, plainly
+
+- Forecasts can be wrong. The record shows when.
+- A persona is a simplification: a group of wallets summarized by its statistics, answered by a language model.
+- One model provider (Gemini free tier, at most 18 calls a day per model), so the backtest uses a sample of test windows, not all of them.
+- The Uniswap v4 hook runs on Sepolia, on a pool I seeded myself.
+- The agent trades on Hedera testnet with a small balance; the worst case is that balance (about 1,000 testnet HBAR and a few test USDC).
+- The forecast record is on Hedera testnet; the data and the forecasts come from mainnet.
+
+## Deployments
+
+| What | Where |
+|---|---|
+| Forecast record (HCS topic) | Hedera testnet [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504) |
+| Agent account | Hedera testnet [`0.0.11724667`](https://hashscan.io/testnet/account/0.0.11724667) |
+| MoradoFeeHook | Sepolia [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) |
+| Hook pool | Sepolia v4 PoolManager `0xE03A1074c86CFeDd5C142C4F04F1a1536e203543`, pool id `0xb826da08c4a80e52b8e9546279fb367fc8f14de789082606f284738cadf39602` |
+| ENS root | [`morado.eth`](https://sepolia.app.ens.domains/morado.eth) on Sepolia ENSv2 |
+| Market resolver | `0xDA100218f2318507EB69ef252CFa3348126D9035` |
+| Persona resolver | `0xA622956390cC7DA4dF2233E24d09Bd790eE6F7B4` |
+| Forecaster (hook updater, latest-forecast writer) | `0x3E728958856aA41C01B4fac483a5253a6673ed52` |
+
+Every transaction, check and gas figure is in [docs/DEPLOYMENTS.md](docs/DEPLOYMENTS.md).
+
+## Run it yourself
+
+Node 22. Read-only checks need no keys.
+
+```sh
+npm ci
+npm test                                   # 28 unit tests
+node scripts/m6/ens-permissions.mjs        # the forecaster's ENS permissions
+SITE_URL=https://trymorado.vercel.app node scripts/m4/verify-fleet.mjs   # every ENS name and record
+cd contracts && npm ci && forge test       # hook tests (Foundry 1.5.1)
+cd site && npm ci && npm run dev           # the site; THEGRAPH_API_KEY draws the price line
+```
+
+The live jobs run in GitHub Actions ([`.github/workflows/twin.yml`](.github/workflows/twin.yml)) with secrets from the environment: score finished windows, forecast the next one, set the hook fee and the ENS record, and let the agent decide.
+
+## Repository map
+
+| Path | What |
+|---|---|
+| `collector/` | Swap pulls from The Graph and the Hedera mirror node, 5-minute bars |
+| `personas/` | Wallet features, k-means, persona cards |
+| `twin/` | The prompt, aggregation and the live forecast and scoring jobs |
+| `ledger/` | HCS message formats and the record reader |
+| `backtest/` | The 12-month backtest and its report |
+| `agent/` | The Hedera agent's rule and runner |
+| `contracts/` | MoradoFeeHook, its tests, the deploy and ENS fleet scripts |
+| `site/` | The Next.js site |
+| `design-system/` | Tokens and the design rules every screen follows |
+
+## AI usage
+
+- **In the product:** Google's Gemini (gemini-3.6-flash) answers for the personas in every forecast and in the backtest. gemini-3.8-flash wrote each persona's two-sentence description once, from its statistics, and answers Ask the twin. Every model call is counted in `data/model-usage.json` and capped at 18 a day per model.
+- **In building it:** I used Claude Code as a coding assistant throughout. The plan, the decisions and every key are mine; anything that signs with my owner key I ran myself on my own machine.
+
+## Assets
+
+Fonts: Fraunces, Geist and Geist Mono, under the SIL Open Font License. Every image is drawn from Morado's own data. The site plays no sound.

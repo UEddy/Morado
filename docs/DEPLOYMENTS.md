@@ -198,6 +198,57 @@ Changes in `agent/run.mjs` and `agent/rule.mjs`:
 - Fee rule: a trade whose expected fee (estimated gas at the network's gas price, plus the allowance for a USDC swap) is above 2% of its size, both at mainnet prices, is skipped. The seq 8 buy would have been skipped under it.
 - Every HBAR forecast gets exactly one `agent` message on HCS: the trade with its transaction ID, a hold with its reason, or a skip with its reason, plus the mainnet price, balances, size and fees. The seq 8 trade, made before this, was recorded from the chain as HCS sequence 9 (run 47354779215), priced at the mainnet block of the trade: $0.048267.
 
+## 11. M3 to M6: the site, live baselines and checks
+
+### The site reads everything live
+
+https://trymorado.vercel.app (Vercel, root `site`, Next.js 16.5.0, Node 22). Pages: `/`, `/market/eth`, `/market/hbar`, `/ask`, `/record`, `/personas`, `/personas/<market>/<label>` (each with its own share image), `/how`, `/status`. Sources, read on the server with at most 60 s of caching (300 s for ENS pages):
+
+| Data | Source | Code |
+|---|---|---|
+| Forecasts, answers, scores, agent decisions | Hedera testnet mirror node, topic `0.0.11726504` | `site/lib/record.js` |
+| Markets and personas | ENS on Sepolia: ETHRegistry `getSubregistry("morado")`, each registry's `LabelRegistered` events from block 12269000, records through the Universal Resolver (ensjs 5.4.0) | `site/lib/ens.js` |
+| Hook fee and its changes | Sepolia, `fee()`, `lastUpdate()`, `lastHcsSequence()` and `FeeUpdated` logs from the deploy block | `site/lib/hook.js` |
+| HBAR in USD | Mainnet mirror node, `slot0` of SaucerSwap V2 WHBAR/USDC 0.15% | `site/lib/hbar.js` |
+| The price line | The Graph, Uniswap v3 hourly closes (`THEGRAPH_API_KEY` on Vercel) | `site/lib/prices.js` |
+| Backtest | `data/backtest/results.json`, written by `node backtest/run.mjs report` | `site/components/Results.js` |
+
+Sepolia RPC: `SEPOLIA_RPC_URL` if set on Vercel, otherwise `https://ethereum-sepolia-rpc.publicnode.com` (keyless). ENS discovery checked from the cloud on Dec 4: 35 names (morado.eth, 2 markets, 20 + 12 personas) in about 1 s; the M0 name `test.morado.eth` is skipped because it has no market records.
+
+Checked on a production build at 375 and 1440 px in both themes, every page: no console errors, no horizontal scroll. Every panel has a stated failure state (a source that does not answer is named and nothing stale is shown as fresh).
+
+### Live baselines
+
+From commit `2c74154` (on main at 15:22 UTC Dec 4, before the first window closed), every score message also carries `baselines`: persistence and momentum for the same window as `[direction, band]`, from the 6 hours before it and the backtest's training-only thresholds (momentum's from `data/backtest/windows.json`). The record page compares the twin with both on the same windows.
+
+### The forecaster's ENS permissions, on Sepolia
+
+`node scripts/m6/ens-permissions.mjs` simulates `setText` from the forecaster's address at block 12270326 (no transaction is sent):
+
+| Name | Key | Result |
+|---|---|---|
+| eth.morado.eth | latest-forecast | allowed |
+| hbar.morado.eth | latest-forecast | allowed |
+| hbar.morado.eth | url | refused, `EACUnauthorizedAccountRoles` (`0x4b27a133`) |
+| hbar.morado.eth | agent-context | refused, `EACUnauthorizedAccountRoles` |
+| eth.morado.eth | avatar | refused, `EACUnauthorizedAccountRoles` |
+| automated-traders.hbar.morado.eth | description | refused, `EACUnauthorizedAccountRoles` |
+| automated-traders.hbar.morado.eth | latest-forecast | refused, `EACUnauthorizedAccountRoles` (persona resolver, no grant) |
+
+### Contract verification
+
+Etherscan and Sourcify are not reachable from the cloud container (egress proxy, 403), and Etherscan needs Eddy's API key, so both run Local. Checked from the cloud first: `forge build` (Foundry 1.5.1, solc 0.8.26, via-IR, 44,444,444 runs, `bytecode_hash = "none"`) reproduces the on-chain creation code exactly. The hook's CREATE2 input (`0x36131f4c...`) equals salt + creation code + constructor arguments `(0xE03A1074c86CFeDd5C142C4F04F1a1536e203543, 0x3E728958856aA41C01B4fac483a5253a6673ed52, 500, 10000, 3000)`, and mETH's creation input equals creation code + `("Morado Test ETH", "mETH", 1e27)`.
+
+Result: pending Eddy's Local run.
+
+### Scheduled runs
+
+As of 15:10 UTC Dec 4, GitHub had not fired any scheduled `twin.yml` run: the 11:25 and 12:35 UTC schedules were missed although the workflow was on main from 10:21 UTC. Every run so far was dispatched by hand. A check after each scheduled time dispatches the same workflow when the schedule has not fired; a dispatched forecast replaces the scheduled one, so the model budget is unchanged.
+
+### Backtest progress
+
+On Dec 4 the twin answered 30 training windows and 2 of the 60 sampled test windows per market (8 calls). The Saturday and Sunday batches (09:05 UTC, up to 14 calls each, keeping 4 a day for live forecasts) answer the remaining 116 windows, at 8 windows a call. `docs/RESULTS.md` and the record page say PARTIAL until every sampled window is answered.
+
 ## Packages (npm, Dec 4)
 
 | Package | Version |
