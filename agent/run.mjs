@@ -2,20 +2,21 @@
 // window now open from the HCS record (never from local state) and are idempotent: a rerun does nothing.
 //   node agent/run.mjs fee     Sepolia: set MoradoFeeHook's fee from the ETH band, then write each market's
 //                              latest-forecast text record on its ENS name (the forecaster's one delegated key).
-//   node agent/run.mjs trade   Hedera testnet: one SaucerSwap trade by agent/rule.mjs, memo "morado forecast <seq>".
+//   node agent/run.mjs trade   Hedera testnet: one decision per HBAR forecast by agent/rule.mjs (trade, hold, or skip
+//                              when the fee is too large), recorded on HCS; trades carry memo "morado forecast <seq>".
 // Add --dry-run to print the decision without sending. Keys come only from the environment.
 import { readFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, http, parseAbi, encodeFunctionData, hexToBytes, toHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
-import { AccountAllowanceApproveTransaction, ContractExecuteTransaction, ContractId, Hbar, HbarUnit, TokenId } from "@hiero-ledger/sdk";
+import { AccountAllowanceApproveTransaction, ContractExecuteTransaction, ContractId, Hbar, HbarUnit, TokenId, TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
 import { addEnsContracts } from "@ensdomains/ensjs";
 import { getTextRecord } from "@ensdomains/ensjs/public";
-import { readRecord } from "../ledger/messages.mjs";
+import { agentMessage, readRecord } from "../ledger/messages.mjs";
 import { feeForBand } from "../lib/fees.mjs";
 import { clientFromEnv, mirrorUrl } from "../scripts/lib/hedera.mjs";
-import { SAUCER, idToAddress, path, quoteExactInput, routerAbi } from "../scripts/lib/saucerswap.mjs";
-import { decide, minOut, memo, LIMITS } from "./rule.mjs";
+import { SAUCER, estimateGas, gasPriceTinybar, idToAddress, mainnetHbarUsd, path, quoteExactInput, routerAbi } from "../scripts/lib/saucerswap.mjs";
+import { decide, feeCheck, minOut, memo } from "./rule.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const deployments = JSON.parse(readFileSync(`${root}data/sepolia.json`, "utf8"));
@@ -24,8 +25,14 @@ const HOOK_ABI = parseAbi(["function setFee(uint24 newFee, uint64 hcsSequence)",
 // since the resolver does not answer the old text(bytes32,string) call directly.
 const RESOLVER_ABI = parseAbi(["function setText(bytes name, string key, string value)"]);
 const HBAR_RESERVE = 5n * 10n ** 8n; // tinybar kept for fees, never traded
-const MAX_TRADE_HBAR = 20n * 10n ** 8n; // cap per trade, on top of the 25% rule
-const SWAP_GAS = 1_300_000; // Hedera: mirror estimate about 1.0M (M0 check 6)
+const FALLBACK_GAS = 1_100_000; // when the mirror node cannot simulate the swap (a USDC swap needs its allowance first); the buy on Dec 4 used 910,701
+// CryptoApproveAllowance before a USDC swap: 0.05 USD by Hedera's fee schedule, charged in HBAR at the network's
+// exchange rate (Dec 4: 1.0268 HBAR charged, at 1,460.8 cents per 30,000 HBAR).
+const APPROVE_FEE_USD = 0.05;
+async function approveFeeHbar(mirror) {
+  const r = (await (await fetch(`${mirror}/api/v1/network/exchangerate`)).json()).current_rate;
+  return APPROVE_FEE_USD / (r.cent_equivalent / r.hbar_equivalent / 100);
+}
 
 // The forecast for the window open now, per market, from the HCS record.
 export function openForecasts(record, now = Date.now() / 1000) {
@@ -86,67 +93,123 @@ async function fee({ dryRun }) {
   } else console.log("market resolver not deployed yet; ENS write skipped");
 }
 
+// One decision per HBAR forecast, always written to HCS as an "agent" message: a trade with its transaction ID,
+// a hold, or a skip with its reason. Trades execute on testnet; sizes, fees and PnL are valued at the mainnet
+// pool price (the testnet pool prices HBAR far from the market).
 async function trade({ dryRun }) {
   const network = process.env.HEDERA_NETWORK ?? "testnet";
   if (network !== "testnet") throw new Error("the agent trades on testnet (D6)");
   const topicId = process.env.HEDERA_TOPIC_ID;
   if (!topicId) throw new Error("HEDERA_TOPIC_ID must be set");
   const mirror = mirrorUrl(network);
-  const f = openForecasts(await readRecord(mirror, topicId)).hbar;
+  const record = await readRecord(mirror, topicId);
+  const f = openForecasts(record).hbar;
   if (!f) return console.log("no HBAR forecast for the open window; nothing to do");
+  if (record.some((m) => m.type === "agent" && m.forecast === f.seq)) return console.log(`forecast ${f.seq} already decided`);
   const accountId = process.env.HEDERA_AGENT_ACCOUNT_ID;
   const s = SAUCER.testnet;
 
-  // Today's trades and whether this forecast was already traded, from the mirror node.
+  // Today's trades, and a trade for this forecast already on chain (then only its record is written).
   const since = Math.floor(Date.now() / 86_400_000) * 86_400;
   const txs = await (await fetch(`${mirror}/api/v1/transactions?account.id=${accountId}&transactiontype=CONTRACTCALL&timestamp=gte:${since}&limit=100`)).json();
-  const memos = (txs.transactions ?? []).filter((t) => t.transaction_id.startsWith(`${accountId}-`) && t.result === "SUCCESS").map((t) => Buffer.from(t.memo_base64 ?? "", "base64").toString());
-  if (memos.includes(memo(f.seq))) return console.log(`forecast ${f.seq} already traded`);
-  const tradesToday = memos.filter((m) => m.startsWith("morado forecast ")).length;
+  const mine = (txs.transactions ?? []).filter((t) => t.transaction_id.startsWith(`${accountId}-`) && t.result === "SUCCESS").map((t) => ({ ...t, memo: Buffer.from(t.memo_base64 ?? "", "base64").toString() }));
+  const tradesToday = mine.filter((t) => t.memo.startsWith("morado forecast ")).length;
+  const done = mine.find((t) => t.memo === memo(f.seq));
 
   const acct = await (await fetch(`${mirror}/api/v1/accounts/${accountId}`)).json();
   const tinybar = BigInt(acct.balance.balance);
   const usdcUnits = BigInt(acct.balance.tokens.find((t) => t.token_id === s.usdc)?.balance ?? 0);
+  const balances = { hbar: Number(tinybar) / 1e8, usdc: Number(usdcUnits) / 1e6 };
+  const write = async (msg) => {
+    console.log(msg);
+    if (dryRun) return;
+    const { client } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
+    try {
+      const r = await (await new TopicMessageSubmitTransaction().setTopicId(topicId).setMessage(msg).execute(client)).getReceipt(client);
+      console.log(`agent decision for forecast ${f.seq} recorded as sequence ${r.topicSequenceNumber}`);
+    } finally {
+      client.close();
+    }
+  };
+
+  if (done) {
+    // Traded before decisions were recorded: write the record from the chain, priced at the trade's own time.
+    const ts = Number(done.consensus_timestamp.split(".")[0]);
+    const priceUsd = await mainnetHbarUsd(ts);
+    const detail = (await (await fetch(`${mirror}/api/v1/transactions/${done.transaction_id}`)).json()).transactions ?? [];
+    const usdcIn = -detail.flatMap((t) => t.token_transfers ?? []).filter((t) => t.token_id === s.usdc && t.account === accountId).reduce((a, t) => a + t.amount, 0) / 1e6;
+    const hbarNet = detail.flatMap((t) => t.transfers ?? []).filter((t) => t.account === accountId).reduce((a, t) => a + t.amount, 0) / 1e8;
+    // The allowance for a USDC swap is its own transaction, sent just before it.
+    const approvals = (await (await fetch(`${mirror}/api/v1/transactions?account.id=${accountId}&transactiontype=CRYPTOAPPROVEALLOWANCE&timestamp=gte:${ts - 120}&timestamp=lte:${done.consensus_timestamp}&limit=5`)).json()).transactions ?? [];
+    const approveFee = approvals.filter((t) => t.transaction_id.startsWith(`${accountId}-`)).reduce((a, t) => a + t.charged_tx_fee, 0) / 1e8;
+    const feeHbar = done.charged_tx_fee / 1e8 + approveFee;
+    // Balances before the trade: today's balance minus what this trade (and its allowance) changed.
+    const before = { hbar: Number((balances.hbar - hbarNet + approveFee).toFixed(8)), usdc: Number((balances.usdc + usdcIn).toFixed(6)) };
+    return write(agentMessage({ forecastSeq: f.seq, action: usdcIn > 0 ? "buy_whbar" : "sell_whbar", priceUsd, balances: before, amountIn: usdcIn, tokenIn: "USDC", tradeUsd: usdcIn, feeHbar, feeUsd: feeHbar * priceUsd, tx: done.transaction_id, note: "recorded after the trade" }));
+  }
+
+  const priceUsd = await mainnetHbarUsd();
   const tradable = tinybar > HBAR_RESERVE ? tinybar - HBAR_RESERVE : 0n;
   // HBAR is wrapped to WHBAR by the router, so the agent's HBAR (above the fee reserve) is its WHBAR side.
-  const d = decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: Number(usdcUnits) / 1e6, whbar: Number(tradable) / 1e8 }, tradesToday);
-  console.log(JSON.stringify({ forecast: { seq: f.seq, direction: f.direction, band: f.band }, tradesToday, hbar: Number(tinybar) / 1e8, usdc: Number(usdcUnits) / 1e6, decision: d }));
-  if (d.action === "hold" || dryRun) return;
+  const d = decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday);
+  console.log(JSON.stringify({ forecast: { seq: f.seq, direction: f.direction, band: f.band }, tradesToday, balances, priceUsd, decision: d }));
+  if (d.action === "hold") return write(agentMessage({ forecastSeq: f.seq, action: "hold", reason: d.reason, priceUsd, balances }));
 
   const recipient = acct.evm_address ?? idToAddress(accountId);
   const router = idToAddress(s.swapRouter);
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 300);
+  let calls, payable = 0n, amountIn, tradeUsd, tokenIn;
+  if (d.action === "sell_whbar") {
+    amountIn = BigInt(Math.floor(d.spendWhbar * 1e8));
+    const p = path(s.whbar, s.fee, s.usdc);
+    const out = minOut(await quoteExactInput(mirror, s.quoterV2, p, amountIn));
+    calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient, deadline, amountIn, amountOutMinimum: out }] }), encodeFunctionData({ abi: routerAbi, functionName: "refundETH" })];
+    payable = amountIn;
+    tokenIn = "HBAR";
+    tradeUsd = (Number(amountIn) / 1e8) * priceUsd;
+  } else {
+    amountIn = BigInt(Math.floor(d.spendUsdc * 1e6));
+    const p = path(s.usdc, s.fee, s.whbar);
+    const out = minOut(await quoteExactInput(mirror, s.quoterV2, p, amountIn));
+    // SaucerSwap "Swap tokens for HBAR (V2)": the router needs an allowance for the input token; the swap's
+    // recipient is the router itself and unwrapWHBAR sends the HBAR on to the agent.
+    calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient: router, deadline, amountIn, amountOutMinimum: out }] }), encodeFunctionData({ abi: routerAbi, functionName: "unwrapWHBAR", args: [out, recipient] })];
+    tokenIn = "USDC";
+    tradeUsd = Number(amountIn) / 1e6;
+  }
+  const data = encodeFunctionData({ abi: routerAbi, functionName: "multicall", args: [calls] });
+
+  // Gas limit from the mirror node's estimate plus 20% (Hedera charges the gas used, HIP-1249); expected fee from
+  // the estimate at the network's gas price, plus the allowance transaction for a USDC trade.
+  const est = await estimateGas(mirror, recipient, router, data, payable);
+  const gasLimit = Math.ceil((est ?? FALLBACK_GAS) * 1.2);
+  const gasPrice = await gasPriceTinybar(mirror);
+  const feeHbar = ((est ?? FALLBACK_GAS) * gasPrice) / 1e8 + (tokenIn === "USDC" ? await approveFeeHbar(mirror) : 0);
+  const feeUsd = feeHbar * priceUsd;
+  const checked = feeCheck(d, { tradeUsd, feeUsd });
+  console.log(JSON.stringify({ gasEstimate: est, gasLimit, gasPrice, feeHbar, feeUsd, tradeUsd, checked }));
+  const base = { forecastSeq: f.seq, priceUsd, balances, amountIn: Number(amountIn) / (tokenIn === "USDC" ? 1e6 : 1e8), tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit };
+  if (checked.action === "skip") return write(agentMessage({ ...base, action: "skip", reason: checked.reason }));
+  if (dryRun) return console.log(`would ${d.action} ${base.amountIn} ${tokenIn}`);
+
   const { client } = clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY");
+  let txId;
   try {
-    let calls, payable = 0n, amountIn, p;
-    if (d.action === "sell_whbar") {
-      amountIn = BigInt(Math.floor(d.spendWhbar * 1e8));
-      if (amountIn > MAX_TRADE_HBAR) amountIn = MAX_TRADE_HBAR;
-      p = path(s.whbar, s.fee, s.usdc);
-      const out = minOut(await quoteExactInput(mirror, s.quoterV2, p, amountIn));
-      calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient, deadline, amountIn, amountOutMinimum: out }] }), encodeFunctionData({ abi: routerAbi, functionName: "refundETH" })];
-      payable = amountIn;
-    } else {
-      amountIn = BigInt(Math.floor(d.spendUsdc * 1e6));
-      p = path(s.usdc, s.fee, s.whbar);
-      const out = minOut(await quoteExactInput(mirror, s.quoterV2, p, amountIn));
-      // SaucerSwap "Swap tokens for HBAR (V2)": the router must hold an allowance for the input token; the swap's
-      // recipient is the router itself and unwrapWHBAR sends the HBAR on to the agent.
-      await (await new AccountAllowanceApproveTransaction().approveTokenAllowance(TokenId.fromString(s.usdc), accountId, ContractId.fromString(s.swapRouter).toString(), Number(amountIn)).execute(client)).getReceipt(client);
-      calls = [encodeFunctionData({ abi: routerAbi, functionName: "exactInput", args: [{ path: p, recipient: router, deadline, amountIn, amountOutMinimum: out }] }), encodeFunctionData({ abi: routerAbi, functionName: "unwrapWHBAR", args: [out, recipient] })];
-    }
+    if (tokenIn === "USDC") await (await new AccountAllowanceApproveTransaction().approveTokenAllowance(TokenId.fromString(s.usdc), accountId, ContractId.fromString(s.swapRouter).toString(), Number(amountIn)).execute(client)).getReceipt(client);
     const tx = await new ContractExecuteTransaction()
       .setContractId(ContractId.fromString(s.swapRouter))
-      .setGas(SWAP_GAS)
+      .setGas(gasLimit)
       .setPayableAmount(Hbar.from(payable, HbarUnit.Tinybar))
-      .setFunctionParameters(hexToBytes(encodeFunctionData({ abi: routerAbi, functionName: "multicall", args: [calls] })))
+      .setFunctionParameters(hexToBytes(data))
       .setTransactionMemo(d.memo)
       .execute(client);
     const receipt = await tx.getReceipt(client);
-    console.log(`${d.action} ${amountIn} for forecast ${f.seq}: ${receipt.status} ${tx.transactionId}`);
+    txId = tx.transactionId.toString();
+    console.log(`${d.action} ${base.amountIn} ${tokenIn} for forecast ${f.seq}: ${receipt.status} ${txId}`);
   } finally {
     client.close();
   }
+  await write(agentMessage({ ...base, action: d.action, tx: txId }));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

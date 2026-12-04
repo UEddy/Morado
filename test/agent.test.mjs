@@ -49,3 +49,28 @@ test("openForecasts picks the forecast whose window contains now", async () => {
   assert.equal(o.eth.seq, 5);
   assert.equal(o.hbar, undefined);
 });
+
+test("a trade whose expected fee is above 2% of its size is skipped with the reason", async () => {
+  const { feeCheck } = await import("../agent/rule.mjs");
+  const buy = { action: "buy_whbar", spendUsdc: 2.87, memo: "morado forecast 8" };
+  const skip = feeCheck(buy, { tradeUsd: 2.87, feeUsd: 0.126 });
+  assert.equal(skip.action, "skip");
+  assert.match(skip.reason, /4\.4% of a \$2\.87 trade, above the 2% limit/);
+  assert.equal(feeCheck(buy, { tradeUsd: 12, feeUsd: 0.08 }).action, "buy_whbar");
+  assert.equal(feeCheck({ action: "hold", reason: "x" }, { tradeUsd: 0, feeUsd: 1 }).action, "hold");
+});
+
+test("the agent's book is valued at mainnet prices, against holding", async () => {
+  const { agentBook } = await import("../lib/agent-pnl.mjs");
+  const msgs = [
+    { type: "agent", action: "buy_whbar", priceUsd: 0.05, balances: { hbar: 1000, usdc: 10 }, amountIn: 2, feeHbar: 2, feeUsd: 0.1 },
+    { type: "agent", action: "skip", priceUsd: 0.05, balances: { hbar: 1038, usdc: 8 } },
+  ];
+  const b = agentBook(msgs, 0.06);
+  // 2 USDC less 0.15% (1.997) buys 39.94 HBAR at $0.05; less 2 HBAR of fees: 1037.94 HBAR, 8 USDC.
+  assert.equal(b.book.hbar, 1037.94);
+  assert.equal(b.book.usdc, 8);
+  assert.equal(b.traded, 1);
+  assert.equal(b.skipped, 1);
+  assert.ok(Math.abs(b.pnlUsd - (8 + 1037.94 * 0.06 - (10 + 1000 * 0.06))) < 1e-9);
+});

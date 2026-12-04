@@ -48,6 +48,27 @@ export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outc
   });
 }
 
+// The agent's decision for one forecast, written once per HBAR forecast window: a trade (with its Hedera
+// transaction ID), a hold, or a skip with its reason. Executed on testnet; valued at the mainnet pool price.
+export function agentMessage({ forecastSeq, action, reason, priceUsd, balances, amountIn, tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit, tx, note }) {
+  return encode({
+    v: SCHEMA,
+    type: "agent",
+    market: "hbar",
+    forecast: forecastSeq,
+    action,
+    ...(reason ? { reason } : {}),
+    priceUsd: Number(priceUsd.toFixed(6)),
+    pricedAt: "mainnet SaucerSwap V2 WHBAR/USDC 0.15%",
+    balances,
+    ...(amountIn !== undefined ? { amountIn, tokenIn, tradeUsd: Number(tradeUsd.toFixed(4)) } : {}),
+    ...(feeHbar !== undefined ? { feeHbar: Number(feeHbar.toFixed(6)), feeUsd: Number(feeUsd.toFixed(4)) } : {}),
+    ...(gasLimit ? { gasLimit } : {}),
+    ...(tx ? { tx } : {}),
+    ...(note ? { note } : {}),
+  });
+}
+
 // Joins the chunks of one HCS message (mirror rows carry chunk_info) and parses Morado's JSON.
 // A message's sequence number and consensus time are its first chunk's.
 export function assemble(rows) {

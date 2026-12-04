@@ -3,7 +3,18 @@ export const LIMITS = {
   maxShare: 0.25, // up to 25% of the balance being spent
   maxTradesPerDay: 6,
   maxSlippage: 0.01, // 1% from the quote
+  maxFeeShare: 0.02, // skip a trade whose expected network fee is above 2% of its size (both at mainnet prices)
 };
+
+// A trade that passes the rule is still skipped when its expected fee eats too much of it.
+// tradeUsd and feeUsd are both valued at the mainnet price.
+export function feeCheck(decision, { tradeUsd, feeUsd }, limits = LIMITS) {
+  if (decision.action === "hold") return decision;
+  const share = feeUsd / tradeUsd;
+  if (!(share <= limits.maxFeeShare))
+    return { action: "skip", reason: `expected fee $${feeUsd.toFixed(3)} is ${(share * 100).toFixed(1)}% of a $${tradeUsd.toFixed(2)} trade, above the ${(limits.maxFeeShare * 100).toFixed(0)}% limit`, skipped: decision.action, feeShare: share };
+  return { ...decision, feeShare: share };
+}
 
 // forecast: { seq, direction: "buy"|"sell"|"neutral", strong: boolean, band: "low"|"normal"|"high" }
 // balances: { usdc, whbar } in token units; tradesToday: count of swaps since 00:00 UTC.

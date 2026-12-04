@@ -44,3 +44,47 @@ export async function quoteExactInput(mirror, quoterId, p, amountIn) {
   const [amountOut] = decodeFunctionResult({ abi: quoterAbi, functionName: "quoteExactInput", data: result });
   return amountOut;
 }
+
+// The mainnet SaucerSwap V2 WHBAR/USDC 0.15% pool (the pool the HBAR twin reads, D3). The agent trades on
+// testnet, whose pool prices HBAR far from the market, so every trade and its PnL is valued at this price.
+export const MAINNET_POOL = "0xc5b707348da504e9be1bd4e21525459830e7b11d"; // 0.0.3964804; token0 USDC (6), token1 WHBAR (8)
+const MAINNET_MIRROR = "https://mainnet.mirrornode.hedera.com";
+
+// USD per HBAR from the pool's slot0, at the latest block or at the mainnet block holding `atTimestamp` (seconds).
+export async function mainnetHbarUsd(atTimestamp) {
+  let block = "latest";
+  if (atTimestamp) {
+    const b = await (await fetch(`${MAINNET_MIRROR}/api/v1/blocks?timestamp=lte:${atTimestamp}&order=desc&limit=1`)).json();
+    if (!b.blocks?.length) throw new Error(`no mainnet block at ${atTimestamp}`);
+    block = String(b.blocks[0].number);
+  }
+  const res = await fetch(`${MAINNET_MIRROR}/api/v1/contracts/call`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ to: MAINNET_POOL, data: "0x3850c7bd", block }), // slot0()
+  });
+  if (!res.ok) throw new Error(`mainnet slot0 failed: ${res.status}`);
+  const sqrt = BigInt((await res.json()).result.slice(0, 66));
+  const ratio = (Number(sqrt) / 2 ** 96) ** 2; // WHBAR units per USDC unit
+  return 1 / ((ratio * 1e6) / 1e8);
+}
+
+// Gas estimate from the mirror node for a call from `from` (estimate: true), or null if it cannot simulate it.
+export async function estimateGas(mirror, from, to, data, value = 0n) {
+  const res = await fetch(`${mirror}/api/v1/contracts/call`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ from, to, data, value: Number(value), estimate: true, block: "latest" }),
+  });
+  if (!res.ok) return null;
+  const { result } = await res.json();
+  return result ? Number(BigInt(result)) : null;
+}
+
+// Tinybars per unit of gas for contract calls, from the network's current fee schedule.
+export async function gasPriceTinybar(mirror) {
+  const f = await (await fetch(`${mirror}/api/v1/network/fees`)).json();
+  const g = f.fees?.find((x) => x.transaction_type === "ContractCall")?.gas;
+  if (!g) throw new Error("no ContractCall gas price on the mirror node");
+  return g;
+}
