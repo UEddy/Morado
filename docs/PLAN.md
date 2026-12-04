@@ -25,7 +25,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 **How it works**
 
 1. **Read the crowd.** Pull real swaps from two live mainnet pools: Uniswap ETH/USDC on Ethereum and SaucerSwap WHBAR/USDC on Hedera.
-2. **Build the twin.** Group the wallets by how they actually trade (dip buyers, momentum chasers, large slow traders, frequent flippers) into about 40 personas per market. Each persona is an agent with its real statistics: how often it trades, how big, and what it did after past moves.
+2. **Build the twin.** Group the wallets by how they actually trade (dip buyers, momentum chasers, large slow traders, frequent flippers) into personas, k chosen per market from the data (D8). Each persona is an agent with its real statistics: how often it trades, how big, and what it did after past moves.
 3. **Ask the twin.** Every 6 hours, each persona sees the latest market conditions and answers: buy, sell or hold, and how hard. Weighted by each group's real share of volume, the answers become a forecast for the next 6 hours: net buying or selling pressure, and whether volatility will be low, normal or high.
 4. **Commit before the outcome.** Each forecast is written to a Hedera Consensus Service topic before the 6 hours start. After they end, Morado scores the forecast against what actually happened and writes the score to the same topic. Nobody, including Morado, can edit the track record afterwards.
 
@@ -60,7 +60,7 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 | D2 | The idea | Digital twin of a market's traders (this plan) | Decided, Dec 4 |
 | D3 | Markets twinned | Uniswap v3 USDC/WETH 0.05% (0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640) on Ethereum mainnet; SaucerSwap V2 WHBAR/USDC 0.15% (0.0.3964804) on Hedera mainnet. The v4 mainnet subgraph was unqueryable at M0 | Decided, Dec 4 |
 | D4 | Partner prizes | Hedera, Uniswap Foundation, ENS | Decided, Dec 4 |
-| D5 | Hedera track | Smartest DeFi Agent only. Most Profitable Agent dropped, so there is no x402 | Decided, Dec 4 |
+| D5 | Hedera track | Smartest DeFi Agent only. Most Profitable Agent dropped. x402 was first left out, then added small (D19) | Decided, Dec 4 |
 | D6 | Where the agent trades | Hedera testnet (qualifies fully for Smartest DeFi; zero cost). The agent acts on forecasts made from real mainnet data but trades in SaucerSwap's testnet pool with test USDC 0.0.5449; the README says so plainly | Decided, Dec 4 |
 | D7 | Where the hook pool lives | Ethereum Sepolia (Uniswap v4), a pool Morado seeds, driven by the mainnet ETH twin | Recommended |
 | D8 | Persona count | k chosen per market from the data, at most about one persona per 10 active wallets; the same method for both markets; k reported | Decided, Dec 4 |
@@ -70,6 +70,11 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 | D12 | Video | 2 to 4 minutes, Eddy's own voice, real screen recordings, no speed-up | Decided |
 | D13 | ENS | morado.eth on Sepolia ENSv2; one subname per market and per persona | Decided, Dec 4 |
 | D14 | Crowd weighting | Forecasts weight personas by volume share. Site and README show each crowd by volume share and by wallet count side by side, and say plainly that in HBAR 18 automated wallets carry about 91% of volume | Decided, Dec 4 |
+| D15 | Persona accounts | Each persona signs its own answer from its own Hedera account (32, keys from one seed); new forecast topic 0.0.11734017 with a 1-of-33 key, from the Dec 5, 06:00 UTC window. Makes "the crowd answered first" checkable per persona | Decided, Dec 4 |
+| D16 | Ask on the record | Ask answers sealed on their own topic (0.0.11733977), so public questions never mix with the forecast record | Decided, Dec 4 |
+| D17 | Agent Kit | The agent runs on Hedera Agent Kit v4: limits as kit policies, swap as a custom plugin | Decided, Dec 4 |
+| D18 | Confidence gate and sizing | The agent and the hook act only on calls whose calibrated confidence (training windows only) reaches the training base rate; the agent sizes trades 10% to 25% by the margin | Decided, Dec 4 |
+| D19 | x402 | One paid route, the forecast feed, 0.05 HBAR a call on Hedera testnet; the agent is its first customer, checks what it buys against HCS, and is capped at 0.15 HBAR a window by a kit policy. The record stays free. Hook and personas untouched | Decided, Dec 4 |
 
 ## 4. Verified stack facts (Dec 4, re-check at M0)
 
@@ -137,7 +142,8 @@ Build window: Thu Dec 3, 18:00 to **Sun Dec 6, 18:00 Lagos**. Submit by Sun 15:0
 ### 5.4 Agent on Hedera
 
 - Holds a small WHBAR and USDC balance in its own Hedera account (network per D6).
-- Rule: strong buy pressure and band not high: buy WHBAR with up to 25% of USDC. Strong sell pressure: sell up to 25% of WHBAR. Otherwise hold. Max 6 trades a day, max 1% slippage from the quote.
+- Rule: strong buy pressure and band not high: buy WHBAR with USDC. Strong sell pressure: sell WHBAR. Otherwise hold. Size 10% to 25% of the balance by calibrated confidence; below the base rate, hold (D18). Max 6 trades a day, max 1% slippage from the quote.
+- Before deciding, it buys the forecast from the paid feed over x402 and checks it against HCS (D19).
 - Every swap's memo: "morado forecast <HCS sequence number>".
 - Its trades and profit and loss are shown on the site next to the forecasts that drove them.
 - Limits live in code and the account holds only the small balance; the README states the worst case is that balance.
@@ -189,7 +195,7 @@ Baseline 4 answers the judge's question "why do you need an LLM?". Results are p
 
 **Cut order if time runs short:** Ask the twin free text (keep preset scenarios); per-persona ask endpoint (keep persona names and records); the second market (keep the one with the better backtest, and its prize). **Never cut:** personas from real wallets, forecasts committed on HCS before the outcome, scoring, the backtest against baselines, the SaucerSwap agent, the v4 hook, the ENS fleet with the delegated forecast record.
 
-**Not in this build:** vaults, cross-chain transfers, x402, ERC-8004, user deposits, a second model as screener, try-it wallets.
+**Not in this build:** vaults, cross-chain transfers, x402 beyond the one paid feed (D19), ERC-8004, user deposits, a second model as screener, try-it wallets.
 
 ## 8. Site and the judge path
 
@@ -221,10 +227,10 @@ Every number is read live from the mirror node, the chain or the stored data. Em
 | Time | Beat |
 |---|---|
 | 0:00 to 0:20 | Problem: every agent reads the same chart; nobody can ask the other side |
-| 0:20 to 0:40 | The crowd appears: thousands of real wallets become 40 personas you can read |
+| 0:20 to 0:40 | The crowd appears: thousands of real wallets become 32 personas you can read |
 | 0:40 to 1:50 | Ask the twin live: type a crash scenario, watch dip buyers buy and momentum traders sell, see the forecast |
 | 1:50 to 2:40 | Proof: a forecast committed on HCS, the 6 hours that followed, the score; the backtest against baselines |
-| 2:40 to 3:15 | The uses: the agent's SaucerSwap trade with its memo; the Uniswap pool raising its fee before a move |
+| 2:40 to 3:15 | The uses: the agent's SaucerSwap trade with its memo; the Uniswap pool's fee, set only on calls the twin has proven on training data |
 | 3:15 to 3:30 | The one line, the name, silence |
 
 **Final checklist:** repo public, steady commits, gitleaks clean; site live and logged-out judge path works on desktop and Android; video uploaded; Hedera, Uniswap and ENS selected with write-ups; every ENS name resolves from the live site; Uniswap feedback form submitted; AI usage disclosed; every external check green; confirmation screenshot saved.

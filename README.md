@@ -29,16 +29,16 @@ One finding I did not expect: in the HBAR pool, 18 automated wallets make 90.7% 
 
 ### The agent trades on it (Hedera)
 
-How Morado decides, in [`agent/rule.mjs`](agent/rule.mjs) and [`agent/run.mjs`](agent/run.mjs):
+How Morado decides, in [`agent/rule.mjs`](agent/rule.mjs) and [`agent/run.mjs`](agent/run.mjs), in order:
 
-- On a **strong buy** call with volatility not high, it buys WHBAR with up to 25% of its USDC. On a **strong sell** call it sells up to 25% of its WHBAR. Otherwise it **holds**.
-- At most 6 trades a day, at most 1% slippage from the SaucerSwap quote.
-- It **skips** a trade whose expected network fee is above 2% of its size, both at mainnet prices. Gas is sized from the mirror node's estimate plus 20%.
-- It runs on Hedera Agent Kit v4: its four guardrails are kit policies checked before any swap is built, its HCS messages go out through the core consensus plugin, and the SaucerSwap V2 swap is a custom kit plugin ([`agent/kit.mjs`](agent/kit.mjs)).
-- Each window it pays 0.05 HBAR through x402 (Hedera testnet, x402.org facilitator) for the paywalled feed `/api/forecast/latest`, before it decides. The payment transaction ID goes into the HCS decision record, and a kit policy caps the spend at 0.15 HBAR a window. The same forecasts stay free on HCS and the site. Details: [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md).
-- Sizing: when the gate passes, the trade is sized between 10% and the 25% cap of the balance by how far the calibrated confidence exceeds the base rate (training windows only), and the HCS message says why ("size 13.4% of the balance ... confidence 0.41 is 0.05 above the 0.36 base rate"). The fee rule can still skip a small trade.
-- Confidence gate: each forecast carries a calibrated confidence from training windows only. Below the training base rate the agent holds ("low confidence: <value> vs <threshold>" on HCS) and the hook keeps its fee ([`lib/confidence.mjs`](lib/confidence.mjs)).
-- Every swap's memo is `morado forecast <HCS sequence>`. Every decision, including holds and skips with their reasons, is written to the HCS topic with the forecast it followed.
+1. **It buys its forecast.** Each window it pays 0.05 HBAR over x402 for the forecast it is about to act on, from Morado's paid feed, and uses it only if it matches the message sealed on HCS (see [Who would pay, and how](#who-would-pay-and-how)).
+2. **Confidence gate.** Each forecast carries a calibrated confidence from training windows only. Below the training base rate the agent holds and says so on HCS ("low confidence: <value> vs <threshold>"); the hook keeps its fee in the same case ([`lib/confidence.mjs`](lib/confidence.mjs)).
+3. **The rule.** On a **strong buy** call with volatility not high, it buys WHBAR with its USDC. On a **strong sell** call it sells WHBAR. Otherwise it **holds**.
+4. **Sizing.** The trade is 10% to 25% of the balance, by how far confidence clears the base rate, and the HCS message says why ("size 13.4% of the balance ... confidence 0.41 is 0.05 above the 0.36 base rate").
+5. **Limits.** At most 6 trades a day and 1% slippage from the SaucerSwap quote. It **skips** a trade whose expected network fee is above 2% of its size, both at mainnet prices; gas is the mirror node's estimate plus 20%.
+6. **On the record.** Every swap's memo is `morado forecast <HCS sequence>`. Every decision, including holds and skips with their reasons, is written to the HCS topic with the forecast it followed and the feed payment's transaction ID.
+
+It runs on Hedera Agent Kit v4: the limits and the feed's spend cap (0.15 HBAR a window) are kit policies checked before any transaction is built, its HCS messages go out through the core consensus plugin, and the SaucerSwap V2 swap is a custom kit plugin ([`agent/kit.mjs`](agent/kit.mjs)).
 
 It runs on Hedera testnet, so no real funds are at risk. The testnet SaucerSwap pool prices HBAR far from the market (it filled near $2.19 per HBAR), so I value every trade and the profit and loss at the **mainnet** SaucerSwap V2 WHBAR/USDC price. Everywhere it says: executed on testnet, measured at mainnet prices. Its first trade bought $2.87 of HBAR at $0.0483 and paid $0.126 in fees, 4.4% of the trade. That is why the fee rule exists: under it, that trade would have been skipped. The site shows the live book against simply holding.
 
@@ -79,11 +79,13 @@ Anyone can describe a scenario at [/ask](https://trymorado.vercel.app/ask) and e
 
 Code: [`site/lib/ask-seal.js`](site/lib/ask-seal.js), [`ledger/ask.mjs`](ledger/ask.mjs), [`scripts/ask/`](scripts/ask/).
 
-## Who would pay
+## Who would pay, and how
 
 - **Market makers and LP managers** would pay for the crowd forecast: a read on who is about to buy or sell over the next 6 hours, delivered before the window opens.
-- **Hooks and vaults** would pay per update for a fee or risk signal, the way MoradoFeeHook uses it today.
-- **The sealed record is the product.** Anyone can claim a forecast works. Morado's track record sits on Hedera, timestamped before each outcome, so a buyer can check it before paying.
+- **Hooks, vaults and other agents** would pay per call for a fee or risk signal, the way MoradoFeeHook and the agent use it today.
+- **The sealed record is the proof.** Anyone can claim a forecast works. Morado's track record sits on Hedera, timestamped before each outcome, and stays free to read, so a buyer can check it before paying.
+
+The paying part is live, not a slide. [`/api/forecast/latest`](site/app/api/forecast/latest/route.js) sells each market's forecast for the open window and the next one, with its calibrated confidence and where it is sealed, for 0.05 HBAR a call over x402 (Hedera testnet, x402.org facilitator, no account or API key). Morado's own agent is its first paying customer: every window it buys the forecast it trades on, checks it against HCS, and writes the payment's transaction ID into its decision record. The payments go to Morado's service account, `0.0.11733975`, which also pays for sealing Ask answers. A kit policy caps the agent at 0.15 HBAR a window, and a failed payment never stops it: it decides from the free HCS record and says so. What the feed sells is convenience (one call instead of a mirror-node reader and the calibration table), never access to the record, so the record stays checkable by anyone.
 
 ## The measured result
 
@@ -136,8 +138,10 @@ sha256sum data/eth/personas.json data/hbar/personas.json data/eth/persona-text.j
 | What | Where |
 |---|---|
 | Forecast record (HCS topics) | Hedera testnet [`0.0.11734017`](https://hashscan.io/testnet/topic/0.0.11734017) from the Dec 5, 06:00 UTC window (submit key 1 of the agent and 32 persona accounts); [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504) before |
-| Persona accounts | 32 Hedera testnet accounts, `0.0.11733976` to `0.0.11734016`, listed in [`data/persona-accounts.json`](data/persona-accounts.json) and on [/personas](https://trymorado.vercel.app/personas) |
+| Persona accounts | 32 Hedera testnet accounts, listed in [`data/persona-accounts.json`](data/persona-accounts.json) and on [/personas](https://trymorado.vercel.app/personas) |
 | Ask the twin record (HCS topic) | Hedera testnet, [`0.0.11733977`](https://hashscan.io/testnet/topic/0.0.11733977) |
+| Service account (Ask seals, feed payee) | Hedera testnet [`0.0.11733975`](https://hashscan.io/testnet/account/0.0.11733975) |
+| Paid forecast feed (x402) | `GET https://trymorado.vercel.app/api/forecast/latest`, 0.05 HBAR a call on `hedera:testnet` |
 | Agent account | Hedera testnet [`0.0.11724667`](https://hashscan.io/testnet/account/0.0.11724667) |
 | MoradoFeeHook | Sepolia [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080), source verified on [Sourcify](https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) (exact match) |
 | mETH, mUSD (test tokens) | Sepolia [`0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF`](https://sepolia.etherscan.io/address/0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF), [`0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f`](https://sepolia.etherscan.io/address/0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f), source verified on Sourcify ([mETH](https://repo.sourcify.dev/11155111/0xAb88a25d12785dd089287A1bDF4B9d9Daa4C6DFF), [mUSD](https://repo.sourcify.dev/11155111/0xCe11F109229A8e88afB0Ef1c3338a9Fb17653b2f), exact match) |
@@ -155,7 +159,7 @@ Node 22. Read-only checks need no keys.
 
 ```sh
 npm ci
-npm test                                   # 28 unit tests
+npm test                                   # unit tests
 node scripts/m6/ens-permissions.mjs        # the forecaster's ENS permissions
 SITE_URL=https://trymorado.vercel.app node scripts/m4/verify-fleet.mjs   # every ENS name and record
 cd contracts && npm ci && forge test       # hook tests (Foundry 1.5.1)
@@ -173,9 +177,12 @@ The live jobs run in GitHub Actions ([`.github/workflows/twin.yml`](.github/work
 | `twin/` | The prompt, aggregation and the live forecast and scoring jobs |
 | `ledger/` | HCS message formats and the record reader |
 | `backtest/` | The 12-month backtest and its report |
-| `agent/` | The Hedera agent's rule and runner |
+| `agent/` | The Hedera agent: its rule, its Agent Kit tools and policies, the feed payer and the runner |
+| `lib/` | Shared code: calibrated confidence, persona keys, fees, model-call counting |
+| `scripts/` | One-off and check scripts: setup, Ask presets, input hashes, the x402 check |
+| `data/` | Swap datasets, persona cards, calibration, persona accounts, model usage |
 | `contracts/` | MoradoFeeHook, its tests, the deploy and ENS fleet scripts |
-| `site/` | The Next.js site |
+| `site/` | The Next.js site and the paid feed route |
 | `design-system/` | Tokens and the design rules every screen follows |
 
 ## AI usage

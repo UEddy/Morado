@@ -70,8 +70,8 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
         <span className="kicker">Hedera</span>
         <h3 className="h3">The agent trades on it.</h3>
         <p className="muted">
-          A Morado agent decides once per HBAR forecast: buy, sell, hold, or skip when the fee would eat the trade. It executes on SaucerSwap testnet and
-          records every decision on Hedera with the forecast it followed.
+          A Morado agent buys each HBAR forecast from Morado&apos;s paid feed over x402, checks it against Hedera, then decides once: buy, sell, hold, or skip
+          when the fee would eat the trade. It executes on SaucerSwap testnet and records every decision on Hedera with the forecast it followed and its payment.
         </p>
       </div>
       {!decisions.length ? (

@@ -43,6 +43,9 @@ async function approveFeeHbar(mirror) {
   return APPROVE_FEE_USD / (r.cent_equivalent / r.hbar_equivalent / 100);
 }
 
+// The paid feed's forecast is the one sealed on HCS: same topic, sequence, call and band.
+export const matchesRecord = (bought, f) => !!bought && bought.topic === f.topic && bought.seq === Number(f.seq) && bought.direction === f.direction && bought.band === f.band;
+
 // The forecast for the window open now, per market, from the HCS record.
 export function openForecasts(record, now = Date.now() / 1000) {
   const out = {};
@@ -147,20 +150,22 @@ async function trade({ dryRun }) {
     client.close();
   }
 
+  // Buys this window's forecast from the paid feed and checks it against the sealed HCS message. Returns what goes on
+  // HCS (x402) and the forecast to decide from: the feed's when it matches the record, otherwise the record's own.
   async function payFeed() {
     try {
       const prior = await paidSince(mirror, { payTo: X402.payTo, agentId: accountId.toString(), sinceTs: f.start });
-      if (prior.length) return { tx: prior[0].tx, hbar: hbar(prior[0].amount), reused: true };
+      if (prior.length) return { x402: { tx: prior[0].tx, hbar: hbar(prior[0].amount) }, use: f };
       const q = await quote();
       const spent = prior.reduce((a, p) => a + p.amount, 0);
       const out = await kit.payFeed({ url: X402.feedUrl, amountTinybar: q.amount, asset: q.asset, payTo: q.payTo, expectedPayTo: X402.payTo, spentWindowTinybar: String(spent), windowCapTinybar: X402.windowCapTinybar });
-      if (out.blocked) return { note: `not paid: ${out.blocked}`.slice(0, 200) };
-      if (out.dryRun) return { note: "dry run: the feed was not paid", hbar: hbar(q.amount) };
-      const seen = out.data?.markets?.hbar;
-      if (seen && (seen.seq !== f.seq || seen.topic !== f.topic)) console.log(`note: the feed's latest HBAR forecast is ${seen.topic}:${seen.seq}, the open window's is ${f.topic}:${f.seq}`);
-      return { tx: out.tx, hbar: hbar(q.amount) };
+      if (out.blocked) return { x402: { note: `not paid: ${out.blocked}`.slice(0, 200) }, use: f };
+      if (out.dryRun) return { x402: { note: "dry run: the feed was not paid", hbar: hbar(q.amount) }, use: f };
+      const bought = out.data?.markets?.hbar?.open;
+      if (!matchesRecord(bought, f)) return { x402: { tx: out.tx, hbar: hbar(q.amount), note: "the feed did not match the HCS record; decided from HCS" }, use: f };
+      return { x402: { tx: out.tx, hbar: hbar(q.amount) }, use: bought };
     } catch (e) {
-      return { note: `not paid: ${String(e.message ?? e)}`.slice(0, 200) };
+      return { x402: { note: `not paid: ${String(e.message ?? e)}`.slice(0, 200) }, use: f };
     }
   }
 
@@ -181,16 +186,16 @@ async function trade({ dryRun }) {
     return write(agentMessage({ forecastSeq: f.seq, action: usdcIn > 0 ? "buy_whbar" : "sell_whbar", priceUsd, balances: before, amountIn: usdcIn, tokenIn: "USDC", tradeUsd: usdcIn, feeHbar, feeUsd: feeHbar * priceUsd, tx: done.transaction_id, note: "recorded after the trade" }));
   }
 
-  // Before deciding: pay the feed once for this window. A payment already made this window (a rerun) is reused, never
-  // paid twice. Any failure is recorded and the agent still decides from the HCS record, the source of truth.
-  const x402 = await payFeed();
+  // Before deciding: buy this window's forecast from the paid feed, once. A payment already made this window (a rerun)
+  // is reused, never paid twice. Any failure is recorded and the agent decides from the HCS record, the source of truth.
+  const { x402, use } = await payFeed();
   const priceUsd = await mainnetHbarUsd();
   const tradable = tinybar > HBAR_RESERVE ? tinybar - HBAR_RESERVE : 0n;
   // HBAR is wrapped to WHBAR by the router, so the agent's HBAR (above the fee reserve) is its WHBAR side.
-  const conf = confidenceOf(calibration, "hbar", "direction", f.direction);
+  const conf = confidenceOf(calibration, "hbar", "direction", use.direction);
   const d = conf?.low
     ? { action: "hold", reason: lowConfidenceReason(conf) }
-    : decide({ seq: f.seq, direction: f.direction, strong: f.direction !== "neutral", band: f.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday, undefined, sizeShare(conf));
+    : decide({ seq: f.seq, direction: use.direction, strong: use.direction !== "neutral", band: use.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday, undefined, sizeShare(conf));
   console.log(JSON.stringify({ forecast: { seq: f.seq, direction: f.direction, band: f.band }, tradesToday, balances, priceUsd, decision: d }));
   if (d.action === "hold") return write(agentMessage({ forecastSeq: f.seq, action: "hold", reason: d.reason, priceUsd, balances, x402 }));
 

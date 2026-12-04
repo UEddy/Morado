@@ -4,7 +4,8 @@ import { Header, Footer } from "../../components/Chrome";
 import { latest, TOPIC_ID, TOPICS } from "../../lib/record";
 import { prompt, STRONG } from "../../../twin/core.mjs";
 import { FEE_BY_BAND } from "../../../lib/fees.mjs";
-import { LIMITS } from "../../../agent/rule.mjs";
+import { LIMITS, SIZING } from "../../../agent/rule.mjs";
+import { X402, hbar } from "../../../ledger/x402-config.mjs";
 import { feePct, HOOK } from "../../lib/hook";
 import { etherscan } from "../../lib/sepolia";
 
@@ -106,15 +107,25 @@ export default async function How() {
           <span className="kicker">4. The agent on Hedera</span>
           <h2 className="h3">Fixed limits, in code.</h2>
           <p>
-            On a strong buy call with volatility not high, it buys WHBAR with up to <span className="num">{LIMITS.maxShare * 100}%</span> of its USDC; on a strong sell
-            call it sells up to <span className="num">{LIMITS.maxShare * 100}%</span> of its WHBAR; otherwise it holds. At most <span className="num">{LIMITS.maxTradesPerDay}</span>{" "}
-            trades a day and <span className="num">{LIMITS.maxSlippage * 100}%</span> slippage from the quote. It skips a trade whose expected network fee is above{" "}
-            <span className="num">{LIMITS.maxFeeShare * 100}%</span> of its size. Swap gas is the mirror node&apos;s estimate plus <span className="num">20%</span>. Every
-            trade&apos;s memo names the forecast it followed, and every decision, including holds and skips, is written to HCS.
+            Each window it first buys the forecast it is about to act on from Morado&apos;s paid feed, <span className="num">{hbar(X402.priceTinybar)}</span> HBAR over x402,
+            and checks it against the message sealed on HCS; if the payment fails or the two differ, it decides from HCS. A call whose calibrated confidence
+            (training windows only) is below its training base rate is a hold.
+          </p>
+          <p>
+            On a strong buy call with volatility not high, it buys WHBAR with its USDC; on a strong sell call it sells WHBAR; otherwise it holds. The size runs from{" "}
+            <span className="num">{SIZING.floorShare * 100}%</span> to <span className="num">{LIMITS.maxShare * 100}%</span> of the balance, by how far confidence clears
+            the base rate. At most <span className="num">{LIMITS.maxTradesPerDay}</span> trades a day and <span className="num">{LIMITS.maxSlippage * 100}%</span> slippage
+            from the quote. It skips a trade whose expected network fee is above <span className="num">{LIMITS.maxFeeShare * 100}%</span> of its size. Swap gas is the
+            mirror node&apos;s estimate plus <span className="num">20%</span>. The limits, and a cap of <span className="num">{hbar(X402.windowCapTinybar)}</span> HBAR a
+            window on the feed, are Hedera Agent Kit policies. Every trade&apos;s memo names the forecast it followed, and every decision, including holds and skips,
+            is written to HCS with the feed payment.
           </p>
           <div className="srcs">
             <Src path="agent/rule.mjs" />
             <Src path="agent/run.mjs" />
+            <Src path="agent/kit.mjs" />
+            <Src path="agent/x402.mjs" />
+            <Src path="site/app/api/forecast/latest/route.js" />
             <Src path="lib/agent-pnl.mjs" />
           </div>
         </section>

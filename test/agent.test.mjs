@@ -121,3 +121,12 @@ test("confidence-weighted sizing: floor 10%, cap 25%, by how far confidence exce
   // sizing can only lower the cap, never raise it
   assert.equal(decide({ seq: 1, direction: "buy", strong: true, band: "normal" }, { usdc: 100, whbar: 0 }, 0, undefined, { share: 0.9 }).spendUsdc, 25);
 });
+
+test("the agent decides from the paid feed only when it matches the sealed HCS forecast", async () => {
+  const { matchesRecord } = await import("../agent/run.mjs");
+  const f = { topic: "0.0.11734017", seq: "7", direction: "buy", band: "normal" };
+  assert.equal(matchesRecord({ topic: "0.0.11734017", seq: 7, direction: "buy", band: "normal" }, f), true);
+  assert.equal(matchesRecord({ topic: "0.0.11734017", seq: 9, direction: "buy", band: "normal" }, f), false);
+  assert.equal(matchesRecord({ topic: "0.0.11734017", seq: 7, direction: "sell", band: "normal" }, f), false);
+  assert.equal(matchesRecord(null, f), false);
+});

@@ -206,7 +206,7 @@ https://trymorado.vercel.app (Vercel, root `site`, Next.js 16.5.0, Node 22). Pag
 
 | Data | Source | Code |
 |---|---|---|
-| Forecasts, answers, scores, agent decisions | Hedera testnet mirror node, topic `0.0.11726504` | `site/lib/record.js` |
+| Forecasts, answers, scores, agent decisions | Hedera testnet mirror node, topics `0.0.11726504` and `0.0.11734017` (`ledger/topics.mjs`) | `site/lib/record.js` |
 | Markets and personas | ENS on Sepolia: ETHRegistry `getSubregistry("morado")`, each registry's `LabelRegistered` events from block 12269000, records through the Universal Resolver (ensjs 5.4.0) | `site/lib/ens.js` |
 | Hook fee and its changes | Sepolia, `fee()`, `lastUpdate()`, `lastHcsSequence()` and `FeeUpdated` logs from the deploy block | `site/lib/hook.js` |
 | HBAR in USD | Mainnet mirror node, `slot0` of SaucerSwap V2 WHBAR/USDC 0.15% | `site/lib/hbar.js` |
@@ -261,7 +261,7 @@ On Dec 4 the twin answered 30 training windows and 2 of the 60 sampled test wind
 
 ## 12. Ask the twin on Hedera
 
-Every free-text answer from Ask the twin, and each preset once, is sealed on its own HCS topic, separate from the forecast record (`0.0.11726504`).
+Every free-text answer from Ask the twin, and each preset once, is sealed on its own HCS topic, separate from the forecast record (`0.0.11726504`, then `0.0.11734017`).
 
 ### Keys and accounts
 
@@ -353,10 +353,13 @@ With 30 training windows per market these are rough: only ETH buy and sell, ETH 
 
 ## Paid forecast feed (x402)
 
-- Route: `GET https://trymorado.vercel.app/api/forecast/latest`, paywalled with `@x402/next` `withX402`. Hedera testnet (`hedera:testnet`), scheme `exact`, asset HBAR (`0.0.0`), price 5,000,000 tinybar (0.05 HBAR) a call, paid to the Ask account 0.0.11733975.
+- Why: the README's "Who would pay" says agents and hooks would pay per call for the forecast. This makes that path real at the smallest scope: one paid route, and Morado's own agent as its first customer.
+- Route: `GET https://trymorado.vercel.app/api/forecast/latest`, paywalled with `@x402/next` `withX402`. It returns, per market, the forecast for the window open now and the next one already sealed, each with calibrated confidence and its HCS location. Hedera testnet (`hedera:testnet`), scheme `exact`, asset HBAR (`0.0.0`), price 5,000,000 tinybar (0.05 HBAR) a call, paid to the Ask account 0.0.11733975.
 - Facilitator: https://x402.org/facilitator. Its `/supported` lists `hedera:testnet` `exact` v2 with fee payer 0.0.9185802 (read from a GitHub runner on Fri Dec 4 2026, workflow `x402-check`). The facilitator pays the network fee; the payer signs a partial transfer.
-- Payer: the Hedera trading agent (0.0.11724667), through Agent Kit tool `morado_x402_pay_forecast_feed`, once a window before it decides. A payment already made in the window is found on the mirror node and reused. A failed payment never blocks the decision; it is recorded as `x402.note` in the HCS decision message.
+- Payer: the Hedera trading agent (0.0.11724667), through Agent Kit tool `morado_x402_pay_forecast_feed`, once a window before it decides. It uses the feed's forecast for the open window only when topic, sequence, call and band match the sealed HCS message. A payment already made in the window is found on the mirror node and reused, never paid twice. A failed payment or a mismatch never blocks the decision: it then decides from HCS and records why as `x402.note`.
+- Payee: the service account 0.0.11733975, which also pays for Ask seals.
 - Guardrails (Agent Kit policies in `agent/kit.mjs`): payee and asset must match the configured ones, and spend is capped at 0.15 HBAR per window (`ledger/x402-config.mjs`). The client also allow-lists only HBAR on `hedera:testnet`, capped at the same figure.
 - Package pins: `@x402/core`, `@x402/hedera`, `@x402/fetch`, `@x402/next` all 2.33.0. `@x402/hedera` pins `@hiero-ledger/sdk` 2.90.1, so a second SDK copy sits beside ours (2.91.0); the payer uses `@x402/hedera`'s own key and signer types.
-- The same forecasts remain free on the HCS topics and the site; the paid route is a convenience feed with calibrated confidence added.
+- The record stays free on the HCS topics and the site; the feed sells one call instead of a mirror-node reader and the calibration table, never access to the record.
+- First live payment, Dec 4 (workflow `x402-pay`): 0.05 HBAR from 0.0.11724667 to 0.0.11733975, transaction [`0.0.9185802@1796425583.454303440`](https://hashscan.io/testnet/transaction/0.0.9185802@1796425583.454303440), CRYPTOTRANSFER SUCCESS on the mirror node. The transaction ID starts with the facilitator's account because the facilitator pays the network fee.
 - Check: workflow `x402-pay` (dispatch on main) pays the live route once and reads the settlement back from the mirror node.

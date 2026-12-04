@@ -12,7 +12,8 @@ if (process.argv.includes("--dry-run")) process.exit(0);
 const accountId = process.env.HEDERA_AGENT_ACCOUNT_ID;
 const r = await payAndFetch({ accountId, privateKey: x402Key() });
 console.log(`paid: transaction ${r.tx}, payer ${r.payer}`);
-console.log(`feed answered for ${Object.keys(r.data.markets).join(", ")}; HBAR forecast ${r.data.markets.hbar?.topic}:${r.data.markets.hbar?.seq}`);
+const o = r.data.markets.hbar?.open, n = r.data.markets.hbar?.next;
+console.log(`feed answered for ${Object.keys(r.data.markets).join(", ")}; HBAR open window ${o ? `${o.topic}:${o.seq}` : "none"}, next ${n ? `${n.topic}:${n.seq}` : "none yet"}`);
 
 // The settlement transaction on the mirror node (testnet transaction IDs are written account-seconds-nanos there).
 const id = r.tx.replace("@", "-").replace(/\.(\d+)$/, "-$1");

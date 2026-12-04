@@ -12,7 +12,7 @@ Morado clones a market's crowd from 52,533 real wallets, asks it what happens ne
 
 ## Description
 
-**Before.** Trading bots read the same chart and get blindsided by the crowd. On SaucerSwap, 18 bots make 91% of HBAR volume, and no chart says what they will do next.
+**Before.** Trading bots all read the same chart, yet the crowd still catches them flat-footed. On SaucerSwap, 18 bots make up 91% of HBAR volume, and no chart reveals what they'll do next.
 
 **The shift.** Morado clones the crowd from 52,533 real wallets, asks it what happens next, and seals the answer on Hedera before the market moves.
 
@@ -22,7 +22,7 @@ How it works: Morado turns real swap history into a crowd of trader agents. It p
 
 Each forecast is committed to a Hedera Consensus Service topic before its window opens, with the hash of every persona answer behind it, then scored after the window against what the pool actually did, beside persistence and momentum baselines on the same window. Nobody, including me, can edit the record. A 12-month backtest against three baselines (including the same personas with no model) is published whatever it shows.
 
-The forecast drives three live uses. A Hedera agent trades HBAR and USDC on SaucerSwap within fixed limits, skips trades whose fee would eat them, and records every decision on HCS. A Uniswap v4 hook sets its pool's swap fee from the volatility forecast, only on calls the twin has proven on its training windows; its high-volatility calls do not pass yet, so on those it holds. And every persona is an ENS name under morado.eth, so anyone, human or agent, can find and question the market's traders by name; the site itself discovers the crowd from ENS.
+The forecast drives three live uses. A Hedera agent buys each forecast from Morado's paid feed over x402, trades HBAR and USDC on SaucerSwap within fixed limits, skips trades whose fee would eat them, and records every decision on HCS. A Uniswap v4 hook sets its pool's swap fee from the volatility forecast, only on calls the twin has proven on its training windows; its high-volatility calls do not pass yet, so on those it holds. And every persona is an ENS name under morado.eth, so anyone, human or agent, can find and question the market's traders by name; the site itself discovers the crowd from ENS.
 
 Anyone can ask the twin a scenario in plain words at https://trymorado.vercel.app/ask, with no wallet.
 
@@ -32,9 +32,10 @@ Anyone can ask the twin a scenario in plain words at https://trymorado.vercel.ap
 - **Personas:** wallet features over 60 days (trade count, median size, buy share after a 1-hour drop of 1% or more, sell share after a rise, reaction time, active hours), k-means with a fixed seed, and k chosen per market by one elbow rule capped at one persona per 10 active wallets (20 for ETH, 12 for HBAR).
 - **Twin:** both markets in one batched gemini-3.6-flash call every 6 hours with a JSON schema; volume-weighted aggregation; thresholds calibrated on training windows only. Free tier, capped at 18 calls a day per model and tracked in the repo.
 - **Ledger:** answers, forecasts, scores and agent decisions as JSON messages on HCS topic 0.0.11734017 (earlier ones on 0.0.11726504; Hiero SDK), each persona answer signed by that persona's own Hedera account (32 accounts), read back only from the mirror node. GitHub Actions runs every 6 hours.
-- **Agent:** SaucerSwap V2 router on Hedera testnet through the Hiero SDK. Gas comes from the mirror node's estimate plus 20%, a fee rule skips trades whose fee is above 2% of their size, and memos name the forecast. Trades are valued at the mainnet SaucerSwap price read from `slot0` through the mainnet mirror node.
+- **Agent:** Hedera Agent Kit v4 with a custom SaucerSwap V2 swap plugin on Hedera testnet; its limits are kit policies. Gas comes from the mirror node's estimate plus 20%, a fee rule skips trades whose fee is above 2% of their size, and memos name the forecast. Trades are valued at the mainnet SaucerSwap price read from `slot0` through the mainnet mirror node.
 - **Hook:** Solidity 0.8.26 and Foundry; a beforeSwap-only v4 hook with the dynamic-fee override, deployed through CREATE2 with HookMiner on Sepolia, on a pool I seeded.
 - **ENS:** ENSv2 on Sepolia: a UserRegistry per market, separate PermissionedResolvers for markets and personas, and `grantSetterRoles` giving the forecaster one text key. The site enumerates labels from the registries' `LabelRegistered` events and resolves records with ensjs through the Universal Resolver.
+- **Paid feed:** `/api/forecast/latest` on Vercel behind x402 (`@x402/next`, `@x402/hedera`), 0.05 HBAR a call on Hedera testnet through the x402.org facilitator; the agent pays it with `@x402/fetch` as an Agent Kit tool.
 - **Site:** Next.js 16 on Vercel, server-rendered from live sources (the mirror node, Sepolia, the mainnet price), with a canvas night sky in which every star is a persona, and light and dark themes.
 
 Something hacky: the testnet SaucerSwap pool prices HBAR near $2.19, so the agent's results would be meaningless at its own fills. Every decision records the mainnet price at the block it was made, and the book is re-priced at mainnet.
@@ -51,7 +52,7 @@ Something hacky: the testnet SaucerSwap pool prices HBAR near $2.19, so the agen
 
 ## Hedera: Smartest DeFi Agent
 
-The Morado agent decides and executes a DeFi action on Hedera from a forecast it did not write itself: a crowd of 12 HBAR trader personas built from real SaucerSwap mainnet wallets, committed on HCS before the window opens. Its rule is in `agent/rule.mjs`. On a strong buy call with volatility not high it buys WHBAR with up to 25% of its USDC; on a strong sell call it sells up to 25% of its WHBAR; otherwise it holds. It makes at most 6 trades a day with 1% maximum slippage, and it skips any trade whose expected network fee (gas estimate plus 20%, plus the token allowance) is above 2% of the trade, at mainnet prices. Every swap's memo names the HCS forecast it followed, and every decision, including holds and skips with their reasons, is its own HCS message, so the full audit trail lives on Hedera. It trades on SaucerSwap testnet and is valued at mainnet prices. README section "The agent trades on it" explains the decision-making.
+The Morado agent decides and executes a DeFi action on Hedera from a forecast it did not write itself: a crowd of 12 HBAR trader personas built from real SaucerSwap mainnet wallets, committed on HCS before the window opens. Each window it first buys that forecast from Morado's paid feed (0.05 HBAR over x402 on Hedera testnet, x402.org facilitator) and checks it against the sealed HCS message. A call whose calibrated confidence, from training windows only, is below the training base rate is a hold. Its rule is in `agent/rule.mjs`. On a strong buy call with volatility not high it buys WHBAR with its USDC; on a strong sell call it sells WHBAR; otherwise it holds. The trade is sized from 10% to 25% of the balance by how far confidence clears the base rate. It makes at most 6 trades a day with 1% maximum slippage, and it skips any trade whose expected network fee (gas estimate plus 20%, plus the token allowance) is above 2% of the trade, at mainnet prices. It runs on Hedera Agent Kit v4: the limits and a 0.15 HBAR per-window cap on the feed are kit policies, and the swap is a custom kit plugin. Every swap's memo names the HCS forecast it followed, and every decision, including holds and skips with their reasons and the feed payment's transaction ID, is its own HCS message, so the full audit trail lives on Hedera. It trades on SaucerSwap testnet and is valued at mainnet prices. README section "The agent trades on it" explains the decision-making.
 
 ## Uniswap Foundation
 
