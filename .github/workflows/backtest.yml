@@ -44,7 +44,9 @@ jobs:
         env:
           MAX_CALLS: ${{ inputs.max_calls || '14' }}
       - name: Report
-        run: node backtest/run.mjs report > /dev/null && node -e 'const r=require("./data/backtest/results.json");for(const [m,v] of Object.entries(r.markets))console.log(`${m}: sample ${v.twinAnsweredTest} of ${v.sampled}${v.complete?" (complete)":""}; all test windows ${v.twinAnsweredAllTest} of ${v.testWindows}`)'
+        run: |
+          node backtest/run.mjs report > /dev/null
+          node -e 'const r=require("./data/backtest/results.json");for(const [m,v] of Object.entries(r.markets))console.log(`${m}: sample ${v.twinAnsweredTest} of ${v.sampled}${v.complete?" (complete)":""}; all test windows ${v.twinAnsweredAllTest} of ${v.testWindows}`)'
       - name: Tests
         run: npm test
       # Every call counts against the cap, failed ones too, so the usage file is committed even when a call failed.
