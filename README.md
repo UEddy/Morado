@@ -100,6 +100,16 @@ Code: [`site/lib/ask-seal.js`](site/lib/ask-seal.js), [`ledger/ask.mjs`](ledger/
 
 The paying part is live, not a slide. [`/api/forecast/latest`](site/app/api/forecast/latest/route.js) sells each market's forecast for the open window and the next one, with its calibrated confidence and where it is sealed, for 0.05 HBAR a call over x402 (Hedera testnet, x402.org facilitator, no account or API key). Morado's own agent is its first paying customer: every window it buys the forecast it trades on, checks it against HCS, and writes the payment's transaction ID into its decision record. The payments go to Morado's service account, `0.0.11733975`, which also pays for sealing Ask answers. A kit policy caps the agent at 0.15 HBAR a window, and a failed payment never stops it: it decides from the free HCS record and says so. What the feed sells is convenience (one call instead of a mirror-node reader and the calibration table), never access to the record, so the record stays checkable by anyone.
 
+### From demo to real use
+
+What is real today: the data (606,155 mainnet swaps), the forecasts and their timestamps, the scores, and the paid feed's settlement. What is a demo: the record and the agent's trades are on Hedera testnet, and the hook pool on Sepolia is seeded by Morado. The path, in order, with the condition for each step:
+
+1. **Keep sealing and scoring in public.** Nothing changes in the method. Every window adds a held out data point nobody could have tuned on.
+2. **Charge for real only when the record earns it.** The backtest says the twin does not beat persistence yet ([The measured result](#the-measured-result)). The feed moves to mainnet HBAR when the live record beats persistence and momentum on the same windows, with intervals that do not overlap. Until then a buyer should not pay for it, and the record shows why.
+3. **Let others act on it behind the same gate.** A hook, vault or agent uses a call only when that kind of call has proven itself, the rule MoradoFeeHook and the agent already follow. The volatility band against the statistics-only crowd is the first candidate: it scores higher in both markets.
+4. **Move the record to mainnet.** The topic and the agent move to Hedera mainnet with the same code; the data already comes from mainnet.
+5. **Settle on quality, not only on delivery (not built).** Today a buyer pays for delivery, and delivery is checked against the sealed record. The next step is a forecaster bond: Morado stakes on each sold forecast, and the buyer is refunded from the stake when the score message on HCS says it missed. The score is already written by the same rules for every window, so the settlement needs no new oracle.
+
 ## The measured result
 
 <!-- backtest:start -->
