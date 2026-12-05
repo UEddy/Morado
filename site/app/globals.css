@@ -1480,3 +1480,156 @@ code {
 .page-head .bots-stat {
   margin: 20px 0 0;
 }
+
+/* How it's made: one 16:9 slide. Sizes are in slide units (--u = 1/1600 of the slide's width), so it scales as one picture. */
+.made-stage {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  width: min(100vw, calc(100vh * 16 / 9));
+  margin: 0 auto;
+}
+.made {
+  --u: calc(100cqw / 1600);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: calc(88 * var(--u)) calc(112 * var(--u)) calc(72 * var(--u));
+  display: flex;
+  flex-direction: column;
+  font-size: calc(17 * var(--u));
+}
+.made-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.made-top .kicker {
+  font-size: calc(14 * var(--u));
+  margin: 0;
+}
+.made-top img {
+  height: calc(28 * var(--u));
+  width: auto;
+}
+.made-h {
+  font-family: var(--serif);
+  font-weight: 330;
+  font-size: calc(72 * var(--u));
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  margin: calc(40 * var(--u)) 0 0;
+  font-variation-settings: "SOFT" 50, "opsz" 144;
+}
+.made-steps {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: calc(40 * var(--u));
+  border-top: 1px solid var(--line-horizon);
+  position: relative;
+}
+.made-steps li {
+  position: relative;
+  padding-top: calc(36 * var(--u));
+  display: flex;
+  flex-direction: column;
+}
+.made-pt {
+  position: absolute;
+  top: calc(-5 * var(--u));
+  left: 0;
+  width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+  border-radius: 50%;
+  background: var(--seller);
+}
+.is-sealed .made-pt {
+  background: var(--morado);
+}
+.made-k {
+  font-size: calc(13 * var(--u));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.is-sealed .made-k {
+  color: var(--morado);
+}
+.made-h3 {
+  font-family: var(--serif);
+  font-weight: 330;
+  font-size: calc(28 * var(--u));
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: calc(12 * var(--u)) 0 calc(10 * var(--u));
+}
+.made-steps p {
+  color: var(--muted);
+  margin: 0;
+  min-height: 3.1em;
+}
+.made-steps dl {
+  margin: calc(20 * var(--u)) 0 0;
+}
+.made-steps dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(12 * var(--u));
+  padding: calc(8 * var(--u)) 0;
+  border-top: 1px solid var(--line);
+  font-size: calc(14 * var(--u));
+}
+.made-steps dt {
+  color: var(--muted);
+}
+.made-steps dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.made-stack {
+  margin-top: calc(16 * var(--u));
+  font-size: calc(13 * var(--u));
+  color: var(--muted);
+}
+.made-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: calc(56 * var(--u));
+  padding-top: calc(20 * var(--u));
+  border-top: 1px solid var(--line);
+  font-size: calc(13 * var(--u));
+  color: var(--muted);
+}
+/* Portrait phones: the slide becomes a page, same content in reading order. */
+@media (max-width: 760px) {
+  .made-stage {
+    width: 100%;
+    display: block;
+  }
+  .made {
+    --u: 1px;
+    aspect-ratio: auto;
+    padding: 48px 24px;
+  }
+  .made-h {
+    font-size: 40px;
+  }
+  .made-steps {
+    grid-template-columns: 1fr;
+    margin-top: 48px;
+    gap: 40px;
+    border-top: 0;
+    border-left: 1px solid var(--line-horizon);
+    padding-left: 24px;
+  }
+  .made-steps li {
+    padding-top: 0;
+  }
+  .made-pt {
+    top: 6px;
+    left: -29px;
+  }
+}

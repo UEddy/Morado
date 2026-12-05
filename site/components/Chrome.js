@@ -54,6 +54,7 @@ export function Footer() {
           <a href="/record">Record</a>
           <a href="/personas">Personas</a>
           <a href="/how">How it works</a>
+          <a href="/made">How it's made</a>
           <a href="/status">Status</a>
         </div>
         <div>
