@@ -129,7 +129,7 @@ sha256sum data/eth/personas.json data/hbar/personas.json data/eth/persona-text.j
 - A persona is a simplification: a group of wallets summarized by its statistics, answered by a language model.
 - One model provider (Gemini free tier, at most 18 calls a day per model), so the backtest uses a sample of test windows, not all of them.
 - The Uniswap v4 hook runs on Sepolia, on a pool I seeded myself.
-- The agent trades on Hedera testnet with a small balance; the worst case is that balance (about 1,000 testnet HBAR and a few test USDC).
+- The agent trades on Hedera testnet with a small balance; the worst case is that balance (about 870 testnet HBAR and 84 test USDC).
 - The forecast record is on Hedera testnet; the data and the forecasts come from mainnet.
 - Ask the twin seals at most 18 free-text answers a day; past that, or when its account is low on HBAR, answers are shown unsealed and say so.
 

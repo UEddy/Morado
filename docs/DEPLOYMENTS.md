@@ -363,3 +363,7 @@ With 30 training windows per market these are rough: only ETH buy and sell, ETH 
 - The record stays free on the HCS topics and the site; the feed sells one call instead of a mirror-node reader and the calibration table, never access to the record.
 - First live payment, Dec 4 (workflow `x402-pay`): 0.05 HBAR from 0.0.11724667 to 0.0.11733975, transaction [`0.0.9185802@1796425583.454303440`](https://hashscan.io/testnet/transaction/0.0.9185802@1796425583.454303440), CRYPTOTRANSFER SUCCESS on the mirror node. The transaction ID starts with the facilitator's account because the facilitator pays the network fee.
 - Check: workflow `x402-pay` (dispatch on main) pays the live route once and reads the settlement back from the mirror node.
+
+## Agent funding (Dec 5)
+
+The agent's 8.60 test USDC was too small for its own fee rule: a swap costs about $0.13 in fees, so a buy must be about $6.65 or more to stay under 2%, and at most 25% of 8.60 is 2.15. A spare testnet wallet, `0.0.11741728`, swapped 40.12 testnet HBAR for test USDC on SaucerSwap V2 testnet and sent 75 test USDC to the agent as a plain transfer ([`0.0.11741728@1796457017.397558417`](https://hashscan.io/testnet/transaction/0.0.11741728@1796457017.397558417), workflow `fund`, `scripts/fund/agent-usdc.mjs`). The agent now holds 83.60 test USDC. Its next decision records the deposit on HCS, and the book adds it to both its balance and the holding baseline, so funding is never counted as profit (`lib/agent-pnl.mjs`).
