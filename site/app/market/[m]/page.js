@@ -12,7 +12,7 @@ import { AgentPanel, HookPanel } from "../../../components/Powers";
 import { ForecastList } from "../../../components/Record";
 import { ensApp } from "../../../components/Ens";
 import { BotsStat } from "../../../components/BotsStat";
-import { BAND, DIRECTION, duration, hhmm, hhmmss, nextRun, pct, windowText } from "../../../lib/format";
+import { BAND, DIRECTION, duration, hhmm, hhmmss, nextWindow, pct, windowText } from "../../../lib/format";
 import { hashscanTopic } from "../../../lib/record";
 
 export const revalidate = 60;
@@ -43,12 +43,12 @@ export default async function Market({ params }) {
         directionText: DIRECTION[f.direction],
         bandText: BAND[f.band],
         seq: f.seq,
-        link: hashscanTopic(f.seq),
+        link: hashscanTopic(f.seq, f.topic),
         sealedAt: hhmmss(Number(String(f.consensusTimestamp).split(".")[0])),
         lead: duration(f.start - Number(String(f.consensusTimestamp).split(".")[0])),
-        nextRun: hhmm(nextRun(now)),
+        nextRun: hhmm(nextWindow(now)),
       }
-    : { state: "none", nextRun: hhmm(nextRun(now)) };
+    : { state: "none", nextRun: hhmm(nextWindow(now)) };
   const ensMarket = ens.ok ? ens.markets[m] : null;
   const byWallets = [...mk.personas].sort((a, b) => b.wallets - a.wallets);
   const totalWallets = mk.personas.reduce((t, p) => t + p.wallets, 0);

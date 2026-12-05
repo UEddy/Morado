@@ -26,8 +26,8 @@ const SAMPLE = { testLargest: 30, testRandom: 30, train: 30 };
 const PER_CALL = 8; // default windows per model call, split across both markets; --per-call 10 is allowed
 const PER_CALL_ALLOWED = [8, 10];
 // Forecast calls kept free each Pacific day for live forecasts. Google's free tier resets at midnight Pacific
-// (08:00 UTC in winter), so one Google day holds the 11:25, 17:25, 23:25 and next 05:25 UTC runs: at most 4,
-// one per window (a window already on HCS is never forecast again). Those run in Actions and are not in
+// (08:00 UTC in winter), so one Google day holds the forecasts for the 12:00, 18:00, 00:00 and 06:00 UTC windows:
+// at most 4, one per window (a window already on HCS is never forecast again, however many runs try). Those run in Actions and are not in
 // data/model-usage.json, which is why they are reserved here rather than counted.
 const LIVE_RESERVE = 4;
 

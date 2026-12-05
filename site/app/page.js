@@ -16,7 +16,7 @@ import { Faq } from "../components/Faq";
 import { BotsStat } from "../components/BotsStat";
 import { ethHourly } from "../lib/prices";
 import { family } from "../lib/sky";
-import { BAND, DIRECTION, duration, hhmm, hhmmss, nextRun, pct, windowText } from "../lib/format";
+import { BAND, DIRECTION, duration, hhmm, hhmmss, nextWindow, pct, windowText } from "../lib/format";
 
 export const revalidate = 60;
 
@@ -24,7 +24,7 @@ const fmt = (n) => n.toLocaleString("en-US");
 
 function forecastView(rec, now) {
   const f = rec?.forecast;
-  if (!f) return { state: "none", nextRun: hhmm(nextRun(now)) };
+  if (!f) return { state: "none", nextRun: hhmm(nextWindow(now)) };
   const sealed = Number(String(f.consensusTimestamp).split(".")[0]);
   return {
     state: f.end <= now ? "stale" : "live",
@@ -36,7 +36,7 @@ function forecastView(rec, now) {
     link: hashscanTopic(f.seq, f.topic),
     sealedAt: hhmmss(sealed),
     lead: duration(f.start - sealed),
-    nextRun: hhmm(nextRun(now)),
+    nextRun: hhmm(nextWindow(now)),
   };
 }
 
@@ -46,7 +46,7 @@ export default async function Home() {
   const book = rec.ok && price ? agentBook(rec.agent, price) : null;
   const scoreBySeq = new Map(rec.ok ? rec.forecasts.filter((f) => f.score).map((f) => [key(f.topic, f.seq), f.score]) : []);
   const firstOpen = rec.ok ? rec.forecasts.filter((f) => !f.score).map((f) => f.end).sort()[0] : null;
-  const firstScoreAt = firstOpen ? hhmm(firstOpen + 35 * 60) : hhmm(nextRun(now));
+  const firstScoreAt = firstOpen ? hhmm(firstOpen + 35 * 60) : hhmm(nextWindow(now));
   const markets = crowd.markets;
   const answers = {}, forecasts = {};
   for (const m of Object.keys(markets)) {
@@ -217,7 +217,7 @@ export default async function Home() {
                       </span>
                     </p>
                   )}
-                  <ForecastCall forecast={record.ok ? record.markets[k].forecast : null} now={now} nextRun={nextRun(now)} />
+                  <ForecastCall forecast={record.ok ? record.markets[k].forecast : null} now={now} nextRun={nextWindow(now)} />
                 </div>
               );
             })}

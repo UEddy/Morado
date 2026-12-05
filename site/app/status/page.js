@@ -6,7 +6,7 @@ import { full, hashscanTopic } from "../../lib/record";
 import { fleet } from "../../lib/ens";
 import { hook, feePct } from "../../lib/hook";
 import { hbarUsd } from "../../lib/hbar";
-import { ago, dayTime, hhmm, nextRun } from "../../lib/format";
+import { ago, dayTime, hhmm, nextWindow } from "../../lib/format";
 import { ASK, FREE_PER_DAY, MIN_BALANCE_TINYBAR, balanceTinybar, freeSealsSince, hashscanAsk, pacificDayStart, readAsk } from "../../../ledger/ask.mjs";
 
 // The Ask topic: sealed answers, today's free-text seals against the cap, and the paying account's balance.
@@ -53,9 +53,9 @@ export default async function Status() {
           <span className="kicker">Status</span>
           <h1 className="h2">Is everything running?</h1>
           <p className="lead-p">
-            Read live as this page loads, at <span className="num">{hhmm(now)}</span> UTC. Forecast runs at <span className="num">05:25</span>,{" "}
-            <span className="num">11:25</span>, <span className="num">17:25</span> and <span className="num">23:25</span> UTC; the next is at{" "}
-            <span className="num">{hhmm(nextRun(now))}</span>. Scores follow each window&apos;s close by about <span className="num">35</span> minutes.
+            Read live as this page loads, at <span className="num">{hhmm(now)}</span> UTC. Each 6-hour window is forecast once and sealed before it opens: the job tries four times, from about
+            five hours before, and once the window is sealed the later tries do nothing. The next window opens at{" "}
+            <span className="num">{hhmm(nextWindow(now))}</span> UTC. Scores follow each window&apos;s close by about <span className="num">35</span> minutes.
           </p>
         </section>
         <table className="status">

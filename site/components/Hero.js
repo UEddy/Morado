@@ -21,7 +21,7 @@ export default function Hero({ markets, answers, forecasts, prices, initial = "e
       <div className={`beyond${revealed ? " in" : ""}`} aria-live="polite">
         {f.state === "none" && (
           <p className="state">
-            No forecast sealed yet. The next run commits at <span className="num">{f.nextRun}</span> UTC.
+            No forecast sealed yet. The next window opens at <span className="num">{f.nextRun}</span> UTC; its forecast is sealed before then.
           </p>
         )}
         {f.state !== "none" && (
@@ -45,7 +45,7 @@ export default function Hero({ markets, answers, forecasts, prices, initial = "e
             </div>
             {f.state === "stale" && (
               <div className="seal-sub">
-                Next forecast commits at <span className="num">{f.nextRun}</span> UTC.
+                The next forecast is for the window opening at <span className="num">{f.nextRun}</span> UTC, sealed before it opens.
               </div>
             )}
           </>

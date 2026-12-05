@@ -8,7 +8,7 @@ import { hook } from "../../lib/hook";
 import { hbarUsd } from "../../lib/hbar";
 import { AgentBook } from "../../components/Powers";
 import { agentBook } from "../../../lib/agent-pnl.mjs";
-import { day, hhmm, nextRun } from "../../lib/format";
+import { day, hhmm, nextWindow } from "../../lib/format";
 
 export const revalidate = 60;
 export const metadata = { title: "The record, Morado" };
@@ -18,7 +18,7 @@ export default async function RecordPage() {
   const [rec, hk, price] = await Promise.all([full(), hook(), hbarUsd()]);
   const book = rec.ok && price ? agentBook(rec.agent, price) : null;
   const firstOpen = rec.ok ? rec.forecasts.filter((f) => !f.score).map((f) => f.end).sort()[0] : null;
-  const firstScoreAt = firstOpen ? hhmm(firstOpen + 35 * 60) : hhmm(nextRun(now));
+  const firstScoreAt = firstOpen ? hhmm(firstOpen + 35 * 60) : hhmm(nextWindow(now));
   const complete = Object.values(results.markets).every((m) => m.complete);
   return (
     <main>
