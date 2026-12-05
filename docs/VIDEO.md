@@ -1,0 +1,25 @@
+# Video script (ETHGlobal submission, target 3:30, limit 4:00)
+
+Eddy's own voice, real screen recordings, no speed-up. Every number below was checked against the live record and the repo on Dec 5; where a number changes over time, the script says to read it from the screen.
+
+Before recording: open the homepage, /ask, /market/hbar, /market/eth, /personas, /record and /made in one window, and HashScan for topic 0.0.11734017 in another. Check /ask is not resting (type one question first).
+
+| Time | On screen | Say (roughly) |
+|---|---|---|
+| 0:00 to 0:20 | Homepage hero: the flat line breaks into stars | "Trading bots all read the same chart. None of them can see who is on the other side. On SaucerSwap's HBAR/USDC pool, 18 bots carry 91% of the volume, and no chart tells you what they will do next. I'm Eddy, and I built Morado." |
+| 0:20 to 0:40 | Scroll the live sky to the forecast beyond the horizon | "Morado is a digital twin of a market's traders. I grouped 52,533 real wallets from a Uniswap pool and a SaucerSwap pool into 32 personas, by how they actually trade. Every 6 hours each persona says what it will do next, and the crowd's answer becomes a forecast: direction and volatility for the next 6 hours." |
+| 0:40 to 1:05 | Click the seal; HashScan opens; point at the consensus time, then the window start | "This forecast was sealed at [read the time on HashScan]. Its window opened at [read the window start]. Each of the 32 personas signed its own answer from its own Hedera account, and the forecast carries their hash. Nobody, me included, can change it. That is why it runs on Hedera: a consensus timestamp that proves the forecast came first, for a fraction of a cent, and a native account for every persona." |
+| 1:05 to 1:25 | /ask: type your own scenario (not a preset), answers arrive, then the seal | "Anyone can ask the twin, no wallet needed. Each group answers in its own words, with a reason, and weighted by real volume the answers become the call. New answers are sealed on Hedera too." |
+| 1:25 to 2:00 | /market/hbar: the agent's decisions. Open the trade on HashScan and show the memo "morado forecast 8"; then the 13% skip; then a hold | "This is the agentic part. A Hedera agent buys each forecast from Morado's paid feed over x402, checks it against the sealed record, and decides within Hedera Agent Kit policies. This trade's memo names the forecast that caused it. That trade paid 4.4% in fees, so I added a rule: here it skipped a trade whose fee would have been 13% of its size. And here it held, because the forecast expected high volatility. Every decision, holds included, is on Hedera with its payment. Agents paying agents for information they can verify: that is an agentic market." |
+| 2:00 to 2:20 | /market/eth: the fee 1.00% and the forecasts it followed | "Why Uniswap: the ETH twin is built from Uniswap's own swaps, and a v4 hook lets the forecast act on a pool. My hook raised this pool's fee to 1% before two windows forecast as high volatility, and both were. Then I added a gate: a call must first prove itself on training data. High volatility calls have not, so the hook now holds." |
+| 2:20 to 2:40 | /personas, then dip-buyers.hbar.morado.eth, then the ENS app | "Why ENS: every persona is a name under morado.eth, so any agent can find it and question it by name, and this page is built from ENS, not from my files. The forecaster key can write exactly one record, latest-forecast. Every other write reverts, checked against the live Sepolia contracts." |
+| 2:40 to 3:05 | /record: the backtest beside the baselines, then the live tally | "Now the honest part. 12 months of data; the last 4 were never touched while building. On 60 held out windows per market, the twin does not beat persistence, the guess that the next 6 hours repeat the last. HBAR direction: twin 38%, persistence 30%, but the ranges overlap. HBAR volatility: twin 38%, persistence 63%. Where the model adds something is over the same groups without it: ETH volatility, 33% against 17%. You can see every loss, because the record can't be edited." |
+| 3:05 to 3:20 | /made, the How it's made slide | "How it's made: Hedera Consensus Service, Agent Kit and x402 for the agent. A v4 beforeSwap hook with bounded fees, fuzz tested as deployed. ENSv2 permission scoping: a text grant covers every name on a resolver, so markets and personas get separate resolvers. That was the hacky part. And a leakage free backtest that keeps running in GitHub Actions after today." |
+| 3:20 to 3:30 | Homepage, URL on screen | "trymorado.vercel.app. Ask the crowd before the market moves." Cut. |
+
+## Rules for the recording
+
+- Read time stamps, the live tally and the agent's latest decision from the screen; they change every 6 hours.
+- Type a new scenario on /ask. The presets are precomputed and are not sealed, so do not say "sealed" over a preset.
+- Do not call the skip on HCS 28 (old topic) a policy call. It is the labelled rounding bug; show the 13% skip on HCS 41 instead.
+- Never say the twin beats the market or the baselines.
