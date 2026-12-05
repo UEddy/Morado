@@ -1,5 +1,5 @@
 {
- "generatedAt": 1796459962,
+ "generatedAt": 1796460379,
  "split": {
   "start": 1764806400,
   "test": 1785801600,
@@ -11,58 +11,58 @@
    "testWindows": 488,
    "sampled": 60,
    "sampledLargest": 30,
-   "twinAnsweredTest": 2,
+   "twinAnsweredTest": 27,
    "twinAnsweredTraining": 30,
    "trainingSample": 30,
    "complete": false,
-   "twinAnsweredAllTest": 2,
+   "twinAnsweredAllTest": 27,
    "allTestComplete": false,
    "methods": [
     {
      "name": "Morado's twin",
      "sameWindows": {
       "direction": {
-       "n": 2,
-       "hits": 0,
+       "n": 27,
+       "hits": 4,
        "ci95": [
-        0,
-        65.8
+        5.9,
+        32.5
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 9,
        "ci95": [
-        9.5,
-        90.5
+        18.6,
+        52.2
        ]
       }
      },
      "sampled": {
       "direction": {
-       "n": 2,
-       "hits": 0,
+       "n": 27,
+       "hits": 4,
        "ci95": [
-        0,
-        65.8
+        5.9,
+        32.5
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 9,
        "ci95": [
-        9.5,
-        90.5
+        18.6,
+        52.2
        ]
       }
      },
      "largest": {
       "direction": {
-       "n": 2,
-       "hits": 0,
+       "n": 17,
+       "hits": 4,
        "ci95": [
-        0,
-        65.8
+        9.6,
+        47.3
        ]
       }
      },
@@ -72,19 +72,19 @@
      "name": "Persistence",
      "sameWindows": {
       "direction": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 12,
        "ci95": [
-        9.5,
-        90.5
+        27.6,
+        62.7
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 2,
+       "n": 27,
+       "hits": 8,
        "ci95": [
-        34.2,
-        100
+        15.9,
+        48.5
        ]
       }
      },
@@ -139,19 +139,19 @@
      "name": "Momentum",
      "sameWindows": {
       "direction": {
-       "n": 2,
-       "hits": 0,
+       "n": 27,
+       "hits": 8,
        "ci95": [
-        0,
-        65.8
+        15.9,
+        48.5
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 2,
+       "n": 27,
+       "hits": 8,
        "ci95": [
-        34.2,
-        100
+        15.9,
+        48.5
        ]
       }
      },
@@ -206,19 +206,19 @@
      "name": "Statistics-only cohorts",
      "sameWindows": {
       "direction": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 9,
        "ci95": [
-        9.5,
-        90.5
+        18.6,
+        52.2
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 4,
        "ci95": [
-        9.5,
-        90.5
+        5.9,
+        32.5
        ]
       }
      },
@@ -276,58 +276,58 @@
    "testWindows": 488,
    "sampled": 60,
    "sampledLargest": 30,
-   "twinAnsweredTest": 2,
+   "twinAnsweredTest": 27,
    "twinAnsweredTraining": 30,
    "trainingSample": 30,
    "complete": false,
-   "twinAnsweredAllTest": 2,
+   "twinAnsweredAllTest": 27,
    "allTestComplete": false,
    "methods": [
     {
      "name": "Morado's twin",
      "sameWindows": {
       "direction": {
-       "n": 2,
-       "hits": 0,
+       "n": 27,
+       "hits": 9,
        "ci95": [
-        0,
-        65.8
+        18.6,
+        52.2
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 14,
        "ci95": [
-        9.5,
-        90.5
+        34,
+        69.3
        ]
       }
      },
      "sampled": {
       "direction": {
-       "n": 2,
-       "hits": 0,
+       "n": 27,
+       "hits": 9,
        "ci95": [
-        0,
-        65.8
+        18.6,
+        52.2
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 14,
        "ci95": [
-        9.5,
-        90.5
+        34,
+        69.3
        ]
       }
      },
      "largest": {
       "direction": {
-       "n": 1,
-       "hits": 0,
+       "n": 17,
+       "hits": 6,
        "ci95": [
-        0,
-        79.3
+        17.3,
+        58.7
        ]
       }
      },
@@ -337,19 +337,19 @@
      "name": "Persistence",
      "sameWindows": {
       "direction": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 9,
        "ci95": [
-        9.5,
-        90.5
+        18.6,
+        52.2
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 2,
+       "n": 27,
+       "hits": 14,
        "ci95": [
-        34.2,
-        100
+        34,
+        69.3
        ]
       }
      },
@@ -404,19 +404,19 @@
      "name": "Momentum",
      "sameWindows": {
       "direction": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 8,
        "ci95": [
-        9.5,
-        90.5
+        15.9,
+        48.5
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 2,
+       "n": 27,
+       "hits": 14,
        "ci95": [
-        34.2,
-        100
+        34,
+        69.3
        ]
       }
      },
@@ -471,19 +471,19 @@
      "name": "Statistics-only cohorts",
      "sameWindows": {
       "direction": {
-       "n": 2,
-       "hits": 0,
+       "n": 27,
+       "hits": 4,
        "ci95": [
-        0,
-        65.8
+        5.9,
+        32.5
        ]
       },
       "band": {
-       "n": 2,
-       "hits": 1,
+       "n": 27,
+       "hits": 6,
        "ci95": [
-        9.5,
-        90.5
+        10.6,
+        40.8
        ]
       }
      },

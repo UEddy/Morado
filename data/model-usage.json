@@ -7,6 +7,9 @@
       "gemini-3.8-flash": 9,
       "gemini-3.7-flash": 1,
       "gemini-3.5-flash": 1
+    },
+    "2026-12-05": {
+      "gemini-3.6-flash": 6
     }
   }
 }
