@@ -1,0 +1,57 @@
+name: backtest
+
+# The backtest's model calls, run here so they do not depend on any one machine. Each run asks the twin about the
+# next windows (the 60 sampled test windows per market first, then, with --all, every other test window), within
+# the daily cap in data/model-usage.json (18 a Pacific day per model, 4 kept for live forecasts), rewrites
+# docs/RESULTS.md and data/backtest/results.json, runs the tests, and commits the new answers and the usage count.
+# It resumes where the last run stopped and does nothing once every test window is answered.
+on:
+  schedule:
+    # After Google's free tier resets at midnight Pacific (08:00 UTC), and a later retry for a failed call.
+    - cron: "5 9 * * *"
+    - cron: "5 15 * * *"
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: "Model calls at most (the daily cap still applies)"
+        default: "14"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backtest
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Ask the twin (resumes; stops at the daily cap)
+        id: ask
+        continue-on-error: true
+        run: node backtest/run.mjs ask --max-calls "${MAX_CALLS}" --per-call 10 --all
+        env:
+          MAX_CALLS: ${{ inputs.max_calls || '14' }}
+      - name: Report
+        run: node backtest/run.mjs report > /dev/null && node -e 'const r=require("./data/backtest/results.json");for(const [m,v] of Object.entries(r.markets))console.log(`${m}: sample ${v.twinAnsweredTest} of ${v.sampled}${v.complete?" (complete)":""}; all test windows ${v.twinAnsweredAllTest} of ${v.testWindows}`)'
+      - name: Tests
+        run: npm test
+      # Every call counts against the cap, failed ones too, so the usage file is committed even when a call failed.
+      - name: Commit the answers, the usage count and the report
+        run: |
+          git add data/backtest/answers data/model-usage.json docs/RESULTS.md data/backtest/results.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name=Eddy -c user.email=108327203+UEddy@users.noreply.github.com commit -q -m "Backtest: twin answers and report"
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep $((i * 10)); done
+          exit 1

@@ -67,8 +67,8 @@ export function BacktestTable({ m }) {
       </div>
       {!m.complete && (
         <p className="state">
-          The twin has answered <span className="num">{done}</span> of <span className="num">{m.sampled}</span> sampled test windows so far; the rest run in the
-          Saturday and Sunday batches within the free model quota. Until then every method is scored on the same <span className="num">{done}</span> windows,
+          The twin has answered <span className="num">{done}</span> of <span className="num">{m.sampled}</span> sampled test windows so far; the rest run daily in
+          GitHub Actions within the free model quota. Until then every method is scored on the same <span className="num">{done}</span> windows,
           which is too few to judge.
         </p>
       )}

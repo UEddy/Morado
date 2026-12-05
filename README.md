@@ -103,7 +103,7 @@ The paying part is live, not a slide. [`/api/forecast/latest`](site/app/api/fore
 ## The measured result
 
 <!-- backtest:start -->
-**BACKTEST, PARTIAL.** 12 months of 6-hour windows per market (Dec 4 2025 to Dec 3 2026). The first 8 months train the thresholds and calibration; the last 4 (from Aug 4 2026) are test only. The twin answers a sample of 60 test windows per market (the 30 largest moves and 30 at random), several windows per call within the free model quota. The baselines run on every test window. As of Friday the twin has answered 2 of the 60 test windows per market; the Saturday and Sunday batches answer the rest. Two windows are too few to judge, so I show the counts as they are:
+**BACKTEST, PARTIAL.** 12 months of 6-hour windows per market (Dec 4 2025 to Dec 3 2026). The first 8 months train the thresholds and calibration; the last 4 (from Aug 4 2026) are test only. The twin answers a sample of 60 test windows per market (the 30 largest moves and 30 at random), several windows per call within the free model quota. The baselines run on every test window. As of Friday the twin has answered 2 of the 60 test windows per market; the rest run daily in GitHub Actions ([`backtest.yml`](.github/workflows/backtest.yml)). After the sample, the same workflow goes on to every test window; that extended run finishes after submission and appears in [docs/RESULTS.md](docs/RESULTS.md). Two windows are too few to judge, so I show the counts as they are:
 
 | ETH/USDC, sampled test windows the twin has answered | Direction | Band |
 |---|---|---|

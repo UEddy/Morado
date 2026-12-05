@@ -2,7 +2,8 @@
 // scores three baselines on every test window, and asks the twin about a stratified sample of test windows
 // (plus a random sample of training windows for its calibration), several windows per model call.
 // Usage: node backtest/run.mjs prepare            (no model calls; writes data/backtest/windows.json)
-//        node backtest/run.mjs ask --max-calls N [--per-call 8|10]  (model calls; resumable; stops at the daily cap)
+//        node backtest/run.mjs ask --max-calls N [--per-call 8|10] [--all]  (model calls; resumable; stops at the daily cap)
+//          --all: once the sample is answered, go on to every other test window (the extended run, after submission)
 //        node backtest/run.mjs calibrate          (no model calls; writes data/calibration.json for the live jobs)
 //        node backtest/run.mjs report             (no model calls; writes docs/RESULTS.md)
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -136,21 +137,22 @@ function validWindow(personas, answers) {
   return seen.size === ids.size;
 }
 
-async function ask(maxCalls, perCall = PER_CALL) {
+async function ask(maxCalls, perCall = PER_CALL, all = false) {
   if (!PER_CALL_ALLOWED.includes(perCall)) throw new Error(`--per-call must be one of ${PER_CALL_ALLOWED.join(", ")}`);
   const data = JSON.parse(readFileSync(join(DIR, "windows.json"), "utf8"));
   const crowds = Object.fromEntries(
     Object.keys(MARKETS).map((m) => [m, { name: MARKETS[m], personas: JSON.parse(readFileSync(join(root, "data", m, "backtest-personas.json"), "utf8")).personas }]),
   );
   const done = answered();
-  // Order: training first (the calibrator needs it), then the test sample; alternate markets.
+  // Order: training first (the calibrator needs it), then the test sample, then (with --all) every other test
+  // window; newest first within each; alternate markets. The sample always finishes before the extended run starts.
+  const rank = (w) => (w.sample === "train" ? 0 : w.sample ? 1 : 2);
   const pending = Object.fromEntries(
     Object.keys(MARKETS).map((m) => [
       m,
       data.markets[m].windows
-        .filter((w) => w.sample && !done.has(`${m}-${w.t}`))
-        .sort((a, b) => (a.sample === "train") - (b.sample === "train") || a.t - b.t)
-        .reverse()
+        .filter((w) => (w.sample || (all && w.test)) && !done.has(`${m}-${w.t}`))
+        .sort((a, b) => rank(a) - rank(b) || b.t - a.t)
         .map((w) => ({ key: `${m}-${w.t}`, market: m, ctx: w.ctx })),
     ]),
   );
@@ -257,13 +259,18 @@ function report() {
     ];
     const allTest = windows.filter((w) => w.test);
     const sampled = allTest.filter((w) => w.sample);
+    const allAnswered = allTest.filter((w) => w.twin).length;
+    const allDone = allAnswered === allTest.length;
     lines.push(`## ${MARKETS[market]}`, "");
     lines.push(`Test windows: ${allTest.length}. Sampled for the twin: ${sampled.length} (${sampled.filter((w) => w.sample === "test-largest").length} largest moves, ${sampled.filter((w) => w.sample === "test-random").length} random). Twin answers received: ${sampled.filter((w) => w.twin).length} test, ${trainTwin.length} training.`, "");
     lines.push("| Method | Direction, sampled test windows | Band, sampled test windows | Direction, largest moves | Direction, random | Direction, all test windows | Band, all test windows |", "|---|---|---|---|---|---|---|");
     for (const [name, f] of methods) {
       const big = sampled.filter((w) => w.sample === "test-largest");
       const rnd = sampled.filter((w) => w.sample === "test-random");
-      lines.push(`| ${name} | ${rate(sampled, f, "direction")} | ${rate(sampled, f, "band")} | ${rate(big, f, "direction")} | ${rate(rnd, f, "direction")} | ${name === "Morado's twin" ? "not run" : rate(allTest, f, "direction")} | ${name === "Morado's twin" ? "not run" : rate(allTest, f, "band")} |`);
+      // The twin's all-test column is shown only once every test window is answered (the extended run); until then
+      // it says how far that run has got, since a partial set is not a fair sample.
+      const twinAll = (k) => (allDone ? rate(allTest, f, k) : allAnswered ? `in progress: ${allAnswered} of ${allTest.length} answered` : "not run");
+      lines.push(`| ${name} | ${rate(sampled, f, "direction")} | ${rate(sampled, f, "band")} | ${rate(big, f, "direction")} | ${rate(rnd, f, "direction")} | ${name === "Morado's twin" ? twinAll("direction") : rate(allTest, f, "direction")} | ${name === "Morado's twin" ? twinAll("band") : rate(allTest, f, "band")} |`);
     }
     {
       const big = sampled.filter((w) => w.sample === "test-largest");
@@ -276,13 +283,16 @@ function report() {
         twinAnsweredTraining: trainTwin.length,
         trainingSample: windows.filter((w) => w.sample === "train").length,
         complete: sampled.every((w) => w.twin),
+        // The extended run on every test window, after submission (ask --all).
+        twinAnsweredAllTest: allAnswered,
+        allTestComplete: allDone,
         methods: methods.map(([name, f]) => ({
           name,
           // The baselines are scored on the same windows the twin answered, so the comparison is like for like.
           sameWindows: { direction: count(sampled.filter((w) => w.twin), f, "direction"), band: count(sampled.filter((w) => w.twin), f, "band") },
           sampled: { direction: count(sampled, f, "direction"), band: count(sampled, f, "band") },
           largest: { direction: count(big, f, "direction") },
-          allTest: name === "Morado's twin" ? null : { direction: count(allTest, f, "direction"), band: count(allTest, f, "band") },
+          allTest: name === "Morado's twin" && !allDone ? null : { direction: count(allTest, f, "direction"), band: count(allTest, f, "band") },
         })),
       };
     }
@@ -297,6 +307,6 @@ function report() {
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === "prepare") prepare();
 else if (cmd === "calibrate") calibrate();
-else if (cmd === "ask") await ask(Number(args.includes("--max-calls") ? args[args.indexOf("--max-calls") + 1] : 1), Number(args.includes("--per-call") ? args[args.indexOf("--per-call") + 1] : PER_CALL));
+else if (cmd === "ask") await ask(Number(args.includes("--max-calls") ? args[args.indexOf("--max-calls") + 1] : 1), Number(args.includes("--per-call") ? args[args.indexOf("--per-call") + 1] : PER_CALL), args.includes("--all"));
 else if (cmd === "report") report();
 else console.log("usage: node backtest/run.mjs prepare|calibrate|ask|report");
