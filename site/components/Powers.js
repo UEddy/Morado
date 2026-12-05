@@ -3,6 +3,7 @@
 import { ACTION, BAND, dayTime, short, usd } from "../lib/format";
 import { hashscanTopic, hashscanTx, key, topicFor } from "../lib/record";
 import { GATE } from "../../lib/confidence.mjs";
+import { bugNote } from "../../lib/record-notes.mjs";
 import calibration from "../../data/calibration.json";
 
 const ethHigh = calibration.confidence?.markets.eth.band.high;
@@ -108,6 +109,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                     </>
                   )}
                   {d.reason && <span className="muted">{d.reason} </span>}
+                  {bugNote(d.topic, d.seq) && <span className="muted">Labelled: {bugNote(d.topic, d.seq)}. </span>}
                   {d.sizeReason && !compact && <span className="muted">{d.sizeReason}. </span>}
                   {d.x402?.tx && !compact && (
                     <span className="muted">

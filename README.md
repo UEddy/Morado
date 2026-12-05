@@ -14,6 +14,16 @@
 - **The forecast record itself:** Hedera testnet topic [`0.0.11734017`](https://hashscan.io/testnet/topic/0.0.11734017), where each of the 32 personas signs its own answer from its own Hedera account before the forecast; forecasts before the Dec 5, 06:00 UTC window are on [`0.0.11726504`](https://hashscan.io/testnet/topic/0.0.11726504)
 - **For judges:** [JUDGES.md](JUDGES.md), a two-minute path with every claim checkable
 
+<!-- facts:start -->
+[![Live from Hedera: forecasts sealed before their window, windows scored, persona accounts that signed their own answers, and HCS messages on Morado's topics](https://trymorado.vercel.app/api/facts)](https://trymorado.vercel.app/api/facts?format=json)
+
+| Read from data | |
+|---|---|
+| Live record | The image above is drawn from the Hedera mirror node on each view ([JSON](https://trymorado.vercel.app/api/facts?format=json)): forecasts sealed before their window, windows scored, and every message on Morado's 3 HCS topics. HCS messages cannot be edited or deleted, and none of these topics has an admin key. |
+| Signers | 32 persona accounts (20 ETH, 12 HBAR), each signing its own answer on topic 0.0.11734017, listed in [`data/persona-accounts.json`](data/persona-accounts.json) |
+| Input hashes (SHA-256) | ETH swaps `58bc42f2013daedf95c1fe684beb774abcbeffa3958010932543a7a1ba9ebba6` (120 daily files); HBAR swaps `bb6a937f9ced00353f7c0652c9083eab492e1759584ac9e5b5c40d6bf845c559` (120 daily files); persona cards eth/personas.json `9e1010e1026c0000`, hbar/personas.json `6a8cd1ee28c9d9cc`, eth/persona-text.json `265edc517124f6c5`, hbar/persona-text.json `d06843b7786c20bd` (first 16 of 64 hex). Sealed in [message 1 on 0.0.11734017](https://hashscan.io/testnet/topic/0.0.11734017/message/1) at commit b38c839; `node scripts/verify-inputs.mjs` recomputes them |
+<!-- facts:end -->
+
 I built Morado solo for ETHGlobal Agentic Markets.
 
 ## How it works
@@ -40,6 +50,8 @@ How Morado decides, in [`agent/rule.mjs`](agent/rule.mjs) and [`agent/run.mjs`](
 
 It runs on Hedera Agent Kit v4: the limits and the feed's spend cap (0.15 HBAR a window) are kit policies checked before any transaction is built, its HCS messages go out through the core consensus plugin, and the SaucerSwap V2 swap is a custom kit plugin ([`agent/kit.mjs`](agent/kit.mjs)).
 
+One skip on the record is a bug, labelled as such on the site: HBAR forecast 25 ([HCS 28 on 0.0.11726504](https://hashscan.io/testnet/topic/0.0.11726504/message/28)) was refused by the agent's own slippage policy because the swap's minimum output was rounded down to just under the 1% limit. Fixed Dec 5 in 5ba7ebb; the next attempt passed that policy.
+
 It runs on Hedera testnet, so no real funds are at risk. The testnet SaucerSwap pool prices HBAR far from the market (it filled near $2.19 per HBAR), so I value every trade and the profit and loss at the **mainnet** SaucerSwap V2 WHBAR/USDC price. Everywhere it says: executed on testnet, measured at mainnet prices. Its first trade bought $2.87 of HBAR at $0.0483 and paid $0.126 in fees, 4.4% of the trade. That is why the fee rule exists: under it, that trade would have been skipped. The site shows the live book against simply holding.
 
 ### A pool prices itself with it (Uniswap v4)
@@ -49,7 +61,8 @@ It runs on Hedera testnet, so no real funds are at risk. The testnet SaucerSwap 
 - beforeSwap is the only permission ([line 48](contracts/src/MoradoFeeHook.sol#L48)); it returns the stored fee with the override flag ([line 67](contracts/src/MoradoFeeHook.sol#L67)).
 - `setFee` ([line 55](contracts/src/MoradoFeeHook.sol#L55)): only the updater, within bounds fixed at deploy, at most once an hour, and it emits the HCS sequence number of the forecast it followed.
 - Tests in [`contracts/test/MoradoFeeHook.t.sol`](contracts/test/MoradoFeeHook.t.sol): only the updater can set; bounds hold; the rate limit holds; swaps pay exactly the stored fee; no other permission is set.
-- Deployed on Sepolia at [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) on a pool I seeded, with its source [verified on Sourcify](https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) (exact match). Its first change set the fee to 1.00% after ETH forecast 5 (high volatility), before the confidence gate existed (added 4 Dec, 77d4f88). Feedback for Uniswap: [FEEDBACK.md](FEEDBACK.md).
+- Fuzz and invariant tests in [`contracts/test/MoradoFeeHook.invariant.t.sol`](contracts/test/MoradoFeeHook.invariant.t.sol), on the hook built with its Sepolia constructor arguments (forecaster `0x3E72...ed52`, bounds 500 to 10000): the fee is always within 500 to 10000, updates are at least an hour apart, and only the forecaster can update, over 256 runs of 500 random calls each.
+- Deployed on Sepolia at [`0x090544eF8afF7FA529b20CAF4760d6d7384c0080`](https://sepolia.etherscan.io/address/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) on a pool I seeded, with its source [verified on Sourcify](https://repo.sourcify.dev/11155111/0x090544eF8afF7FA529b20CAF4760d6d7384c0080) (exact match). Its first change set the fee to 1.00% after ETH forecast 5 (high volatility), before the confidence gate existed (added 4 Dec, 77d4f88). Its second update, after ETH forecast 12 (also high volatility, [tx](https://sepolia.etherscan.io/tx/0x7edceb32761b61f4b005abed235d18c4dbbf963f4da18c4f1b12a13a3872d9c5)), kept the fee at 1.00%, also before the gate existed. Both windows were scored high volatility. Feedback for Uniswap: [FEEDBACK.md](FEEDBACK.md).
 
 ### Every persona has a name (ENS)
 

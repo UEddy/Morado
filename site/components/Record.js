@@ -4,13 +4,14 @@ import { ACTION, BAND, DIRECTION, day, duration, hhmm, short } from "../lib/form
 import { hashscanTopic, key, mirrorMessage, topicFor } from "../lib/record";
 import { Confidence } from "./Confidence";
 import { GATE } from "../../lib/confidence.mjs";
+import { bugNote } from "../../lib/record-notes.mjs";
 import { feePct } from "../lib/hook";
 
 const word = (hit) => (hit ? "hit" : "miss");
 
 export function ForecastList({ forecasts, now, showMarket, hookUpdates = [] }) {
-  // Hook fee raises made before the confidence gate existed, by the forecast they followed.
-  const preGate = new Map(hookUpdates.filter((u) => u.time && u.time < GATE.at && u.fee > u.prevFee).map((u) => [key(topicFor(u.time), u.hcsSeq), u]));
+  // Hook fee updates made before the confidence gate existed, by the forecast they followed.
+  const preGate = new Map(hookUpdates.filter((u) => u.time && u.time < GATE.at).map((u) => [key(topicFor(u.time), u.hcsSeq), u]));
   if (!forecasts.length) return <p className="state">No forecast has been sealed yet.</p>;
   return (
     <ol className="fl">
@@ -35,7 +36,8 @@ export function ForecastList({ forecasts, now, showMarket, hookUpdates = [] }) {
               <Confidence forecast={f} />
               {f.market === "eth" && preGate.get(key(f.topic, f.seq)) && (
                 <span className="conf muted">
-                  The hook raised the fee to <span className="num">{feePct(preGate.get(key(f.topic, f.seq)).fee)}</span> after this forecast, {GATE.note}.
+                  The hook {preGate.get(key(f.topic, f.seq)).fee > preGate.get(key(f.topic, f.seq)).prevFee ? "raised the fee to" : "kept the fee at"}{" "}
+                  <span className="num">{feePct(preGate.get(key(f.topic, f.seq)).fee)}</span> after this forecast, {GATE.note}.
                 </span>
               )}
             </div>
@@ -75,6 +77,7 @@ export function ForecastList({ forecasts, now, showMarket, hookUpdates = [] }) {
                   {f.decision.reason ? `, ${f.decision.reason}` : ""}.
                 </span>
               )}
+              {f.decision && bugNote(f.decision.topic, f.decision.seq) && <span className="conf muted">Labelled: {bugNote(f.decision.topic, f.decision.seq)}.</span>}
               <span className="fl-verify">
                 <a className="num" href={mirrorMessage(f.seq, f.topic)} target="_blank" rel="noreferrer">
                   raw message

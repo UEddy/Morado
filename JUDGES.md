@@ -2,6 +2,16 @@
 
 Everything below starts at https://trymorado.vercel.app and needs no wallet. Each step says what to look at and how to check it somewhere Morado does not control.
 
+<!-- facts:start -->
+[![Live from Hedera: forecasts sealed before their window, windows scored, persona accounts that signed their own answers, and HCS messages on Morado's topics](https://trymorado.vercel.app/api/facts)](https://trymorado.vercel.app/api/facts?format=json)
+
+| Read from data | |
+|---|---|
+| Live record | The image above is drawn from the Hedera mirror node on each view ([JSON](https://trymorado.vercel.app/api/facts?format=json)): forecasts sealed before their window, windows scored, and every message on Morado's 3 HCS topics. HCS messages cannot be edited or deleted, and none of these topics has an admin key. |
+| Signers | 32 persona accounts (20 ETH, 12 HBAR), each signing its own answer on topic 0.0.11734017, listed in [`data/persona-accounts.json`](data/persona-accounts.json) |
+| Input hashes (SHA-256) | ETH swaps `58bc42f2013daedf95c1fe684beb774abcbeffa3958010932543a7a1ba9ebba6` (120 daily files); HBAR swaps `bb6a937f9ced00353f7c0652c9083eab492e1759584ac9e5b5c40d6bf845c559` (120 daily files); persona cards eth/personas.json `9e1010e1026c0000`, hbar/personas.json `6a8cd1ee28c9d9cc`, eth/persona-text.json `265edc517124f6c5`, hbar/persona-text.json `d06843b7786c20bd` (first 16 of 64 hex). Sealed in [message 1 on 0.0.11734017](https://hashscan.io/testnet/topic/0.0.11734017/message/1) at commit b38c839; `node scripts/verify-inputs.mjs` recomputes them |
+<!-- facts:end -->
+
 ## 1. See the forecast (0 to 15 s)
 
 On the homepage the price line breaks into the crowd: every star is a persona, sized by its real share of volume and lit by its latest answer (Morado purple buys, grey sells, dim holds). Beyond the horizon line is the current forecast for the next 6 hours, with "Sealed on Hedera, message N".
