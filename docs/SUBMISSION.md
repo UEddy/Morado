@@ -1,6 +1,6 @@
 # Submission text (ETHGlobal Agentic Markets)
 
-Paste each block into the matching field. Numbers marked BACKTEST are updated from docs/RESULTS.md once the sampled test windows are answered (backtest.yml, daily); read the live tally from https://trymorado.vercel.app/record on the day.
+Paste each block into the matching field. Numbers marked BACKTEST are final for the 60 sampled test windows per market and come from docs/RESULTS.md; read the live tally from https://trymorado.vercel.app/record on the day.
 
 ## Project name
 

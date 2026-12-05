@@ -26,7 +26,7 @@ Click "Sealed on Hedera, message N". HashScan opens the message on topic `0.0.11
 - The forecast's `answers` field is a SHA-256 hash and `answersSeq` names the message holding every persona's answer, reason and market context. It is linked as "persona answers" on the [record page](https://trymorado.vercel.app/record).
 - Raw JSON from the mirror node: https://testnet.mirrornode.hedera.com/api/v1/topics/0.0.11734017/messages (and 0.0.11726504 for earlier forecasts)
 - Before each forecast, each of the 32 personas submits its own answer, signed and paid for by its own Hedera account. The forecast's `answerSeqs` lists those messages; open any one and its payer is that persona's account, listed on [/personas](https://trymorado.vercel.app/personas).
-- After a window closes, its score message appears on the same topic: what actually happened, hit or miss, and the persistence and momentum baselines for the same window. The [record page](https://trymorado.vercel.app/record) joins them and shows the live tally beside the backtest. The backtest is labelled PARTIAL until the twin has answered every sampled test window.
+- After a window closes, its score message appears on the same topic: what actually happened, hit or miss, and the persistence and momentum baselines for the same window. The [record page](https://trymorado.vercel.app/record) joins them and shows the live tally beside the backtest. The backtest covers 60 sampled test windows per market, with the baselines scored on the same windows.
 
 ## 3. Ask the twin (45 to 75 s)
 
