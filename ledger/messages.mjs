@@ -62,7 +62,7 @@ export function scoreMessage({ market, forecastSeq, windowStart, windowEnd, outc
 
 // The agent's decision for one forecast, written once per HBAR forecast window: a trade (with its Hedera
 // transaction ID), a hold, or a skip with its reason. Executed on testnet; valued at the mainnet pool price.
-export function agentMessage({ forecastSeq, action, reason, priceUsd, balances, amountIn, tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit, tx, note, sizeReason, x402 }) {
+export function agentMessage({ forecastSeq, action, reason, priceUsd, balances, amountIn, tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit, tx, note, sizeReason, x402, deposit }) {
   return encode({
     v: SCHEMA,
     type: "agent",
@@ -73,6 +73,8 @@ export function agentMessage({ forecastSeq, action, reason, priceUsd, balances, 
     ...(sizeReason ? { sizeReason } : {}),
     // The paid forecast feed (x402): the payment's transaction ID and HBAR, or why it was not paid.
     ...(x402 ? { x402 } : {}),
+    // Test USDC sent to the agent since its last decision (funding, not profit): amount and transaction IDs.
+    ...(deposit ? { deposit } : {}),
     priceUsd: Number(priceUsd.toFixed(6)),
     pricedAt: "mainnet SaucerSwap V2 WHBAR/USDC 0.15%",
     balances,

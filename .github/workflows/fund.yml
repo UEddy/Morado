@@ -1,0 +1,33 @@
+name: fund
+
+# One-off: swap a spare testnet wallet's HBAR for test USDC on SaucerSwap V2 testnet and send it to the agent.
+on:
+  workflow_dispatch:
+    inputs:
+      usdc:
+        description: "Test USDC to send"
+        default: "75"
+      dry_run:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twin
+  cancel-in-progress: false
+
+jobs:
+  fund:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FUNDER_PRIVATE_KEY: ${{ secrets.FUNDER_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node scripts/fund/agent-usdc.mjs "${{ inputs.usdc }}" ${{ inputs.dry_run && '--dry-run' || '' }}

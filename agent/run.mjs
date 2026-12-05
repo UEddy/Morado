@@ -43,6 +43,19 @@ async function approveFeeHbar(mirror) {
   return APPROVE_FEE_USD / (r.cent_equivalent / r.hbar_equivalent / 100);
 }
 
+// Incoming test USDC from other accounts after a consensus timestamp (plain transfers, not the agent's swaps).
+export async function usdcDeposits(mirror, { accountId, usdc, after }) {
+  const r = await (await fetch(`${mirror}/api/v1/transactions?account.id=${accountId}&transactiontype=CRYPTOTRANSFER&timestamp=gt:${after}&order=asc&limit=100`)).json();
+  return depositsFrom(r.transactions ?? [], { accountId, usdc });
+}
+export function depositsFrom(txs, { accountId, usdc }) {
+  const ins = txs
+    .filter((t) => t.result === "SUCCESS" && !t.transaction_id.startsWith(`${accountId}-`))
+    .map((t) => ({ tx: t.transaction_id, units: (t.token_transfers ?? []).filter((x) => x.token_id === usdc && x.account === accountId && x.amount > 0).reduce((a, x) => a + x.amount, 0) }))
+    .filter((d) => d.units > 0);
+  return ins.length ? { usdc: ins.reduce((a, d) => a + d.units, 0) / 1e6, tx: ins.map((d) => d.tx) } : undefined;
+}
+
 // The paid feed's forecast is the one sealed on HCS: same topic, sequence, call and band.
 export const matchesRecord = (bought, f) => !!bought && bought.topic === f.topic && bought.seq === Number(f.seq) && bought.direction === f.direction && bought.band === f.band;
 
@@ -133,6 +146,9 @@ async function trade({ dryRun }) {
   const tinybar = BigInt(acct.balance.balance);
   const usdcUnits = BigInt(acct.balance.tokens.find((t) => t.token_id === s.usdc)?.balance ?? 0);
   const balances = { hbar: Number(tinybar) / 1e8, usdc: Number(usdcUnits) / 1e6 };
+  // Test USDC sent to the agent by another account since its last decision: recorded as funding, not profit.
+  const lastDecision = record.filter((m) => m.type === "agent").at(-1)?.consensusTimestamp;
+  const deposit = lastDecision ? await usdcDeposits(mirror, { accountId, usdc: s.usdc, after: lastDecision }) : undefined;
   // The agent on Hedera Agent Kit: a dry run builds and checks everything but returns bytes instead of executing.
   const client = dryRun ? Client.forTestnet() : clientFromEnv("HEDERA_AGENT_ACCOUNT_ID", "HEDERA_AGENT_PRIVATE_KEY").client;
   // Pays the paid forecast feed (x402) as an Agent Kit tool: the policies see its quote and this window's spend first.
@@ -197,7 +213,7 @@ async function trade({ dryRun }) {
     ? { action: "hold", reason: lowConfidenceReason(conf) }
     : decide({ seq: f.seq, direction: use.direction, strong: use.direction !== "neutral", band: use.band }, { usdc: balances.usdc, whbar: Number(tradable) / 1e8 }, tradesToday, undefined, sizeShare(conf));
   console.log(JSON.stringify({ forecast: { seq: f.seq, direction: f.direction, band: f.band }, tradesToday, balances, priceUsd, decision: d }));
-  if (d.action === "hold") return write(agentMessage({ forecastSeq: f.seq, action: "hold", reason: d.reason, priceUsd, balances, x402 }));
+  if (d.action === "hold") return write(agentMessage({ forecastSeq: f.seq, action: "hold", reason: d.reason, priceUsd, balances, x402, deposit }));
 
   const recipient = acct.evm_address ?? idToAddress(accountId);
   const router = idToAddress(s.swapRouter);
@@ -234,7 +250,7 @@ async function trade({ dryRun }) {
   const feeHbar = ((est ?? FALLBACK_GAS) * gasPrice) / 1e8 + (tokenIn === "USDC" ? await approveFeeHbar(mirror) : 0);
   const feeUsd = feeHbar * priceUsd;
   console.log(JSON.stringify({ gasEstimate: est, gasLimit, gasPrice, feeHbar, feeUsd, tradeUsd }));
-  const base = { forecastSeq: f.seq, sizeReason: d.sizeReason, x402, priceUsd, balances, amountIn: Number(amountIn) / (tokenIn === "USDC" ? 1e6 : 1e8), tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit };
+  const base = { forecastSeq: f.seq, sizeReason: d.sizeReason, x402, deposit, priceUsd, balances, amountIn: Number(amountIn) / (tokenIn === "USDC" ? 1e6 : 1e8), tokenIn, tradeUsd, feeHbar, feeUsd, gasLimit };
   // The swap tool, under the kit's policies: 25% of the balance, 6 trades a day, 1% slippage, 2% fee share.
   const out = await kit.swap({
     action: d.action,

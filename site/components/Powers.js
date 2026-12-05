@@ -53,7 +53,7 @@ export function AgentBook({ book, price }) {
             </tbody>
           </table>
           <p className="state">
-            Against holding: <b className="num">{usd(book.pnlUsd)}</b>, after <span className="num">{usd(book.feesUsd)}</span> in network fees.{" "}
+            Against holding: <b className="num">{usd(book.pnlUsd)}</b>, after <span className="num">{usd(book.feesUsd)}</span> in network fees and feed payments.{" "}
             {book.traded} traded, {book.held} held, {book.skipped} skipped. Executed on testnet, measured at mainnet prices (SaucerSwap V2 WHBAR/USDC 0.15%).
           </p>
         </>
@@ -85,7 +85,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                 <dd className="num">{usd(book.pnlUsd)}</dd>
               </div>
               <div>
-                <dt>Network fees paid</dt>
+                <dt>Network fees and feed payments</dt>
                 <dd className="num">{usd(book.feesUsd)}</dd>
               </div>
               <div>
@@ -117,6 +117,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                     </span>
                   )}
                   {d.x402?.note && !compact && <span className="muted">Feed: {d.x402.note}. </span>}
+                  {d.deposit?.usdc > 0 && !compact && <span className="muted">Funded with <span className="num">{d.deposit.usdc}</span> test USDC (counted as funding, not profit). </span>}
                   <a href={hashscanTopic(d.forecast, d.topic)} target="_blank" rel="noreferrer">
                     forecast <span className="num">{d.forecast}</span>
                   </a>

@@ -133,3 +133,29 @@ test("the agent decides from the paid feed only when it matches the sealed HCS f
   assert.equal(matchesRecord({ topic: "0.0.11734017", seq: 7, direction: "sell", band: "normal" }, f), false);
   assert.equal(matchesRecord(null, f), false);
 });
+
+test("a deposit is funding, not profit, and each feed payment is a cost", async () => {
+  const { agentBook } = await import("../lib/agent-pnl.mjs");
+  const msgs = [
+    { type: "agent", action: "hold", priceUsd: 0.05, balances: { hbar: 1000, usdc: 10 }, x402: { tx: "0.0.1@1.1", hbar: 0.05 } },
+    { type: "agent", action: "skip", priceUsd: 0.05, balances: { hbar: 999.95, usdc: 80 }, deposit: { usdc: 70, tx: ["0.0.2@2.2"] }, x402: { note: "not paid: x" } },
+  ];
+  const b = agentBook(msgs, 0.05);
+  assert.equal(b.book.usdc, 80);
+  assert.equal(b.start.usdc, 80);
+  assert.equal(b.book.hbar, 999.95);
+  assert.equal(b.feedHbar, 0.05);
+  assert.ok(Math.abs(b.pnlUsd + 0.05 * 0.05) < 1e-12);
+});
+
+test("deposits count only test USDC sent in by other accounts", async () => {
+  const { depositsFrom } = await import("../agent/run.mjs");
+  const me = "0.0.11724667", usdc = "0.0.5449";
+  const txs = [
+    { transaction_id: "0.0.999-1-1", result: "SUCCESS", token_transfers: [{ token_id: usdc, account: me, amount: 70_000_000 }, { token_id: usdc, account: "0.0.999", amount: -70_000_000 }] },
+    { transaction_id: `${me}-2-2`, result: "SUCCESS", token_transfers: [{ token_id: usdc, account: me, amount: 5_000_000 }] },
+    { transaction_id: "0.0.9185802-3-3", result: "SUCCESS", transfers: [{ account: me, amount: -5_000_000 }], token_transfers: [] },
+  ];
+  assert.deepEqual(depositsFrom(txs, { accountId: me, usdc }), { usdc: 70, tx: ["0.0.999-1-1"] });
+  assert.equal(depositsFrom(txs.slice(1), { accountId: me, usdc }), undefined);
+});
