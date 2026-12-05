@@ -53,6 +53,7 @@ export function decide(forecast, balances, tradesToday, limits = LIMITS, sizing)
 
 export const memo = (seq) => `morado forecast ${seq}`;
 
+// Rounded up, so the minimum is never below the slippage limit (the Agent Kit "Max slippage" policy checks it exactly).
 export function minOut(quoted, limits = LIMITS) {
-  return (BigInt(quoted) * BigInt(Math.round((1 - limits.maxSlippage) * 10000))) / 10000n;
+  return (BigInt(quoted) * BigInt(Math.round((1 - limits.maxSlippage) * 10000)) + 9999n) / 10000n;
 }

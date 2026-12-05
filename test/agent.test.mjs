@@ -30,6 +30,9 @@ test("weak or neutral holds; daily limit holds", () => {
 
 test("minimum output allows at most 1% slippage", () => {
   assert.equal(minOut(1_000_000n), 990_000n);
+  // The quote that the policy refused on Dec 5 (forecast 25): rounding down put the minimum just under 99%.
+  assert.equal(minOut(51_619_357n), 51_103_164n);
+  assert.ok(minOut(51_619_357n) * 10000n >= 51_619_357n * 9900n);
 });
 
 test("band fees match the plan", () => {
