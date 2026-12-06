@@ -45,7 +45,7 @@ export async function sealFree(result) {
       })(),
       new Promise((_, no) => setTimeout(() => no(new Error("timeout")), TIMEOUT_MS)),
     ]);
-    return { sealed: true, seq: Number(seq), topic: ASK.topic, url: hashscanAsk(seq) };
+    return { sealed: true, seq: Number(seq), topic: ASK.topic, url: hashscanAsk() };
   } catch (e) {
     return { sealed: false, reason: e?.message === "timeout" ? "timeout" : "error" };
   }

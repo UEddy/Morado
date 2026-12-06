@@ -98,7 +98,7 @@ export default async function RecordPage() {
                   on the mirror node
                 </a>{" "}
                 or{" "}
-                <a href={hashscanTopic(null, t.id)} target="_blank" rel="noreferrer">
+                <a href={hashscanTopic(t.id)} target="_blank" rel="noreferrer">
                   on HashScan
                 </a>
               </span>

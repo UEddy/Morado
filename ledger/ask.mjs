@@ -8,7 +8,10 @@ export const FREE_PER_DAY = 18; // free-text model answers a Pacific day; seals 
 export const MIN_BALANCE_TINYBAR = 100_000_000; // 1 HBAR: below this, answer but skip the seal
 const MIRROR = { testnet: "https://testnet.mirrornode.hedera.com", mainnet: "https://mainnet.mirrornode.hedera.com" };
 export const askMirror = () => MIRROR[ASK.network];
-export const hashscanAsk = (seq) => `https://hashscan.io/${ASK.network}/topic/${ASK.topic}${seq ? `/message/${seq}` : ""}`;
+// HashScan has no page per topic sequence number: a message is found by its consensus timestamp, as a
+// transaction. Without one, the Ask topic page.
+export const hashscanAsk = (consensusTimestamp) =>
+  consensusTimestamp ? `https://hashscan.io/${ASK.network}/transaction/${consensusTimestamp}` : `https://hashscan.io/${ASK.network}/topic/${ASK.topic}`;
 
 // One question and the crowd's whole answer. `kind` comes first so a cap check can read it from the first chunk.
 // Usually several chunks; its sequence number is the first chunk's.

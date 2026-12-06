@@ -13,7 +13,7 @@ import { ForecastList } from "../../../components/Record";
 import { ensApp } from "../../../components/Ens";
 import { BotsStat } from "../../../components/BotsStat";
 import { BAND, DIRECTION, duration, hhmm, hhmmss, nextWindow, pct, windowText } from "../../../lib/format";
-import { hashscanTopic } from "../../../lib/record";
+import { hashscanMessage } from "../../../lib/record";
 
 export const revalidate = 60;
 export const dynamicParams = false;
@@ -43,7 +43,7 @@ export default async function Market({ params }) {
         directionText: DIRECTION[f.direction],
         bandText: BAND[f.band],
         seq: f.seq,
-        link: hashscanTopic(f.seq, f.topic),
+        link: hashscanMessage(f.consensusTimestamp, f.topic),
         sealedAt: hhmmss(Number(String(f.consensusTimestamp).split(".")[0])),
         lead: duration(f.start - Number(String(f.consensusTimestamp).split(".")[0])),
         nextRun: hhmm(nextWindow(now)),
@@ -173,7 +173,7 @@ export default async function Market({ params }) {
         <section className="block" id="use">
           <span className="kicker">What it powers</span>
           <div className="powers one">
-            {m === "hbar" ? rec.ok && <AgentPanel decisions={rec.agent} book={book} limit={20} /> : <HookPanel hook={hk} scores={scoreBySeq} />}
+            {m === "hbar" ? rec.ok && <AgentPanel decisions={rec.agent} book={book} limit={20} /> : <HookPanel hook={hk} scores={scoreBySeq} stamps={rec.ok ? rec.stamps : null} />}
           </div>
         </section>
         <Footer />

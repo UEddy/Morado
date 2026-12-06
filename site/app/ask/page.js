@@ -15,7 +15,7 @@ async function sealed(list) {
       seals = presetSeals(await readAsk(), list.generatedAt);
     } catch {}
   }
-  return list.presets.map((p) => ({ ...p, seal: seals[p.id] ? { sealed: true, seq: seals[p.id].seq, url: hashscanAsk(seals[p.id].seq) } : { sealed: false, reason: "offline" } }));
+  return list.presets.map((p) => ({ ...p, seal: seals[p.id] ? { sealed: true, seq: seals[p.id].seq, url: hashscanAsk(seals[p.id].at) } : { sealed: false, reason: "offline" } }));
 }
 
 export const metadata = { title: "Ask the twin, Morado" };

@@ -1,6 +1,6 @@
 // The current forecast for one market, sealed on Hedera: direction, band, window and the HCS message.
 import { BAND, DIRECTION, duration, hhmm, hhmmss, windowText } from "../lib/format";
-import { hashscanTopic } from "../lib/record";
+import { hashscanMessage } from "../lib/record";
 import { Confidence } from "./Confidence";
 
 export function ForecastCall({ forecast, now, nextRun }) {
@@ -23,7 +23,7 @@ export function ForecastCall({ forecast, now, nextRun }) {
         <span className="band">{BAND[forecast.band]}</span>
       </div>
       <Confidence forecast={forecast} className="seal-sub" />
-      <a className="seal" href={hashscanTopic(forecast.seq, forecast.topic)} target="_blank" rel="noreferrer">
+      <a className="seal" href={hashscanMessage(forecast.consensusTimestamp, forecast.topic)} target="_blank" rel="noreferrer">
         <i aria-hidden="true" />
         <span>
           Sealed on Hedera, message <span className="num">{forecast.seq}</span>

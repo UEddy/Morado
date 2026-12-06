@@ -5,7 +5,11 @@ import { TOPICS, currentTopic, key, readAll, topicFor } from "../../ledger/topic
 export { TOPICS, key, topicFor };
 export const TOPIC_ID = currentTopic();
 export const MIRROR = "https://testnet.mirrornode.hedera.com";
-export const hashscanTopic = (seq, topic = TOPIC_ID) => `https://hashscan.io/testnet/topic/${topic}${seq ? `/message/${seq}` : ""}`;
+export const hashscanTopic = (topic = TOPIC_ID) => `https://hashscan.io/testnet/topic/${topic}`;
+// One HCS message on HashScan. HashScan has no page per topic sequence number; it finds a message by its
+// consensus timestamp as a transaction. Without a timestamp, the topic page, never a dead link.
+export const hashscanMessage = (consensusTimestamp, topic = TOPIC_ID) =>
+  consensusTimestamp ? `https://hashscan.io/testnet/transaction/${consensusTimestamp}` : hashscanTopic(topic);
 export const hashscanTx = (id) => `https://hashscan.io/testnet/transaction/${id}`;
 export const mirrorMessage = (seq, topic = TOPIC_ID) => `${MIRROR}/api/v1/topics/${topic}/messages/${seq}`;
 const secs = (ts) => Number(String(ts).split(".")[0]);
@@ -33,6 +37,8 @@ export async function latest() {
 export async function full() {
   try {
     const record = await readAll(MIRROR);
+    // Every message's consensus timestamp by topic and sequence number, for links that only know a sequence number.
+    const stamps = new Map(record.map((m) => [key(m.topic, m.seq), m.consensusTimestamp]));
     const scores = new Map(record.filter((m) => m.type === "score").map((m) => [key(m.topic, m.forecast), m]));
     const agent = record.filter((m) => m.type === "agent");
     const decisions = new Map(agent.map((m) => [key(m.topic, m.forecast), m]));
@@ -41,7 +47,7 @@ export async function full() {
       .map((f) => {
         const seq = Number(f.seq), sealed = secs(f.consensusTimestamp);
         const s = scores.get(key(f.topic, seq)) ?? null;
-        return { ...f, seq, sealed, lead: f.start - sealed, score: s ? { ...s, seq: Number(s.seq), at: secs(s.consensusTimestamp) } : null, decision: decisions.get(key(f.topic, seq)) ?? null };
+        return { ...f, seq, sealed, lead: f.start - sealed, answersAt: stamps.get(key(f.topic, f.answersSeq)) ?? null, score: s ? { ...s, seq: Number(s.seq), at: secs(s.consensusTimestamp) } : null, decision: decisions.get(key(f.topic, seq)) ?? null };
       })
       .reverse();
     const tally = {};
@@ -61,7 +67,7 @@ export async function full() {
       };
     }
     const last = record.at(-1);
-    return { ok: true, readAt: Date.now(), forecasts, agent: agent.map((a) => ({ ...a, seq: Number(a.seq), at: secs(a.consensusTimestamp) })), tally, lastMessage: last ? { seq: Number(last.seq), topic: last.topic, at: secs(last.consensusTimestamp), type: last.type } : null };
+    return { ok: true, readAt: Date.now(), forecasts, agent: agent.map((a) => ({ ...a, seq: Number(a.seq), at: secs(a.consensusTimestamp), forecastAt: stamps.get(key(a.topic, a.forecast)) ?? null })), tally, stamps, lastMessage: last ? { seq: Number(last.seq), topic: last.topic, at: secs(last.consensusTimestamp), type: last.type } : null };
   } catch (e) {
     return { ok: false, readAt: Date.now(), error: String(e.message ?? e) };
   }

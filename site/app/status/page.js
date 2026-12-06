@@ -2,7 +2,7 @@ import crowd from "../crowd.json";
 import usage from "../../../data/model-usage.json";
 import results from "../../../data/backtest/results.json";
 import { Header, Footer } from "../../components/Chrome";
-import { full, hashscanTopic } from "../../lib/record";
+import { full, hashscanMessage } from "../../lib/record";
 import { fleet } from "../../lib/ens";
 import { hook, feePct } from "../../lib/hook";
 import { hbarUsd } from "../../lib/hbar";
@@ -67,7 +67,7 @@ export default async function Status() {
                 <Row key={m} name={`${m.toUpperCase()} forecast`} ok={ok} state={!rec.ok ? "mirror node did not answer" : !f ? "none yet" : ok ? "current" : "behind"}>
                   {f && (
                     <>
-                      <a className="num" href={hashscanTopic(f.seq, f.topic)}>
+                      <a className="num" href={hashscanMessage(f.consensusTimestamp, f.topic)}>
                         HCS {f.seq}
                       </a>
                       , window {hhmm(f.start)} to {hhmm(f.end)} UTC, sealed {ago(f.sealed, now)}
@@ -80,7 +80,7 @@ export default async function Status() {
               {lastScore ? (
                 <>
                   Last score{" "}
-                  <a className="num" href={hashscanTopic(lastScore.score.seq, lastScore.score.topic)}>
+                  <a className="num" href={hashscanMessage(lastScore.score.consensusTimestamp, lastScore.score.topic)}>
                     HCS {lastScore.score.seq}
                   </a>
                   , {ago(lastScore.score.at, now)}

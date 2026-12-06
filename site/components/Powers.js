@@ -1,7 +1,7 @@
 // What the forecast powers, read live: the Hedera agent's decisions (from HCS) valued at mainnet prices,
 // and the Uniswap v4 hook's fee on Sepolia with the forecast each change followed.
 import { ACTION, BAND, dayTime, short, usd } from "../lib/format";
-import { hashscanTopic, hashscanTx, key, topicFor } from "../lib/record";
+import { hashscanMessage, hashscanTx, key, topicFor } from "../lib/record";
 import { GATE } from "../../lib/confidence.mjs";
 import { bugNote } from "../../lib/record-notes.mjs";
 import calibration from "../../data/calibration.json";
@@ -120,7 +120,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                   )}
                   {d.x402?.note && !compact && <span className="muted">Feed: {d.x402.note}. </span>}
                   {d.deposit?.usdc > 0 && !compact && <span className="muted">Funded with <span className="num">{d.deposit.usdc}</span> test USDC (counted as funding, not profit). </span>}
-                  <a href={hashscanTopic(d.forecast, d.topic)} target="_blank" rel="noreferrer">
+                  <a href={hashscanMessage(d.forecastAt, d.topic)} target="_blank" rel="noreferrer">
                     forecast <span className="num">{d.forecast}</span>
                   </a>
                 </span>
@@ -130,7 +130,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
                       trade
                     </a>
                   )}
-                  <a className="num" href={hashscanTopic(d.seq, d.topic)} target="_blank" rel="noreferrer">
+                  <a className="num" href={hashscanMessage(d.consensusTimestamp, d.topic)} target="_blank" rel="noreferrer">
                     HCS {d.seq}
                   </a>
                 </span>
@@ -143,7 +143,7 @@ export function AgentPanel({ decisions, book, limit = 4, compact }) {
   );
 }
 
-export function HookPanel({ hook, scores }) {
+export function HookPanel({ hook, scores, stamps }) {
   return (
     <div className="pw">
       <div className="pw-head">
@@ -195,7 +195,7 @@ export function HookPanel({ hook, scores }) {
                     </span>
                     <span className="log-what">
                       <span className="muted">{u.time ? dayTime(u.time) : ""}, after </span>
-                      <a href={hashscanTopic(u.hcsSeq, topicFor(u.time ?? 0))} target="_blank" rel="noreferrer">
+                      <a href={hashscanMessage(stamps?.get(key(topicFor(u.time ?? 0), u.hcsSeq)), topicFor(u.time ?? 0))} target="_blank" rel="noreferrer">
                         forecast <span className="num">{u.hcsSeq}</span>
                       </a>
                       <span className="muted">

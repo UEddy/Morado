@@ -8,7 +8,7 @@ import { withX402 } from "@x402/next";
 import { x402ResourceServer, HTTPFacilitatorClient } from "@x402/core/server";
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import { X402 } from "../../../../../ledger/x402-config.mjs";
-import { MIRROR, hashscanTopic } from "../../../../lib/record";
+import { MIRROR, hashscanMessage } from "../../../../lib/record";
 import { readAll } from "../../../../../ledger/topics.mjs";
 import calibration from "../../../../../data/calibration.json";
 import { confidenceOf } from "../../../../../lib/confidence.mjs";
@@ -34,7 +34,7 @@ const view = (m, f) =>
     answers: f.answers,
     answerSeqs: f.answerSeqs ?? null,
     sealedAt: f.consensusTimestamp,
-    hashscan: hashscanTopic(f.seq, f.topic),
+    hashscan: hashscanMessage(f.consensusTimestamp, f.topic),
   };
 
 async function handler() {

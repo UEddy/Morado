@@ -1,7 +1,7 @@
 // The full forecast record, one row per sealed forecast: the call, how far ahead it was sealed, what actually
 // happened, the baselines on the same window, and (HBAR) the agent's decision on it.
 import { ACTION, BAND, DIRECTION, day, duration, hhmm, short } from "../lib/format";
-import { hashscanTopic, key, mirrorMessage, topicFor } from "../lib/record";
+import { hashscanMessage, key, mirrorMessage, topicFor } from "../lib/record";
 import { Confidence } from "./Confidence";
 import { GATE } from "../../lib/confidence.mjs";
 import { bugNote } from "../../lib/record-notes.mjs";
@@ -21,7 +21,7 @@ export function ForecastList({ forecasts, now, showMarket, hookUpdates = [] }) {
         return (
           <li key={f.seq} className={s ? "scored" : ""}>
             <div className="fl-when">
-              <a className="num" href={hashscanTopic(f.seq, f.topic)} target="_blank" rel="noreferrer">
+              <a className="num" href={hashscanMessage(f.consensusTimestamp, f.topic)} target="_blank" rel="noreferrer">
                 HCS {f.seq}
               </a>
               {showMarket && <span className="muted">{f.market.toUpperCase()}</span>}
@@ -58,7 +58,7 @@ export function ForecastList({ forecasts, now, showMarket, hookUpdates = [] }) {
                   <span className="muted num">
                     Net flow ${Math.round(s.netFlowUsd).toLocaleString("en-US")} of ${Math.round(s.volumeUsd).toLocaleString("en-US")} volume, realized volatility{" "}
                     {(s.realizedVol * 100).toFixed(2)}%.{" "}
-                    <a href={hashscanTopic(s.seq, s.topic)} target="_blank" rel="noreferrer">
+                    <a href={hashscanMessage(s.consensusTimestamp, s.topic)} target="_blank" rel="noreferrer">
                       score HCS {s.seq}
                     </a>
                   </span>
@@ -82,7 +82,7 @@ export function ForecastList({ forecasts, now, showMarket, hookUpdates = [] }) {
                 <a className="num" href={mirrorMessage(f.seq, f.topic)} target="_blank" rel="noreferrer">
                   raw message
                 </a>
-                <a className="num" href={hashscanTopic(f.answersSeq, f.topic)} target="_blank" rel="noreferrer">
+                <a className="num" href={hashscanMessage(f.answersAt, f.topic)} target="_blank" rel="noreferrer">
                   persona answers, HCS {f.answersSeq}
                 </a>
                 <span className="num muted">{short(f.answers, 14, 6)}</span>

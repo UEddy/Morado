@@ -1,6 +1,6 @@
 import { Header, Footer } from "../../../../components/Chrome";
 import { persona } from "../../../../lib/ens";
-import { latest, hashscanTopic } from "../../../../lib/record";
+import { latest, hashscanMessage } from "../../../../lib/record";
 import { ensApp } from "../../../../components/Ens";
 import crowd from "../../../crowd.json";
 import accounts from "../../../../../data/persona-accounts.json";
@@ -60,11 +60,11 @@ export default async function PersonaPage({ params }) {
                     <p>{answer[3]}</p>
                     <p className="state">
                       For the window sealed in{" "}
-                      <a className="num" href={hashscanTopic(r.forecast.seq, r.forecast.topic)} target="_blank" rel="noreferrer">
+                      <a className="num" href={hashscanMessage(r.forecast.consensusTimestamp, r.forecast.topic)} target="_blank" rel="noreferrer">
                         HCS {r.forecast.seq}
                       </a>
                       ; its answer is in{" "}
-                      <a className="num" href={hashscanTopic(r.answers.seq, r.answers.topic)} target="_blank" rel="noreferrer">
+                      <a className="num" href={hashscanMessage(r.answers.consensusTimestamp, r.answers.topic)} target="_blank" rel="noreferrer">
                         HCS {r.answers.seq}
                       </a>
                       .

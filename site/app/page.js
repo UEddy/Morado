@@ -1,7 +1,7 @@
 import crowd from "./crowd.json";
 import { Header, Footer } from "../components/Chrome";
 import Hero from "../components/Hero";
-import { latest, full, hashscanTopic, key } from "../lib/record";
+import { latest, full, hashscanMessage, key } from "../lib/record";
 import { fleet } from "../lib/ens";
 import { hook } from "../lib/hook";
 import { hbarUsd } from "../lib/hbar";
@@ -33,7 +33,7 @@ function forecastView(rec, now) {
     directionText: DIRECTION[f.direction],
     bandText: BAND[f.band],
     seq: f.seq,
-    link: hashscanTopic(f.seq, f.topic),
+    link: hashscanMessage(f.consensusTimestamp, f.topic),
     sealedAt: hhmmss(sealed),
     lead: duration(f.start - sealed),
     nextRun: hhmm(nextWindow(now)),
@@ -251,7 +251,7 @@ export default async function Home() {
           <h2 className="h2">One forecast, two live uses.</h2>
           <div className="powers">
             {rec.ok ? <AgentPanel decisions={rec.agent} book={book} limit={3} compact /> : <p className="state">The mirror node did not answer.</p>}
-            <HookPanel hook={hk} scores={scoreBySeq} />
+            <HookPanel hook={hk} scores={scoreBySeq} stamps={rec.ok ? rec.stamps : null} />
           </div>
         </section>
 
