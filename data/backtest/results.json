@@ -1,5 +1,5 @@
 {
- "generatedAt": 1796703339,
+ "generatedAt": 1796765106,
  "split": {
   "start": 1764806400,
   "test": 1785801600,
@@ -15,7 +15,7 @@
    "twinAnsweredTraining": 30,
    "trainingSample": 30,
    "complete": true,
-   "twinAnsweredAllTest": 62,
+   "twinAnsweredAllTest": 97,
    "allTestComplete": false,
    "methods": [
     {
@@ -280,7 +280,7 @@
    "twinAnsweredTraining": 30,
    "trainingSample": 30,
    "complete": true,
-   "twinAnsweredAllTest": 62,
+   "twinAnsweredAllTest": 97,
    "allTestComplete": false,
    "methods": [
     {
