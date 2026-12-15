@@ -1,5 +1,5 @@
 {
- "generatedAt": 1797226536,
+ "generatedAt": 1797316551,
  "split": {
   "start": 1764806400,
   "test": 1785801600,
@@ -15,8 +15,8 @@
    "twinAnsweredTraining": 30,
    "trainingSample": 30,
    "complete": true,
-   "twinAnsweredAllTest": 430,
-   "allTestComplete": false,
+   "twinAnsweredAllTest": 488,
+   "allTestComplete": true,
    "methods": [
     {
      "name": "Morado's twin",
@@ -66,7 +66,24 @@
        ]
       }
      },
-     "allTest": null
+     "allTest": {
+      "direction": {
+       "n": 488,
+       "hits": 152,
+       "ci95": [
+        27.2,
+        35.4
+       ]
+      },
+      "band": {
+       "n": 488,
+       "hits": 202,
+       "ci95": [
+        37.1,
+        45.8
+       ]
+      }
+     }
     },
     {
      "name": "Persistence",
@@ -280,8 +297,8 @@
    "twinAnsweredTraining": 30,
    "trainingSample": 30,
    "complete": true,
-   "twinAnsweredAllTest": 429,
-   "allTestComplete": false,
+   "twinAnsweredAllTest": 488,
+   "allTestComplete": true,
    "methods": [
     {
      "name": "Morado's twin",
@@ -331,7 +348,24 @@
        ]
       }
      },
-     "allTest": null
+     "allTest": {
+      "direction": {
+       "n": 488,
+       "hits": 152,
+       "ci95": [
+        27.2,
+        35.4
+       ]
+      },
+      "band": {
+       "n": 488,
+       "hits": 179,
+       "ci95": [
+        32.5,
+        41
+       ]
+      }
+     }
     },
     {
      "name": "Persistence",
